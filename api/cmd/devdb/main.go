@@ -36,6 +36,7 @@ func main() {
 		DataPath(filepath.Join(root, "data")).
 		RuntimePath(filepath.Join(root, "runtime")).
 		BinariesPath(filepath.Join(root, "bin")))
+	fmt.Println("Starting PostgreSQL. The first time it is downloaded, which can take some minutes.")
 	if err := db.Start(); err != nil {
 		fmt.Fprintln(os.Stderr, "could not start PostgreSQL:", err)
 		os.Exit(1)
