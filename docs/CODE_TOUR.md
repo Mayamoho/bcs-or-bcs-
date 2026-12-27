@@ -31,7 +31,7 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 10. **`exam/sweeper.go`**: ends exams whose learner closed the browser.
 11. **`vault/vault.go`, `OnAttemptFinished`**: updates the streaks.
 12. **`insight/calc.go`**: subjects, Marks at Stake and Guess Coach.
-13. **`ai/chain.go`**: Gemini first, then the built-in coach.
+13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/gemini.go`** holds our instructions to Gemini and the request.
 14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees.
 15. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
 
@@ -53,7 +53,13 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 
 **Where is the AI key?** Only in the environment of the API. It is sent to Google in a header and never logged. CI searches the browser files for it.
 
-**What if the AI invents something?** The answer must have a fixed JSON form. The prompt contains the correct option and the explanation from our database, and the app shows who wrote the answer. The official explanation always stands above the AI text.
+**What if the AI invents something?** The answer must have a fixed JSON form. The prompt contains the correct option and the explanation from our database, and the app shows who wrote the answer. The official explanation always stands above the AI text. Answers that are too long or contain foreign letters are refused.
+
+**Why does the AI not decide the study plan?** On the live site Gemini claimed that 39% is below 33% and left out a weak subject. So `Strategy` in `ai/gemini.go` first takes the plan of the built-in coach, with the right subjects, order, numbers and advice on guessing. Gemini only writes the headline, tips and tasks around it. `TestGeminiCannotChangeTheFacts` checks this.
+
+**What happens when Gemini is overloaded?** `twice` tries once more after half a second. Both tries together may take 12 seconds. Then the built-in coach answers.
+
+**Which time zone do the dates use?** Always Dhaka, on the server and in the browser (`web/src/lib/dates.ts`). Otherwise a reviewer abroad would see other days in the charts than the server counted.
 
 **Why argon2id and not bcrypt?** It needs memory as well as time, which makes guessing with graphics cards expensive.
 
@@ -65,11 +71,12 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Three correct answers in a row for the vault | No code: Admin > Exam rules and limits > Other limits |
 | Change how marks are calculated | `Mark` in `exam/marking.go`, then the table in `exam_test.go` |
 | Change the order of vault questions | `DueQuestions` in `vault/vault.go` (`ORDER BY`) |
-| Add a field to the profile | 1. a new migration `00002_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Add a field to the profile | 1. a new migration with the next free number, now `00004_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
 | Change a colour | the tokens at the top of `web/src/app/globals.css` |
 | Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
+| Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `rulesVersion`, so stored answers are written again |
 | Add an AI provider | a new type with the `Provider` interface in `ai/types.go`, passed to `NewChain` in `app.go` |
 
 After each change run `go test ./...` in `api` or `npm test` in `web`.

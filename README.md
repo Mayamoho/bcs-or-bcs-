@@ -92,6 +92,27 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 ![Admin overview on a desktop screen](docs/screenshots/admin.png)
 
+## Assumptions
+
+The brief leaves some points open. These are our decisions:
+
+| Open point | What we assumed |
+|---|---|
+| Pass mark | 50%. The Public Service Commission publishes no fixed mark for the Preliminary, so an admin can change it. |
+| "Limited daily practice" (Free) | One Quick Commute Run and two sets of ten questions a day. The day ends at midnight in Dhaka. |
+| "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time and Guess Coach belong to Pro. |
+| "Until mastered" | Two correct answers in a row. One lucky guess is not enough. |
+| Questions of a mock | Spread over the subjects like the marks in the official 200-mark syllabus. Questions the learner has seen least come first. |
+| Fewer than 100 questions | We added sample questions, see [the seed command](#the-seed-command). With too few questions the exam gets shorter, and so does its time. |
+| Score below zero | The score is shown as it is, for example −8. The percentage stops at 0. |
+| Closed browser | The exam goes on and ends by itself on the server. All answers saved until then count. |
+| Changed rules | They apply to exams that start later. A running exam keeps the rules it started with. |
+| Average and best score | Vault retries do not count, because the learner has seen these questions before. |
+| Skipped questions | They go to the Mistake Vault, and "Explain simply" works for them too. |
+| Payment | One payment for a fixed time, without automatic renewal. Plans and prices are our own proposal. |
+| Staff | Besides admins there are editors, who can only manage questions, subjects, topics and problem reports. |
+| Language | The learner app is in Bangla and English. Questions stay in the language of the dataset. The admin app is in English. |
+
 ## Architecture
 
 ```mermaid
@@ -121,7 +142,7 @@ The design decisions, patterns, caching rules and growth path are in the [SDD](d
 
 ## Database
 
-20 tables in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. The main ones:
+20 tables in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
 
 ```mermaid
 erDiagram
@@ -161,7 +182,6 @@ Three rules live in the database itself, so no race condition can break them:
 
 - Every limit is checked **in the API**. Hiding a button is never the protection. The answer is HTTP 402 with a code such as `PLAN_LIMIT`, and the app shows the plans.
 - A day starts at midnight in Dhaka.
-- Vault retries do not count towards average, best score and chart. Their questions are already known, so the scores would look too good.
 - Pro status is calculated from the subscription dates, so it ends by itself on the expiry date. A renewal starts when the current period ends, so no paid day is lost.
 - Admins change all limits under "Exam rules and limits", without a new release.
 

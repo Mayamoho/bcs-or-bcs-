@@ -11,7 +11,7 @@
 \titleformat{\subsection}{\large\bfseries\color{green1}}{\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalsize\bfseries\color{red1}}{}{0em}{}
 \pretocmd{\section}{\needspace{8\baselineskip}}{}{}\pretocmd{\subsection}{\needspace{7\baselineskip}}{}{}
-\fancypagestyle{plain}{\fancyhf{}\lhead{\small\bfseries\color{blue1}BCS or BCS}\rhead{\small\color{gray}SDD v1.0 --- Abu Kawser}\cfoot{\thepage}\rfoot{\small\color{gray}MARKORA Technical Assessment}\renewcommand{\footrulewidth}{0.4pt}}
+\fancypagestyle{plain}{\fancyhf{}\lhead{\small\bfseries\color{blue1}BCS or BCS}\rhead{\small\color{gray}SDD v1.1 --- Abu Kawser}\cfoot{\thepage}\rfoot{\small\color{gray}MARKORA Technical Assessment}\renewcommand{\footrulewidth}{0.4pt}}
 \pagestyle{plain}
 \setlist{itemsep=2pt,topsep=3pt}\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\LTcapwidth}{\textwidth}
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
@@ -25,7 +25,7 @@
 % ------------------------------------------------------------------ Cover
 \begin{titlepage}\centering\vspace*{1.2cm}{\large\bfseries\color{blue1}MARKORA SOLUTIONS\par}{Software Engineer Technical Assessment\par}
 \vspace{2.2cm}\rule{\textwidth}{0.5pt}\par\vspace{8pt}{\LARGE\bfseries\color{blue1}BCS or BCS\par}\vspace{4pt}{\color{blue1}AI-Powered BCS Preliminary Online Examination Platform\par}\vspace{6pt}{\Large Software Design Document (SDD)\par}\vspace{8pt}\rule{\textwidth}{0.5pt}\par
-\vspace{1cm}\begin{tabular}{L{3cm}L{8.5cm}}\textbf{Author:}&Abu Kawser\\[4pt]\textbf{Version:}&1.0\\[4pt]\textbf{Status:}&Baseline for implementation\\[4pt]\textbf{Date:}&26 December 2026\\[4pt]\textbf{Related SRS:}&Version 1.0 (26/12/2026)\\[4pt]\textbf{Stack:}&Next.js + Go + PostgreSQL + Redis (optional) + Docker Compose\\[4pt]\textbf{Repository:}&\repo\end{tabular}\vfill\end{titlepage}
+\vspace{1cm}\begin{tabular}{L{3cm}L{8.5cm}}\textbf{Author:}&Abu Kawser\\[4pt]\textbf{Version:}&1.1\\[4pt]\textbf{Status:}&Matches the live system\\[4pt]\textbf{Date:}&28 December 2026\\[4pt]\textbf{Related SRS:}&Version 1.0 (26/12/2026)\\[4pt]\textbf{Stack:}&Next.js + Go + PostgreSQL + Redis (optional) + Docker Compose\\[4pt]\textbf{Repository:}&\repo\end{tabular}\vfill\end{titlepage}
 \tableofcontents
 % ------------------------------------------------------------------ 1
 \chapter{Team and Project Information}
@@ -125,6 +125,7 @@ Question choice&\texttt{ORDER BY random()}, cached index&\textbf{Cached index, s
 Marks&Floating point, decimals, integers&\textbf{Integers $\times$100}&Exact, quick and simple to test\\\addlinespace
 Cache&None, memory only, Redis only&\textbf{Redis with memory fallback}&Correct with many copies, and still runs with nothing installed\\\addlinespace
 AI&Gemini only, mock only, chain&\textbf{Chain with fallback}&The feature always answers\\\addlinespace
+Study plan&AI writes everything, rules only, split work&\textbf{Code decides, AI writes}&In a live test the model claimed that 39\% is below 33\%. Subjects, order, numbers and the advice on guessing now come from code\\\addlinespace
 Payment&SSLCommerz sandbox, simulated&\textbf{Simulated behind an interface}&Reviewers can test every outcome without an account\\\addlinespace
 Hosting&One host for all, split hosts&\textbf{Vercel + Render + Neon}&Each has a usable free tier for its part\\
 \end{longtable}}
@@ -136,7 +137,8 @@ Dependency injection&\texttt{internal/app}&Modules get what they need as interfa
 Strategy&Question selectors, AI providers, payment gateways&New behaviour is a new type, not a longer \texttt{if}\\\addlinespace
 Observer&Finished attempt $\rightarrow$ vault&The exam module does not know the vault exists\\\addlinespace
 Chain of responsibility&Middleware; AI provider $\rightarrow$ built-in coach&Each step handles or passes on\\\addlinespace
-Circuit breaker&Gemini client&A failing provider is skipped for a minute instead of slowing every request\\\addlinespace
+Retry&Gemini client&One more try after half a second, because the free service is often overloaded for a moment\\\addlinespace
+Circuit breaker&Provider chain&A failing provider is skipped for a minute instead of slowing every request\\\addlinespace
 Cache-aside&\texttt{cache.Remember}&One helper for hit, miss, load and store\\\addlinespace
 State machine&Attempt, payment, vault item&Illegal moves are rejected in code and by \texttt{CHECK}\\\addlinespace
 Outbox&Exam screen&Answers survive a lost connection\\
@@ -198,7 +200,8 @@ exam\_configs&mode, question\_count, duration, marks, limits&Exactly one row per
 attempts&mode, status, started\_at, expires\_at, result&Holds its own copy of the marking rules\\\addlinespace
 attempt\_questions&position, correct\_option, selected\_option, is\_marked, is\_guess, client\_seq&The correct option is frozen at the start\\\addlinespace
 vault\_items&status, correct\_streak, last\_seen\_at&Updated in the submit transaction\\\addlinespace
-ai\_explanations&question, option, language, content&Shared by all learners\\\addlinespace
+ai\_explanations&question, option, language, content, version&Shared by all learners. An answer from an older version of our instructions is written again\\\addlinespace
+ai\_strategies&user, stats\_hash, language, content, version&The same results give the same plan without a new request\\\addlinespace
 audit\_log&actor, action, entity&Append only\\
 \end{longtable}}
 \section{Key Relationships}
@@ -279,6 +282,8 @@ request body&JSON, at most 1 MB, no unknown fields&400 / 413&BAD\_REQUEST\\
 Attempt states&in\_progress $\rightarrow$ submitted or auto\_submitted. There is no way back\\\addlinespace
 Late answers&Refused more than 5 seconds after the end time. The allowance covers network delay\\\addlinespace
 Daily limits&Counted from midnight in Dhaka, under a lock per learner so parallel starts cannot pass the limit\\\addlinespace
+Dates&Counted and shown in Dhaka time on every device, also abroad\\\addlinespace
+Progress figures&Vault retries do not count towards average, best score and chart, because their questions are already known\\\addlinespace
 Newest change wins&An answer change with a lower \texttt{client\_seq} than the stored one is ignored\\\addlinespace
 Subscription stacking&A renewal starts when the current period ends\\\addlinespace
 Last admin&An admin cannot remove their own admin role or suspend themselves\\
@@ -421,15 +426,17 @@ func Mark(answers []Answer, r Rules) Outcome {
 \flow{A Pro learner taps the AI button on a wrong or skipped question.}
 \begin{enumerate}
 \item The service checks Pro status, ownership, that the attempt is finished and that the answer was not correct.
-\item It looks for a stored explanation for (question, option, language).
+\item It looks for a stored explanation for (question, option, language) that was written with the current version of our instructions.
 \item On a miss it takes one unit of the daily quota and calls the provider chain.
-\item The answer must be valid JSON with all fields and reasonable lengths. Otherwise the built-in coach answers.
+\item The answer must be valid JSON with all fields. Each text has at most 500 characters and only Bangla, Latin or Greek letters. Otherwise the built-in coach answers.
 \item Valid AI answers are stored for everyone. Built-in answers are not stored, so a key added later takes effect at once.
 \end{enumerate}
+\textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the weak subjects, their order, the numbers, the focus of each day and the advice on guessing. Gemini receives this plan and writes only the headline, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
+
 \textbf{Failure and edge cases:}
 \begin{itemize}
 \item \textbf{No key:} the chain contains only the built-in coach.
-\item \textbf{Timeout, quota or server error:} built-in answer. After three failures in a row the provider is skipped for a minute.
+\item \textbf{Timeout, quota or server error:} one more try after half a second. Both tries together take at most 12 seconds. Then the built-in coach answers. After three failures in a row the provider is skipped for a minute.
 \item \textbf{Strategy with little data:} fewer than 10 answered questions returns a request to take an exam first.
 \end{itemize}
 \section{Flow 7: Guess Coach and Marks at Stake}
@@ -568,6 +575,8 @@ Secrets live in \texttt{.env}, which is never committed. \texttt{api/.env.exampl
 \draw[ar](g)--(c);\draw[ar](c)--node[lab]{passed}(v);\draw[ar](c)--node[lab]{passed}(r);\draw[ar](r)--(n);\draw[ar](v)--(r);
 \end{tikzpicture}\caption{Delivery pipeline}\end{figure}
 Render deploys only after the checks pass (\texttt{autoDeployTrigger: checksPass}). Vercel does the same when its Deployment Checks are switched on. The seed also runs under a lock, so only one copy fills an empty database. Database migrations run when the API starts, under a database lock, so two copies cannot run them together. Migrations only add to the schema, which lets the old version keep working during a deployment.
+
+The system runs at \href{https://bcs-or-bcs.vercel.app}{bcs-or-bcs.vercel.app} and the API at \href{https://bcs-or-bcs-api.onrender.com/readyz}{bcs-or-bcs-api.onrender.com}. The API sees four addresses for a visitor who comes through Vercel and three for a direct call, so \texttt{TRUSTED\_PROXY\_HOPS} is 4.
 % ------------------------------------------------------------------ 10
 \chapter{Exit Checklist}
 \begin{itemize}[label=$\square$]
@@ -600,8 +609,9 @@ Provider&Google Gemini API, free tier\\\addlinespace
 Default model&\texttt{gemini-3.5-flash-lite}, changed with \texttt{GEMINI\_MODEL}\\\addlinespace
 Key&\texttt{GEMINI\_API\_KEY}, sent in the \texttt{x-goog-api-key} header\\\addlinespace
 Data use&Google states that free-tier content is used to improve its products. The design sends no personal data\\\addlinespace
-Limits&They differ by model and change often. The code relies on the fallback, not on a number\\\addlinespace
-Fallback&Built-in coach: curated examples from the question bank for explanations, and rules over the learner's statistics for strategies\\
+Limits&They differ by model and change often. The code relies on the fallback, not on a number. On 27 December 2026 the free tier showed 500 requests a day for this model and 20 for the stronger \texttt{gemini-3.8-flash}\\\addlinespace
+Thinking&\texttt{thinking\_level: medium}. With the default of this model, Bangla texts were sometimes garbled\\\addlinespace
+Fallback&Built-in coach: curated examples from the question bank for explanations, and rules over the learner's statistics for strategies. These rules also decide the plan when Gemini writes the text\\
 \end{longtable}}
 % ------------------------------------------------------------------ C
 \chapter{Repository Structure}
@@ -660,7 +670,7 @@ The week plan lowers the first decision to the price of a snack. The season plan
 \section{Cost Control}
 \begin{itemize}
 \item One stored explanation serves every learner who made the same mistake, so AI cost follows the number of questions, not the number of users.
-\item A strategy is generated again only when results change.
+\item A strategy is generated again only when the results or our instructions change.
 \item The daily AI limit is an admin setting.
 \item Hosting starts at zero. Vercel's free plan is for non-commercial use, so the web app must move to a paid plan before real sales begin.
 \end{itemize}
