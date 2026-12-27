@@ -1,0 +1,744 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
+)
+
+// resetLimits forgets the login counter of the demo accounts, because many tests use them.
+func resetLimits() {
+	for _, name := range []string{"admin", "free", "pro", "editor"} {
+		testStore.Delete(context.Background(), "rl:login:"+name+"@bcs.test")
+	}
+}
+
+var testStore cache.Store
+
+// ------------------------------------------------------------- accounts
+
+func TestAccountLifecycle(t *testing.T) {
+	c := newClient(t)
+	form := m{"name": "কাওসার আহমেদ", "email": "  Mixed.Case@Example.com ", "password": "Secret123", "target_bcs": 51}
+	user := c.want(201, "POST", "/auth/register", form)
+	if user["email"] != "mixed.case@example.com" || user["role"] != "learner" || user["name"] != "কাওসার আহমেদ" {
+		t.Errorf("user = %v", user)
+	}
+	if _, leaked := user["password_hash"]; leaked {
+		t.Error("the password hash must never be sent")
+	}
+	if code := newClient(t).code(409, "POST", "/auth/register", form); code != "EMAIL_TAKEN" {
+		t.Errorf("code = %s", code)
+	}
+	form["role"] = "admin" // an attacker adds a field
+	form["email"] = "evil@example.com"
+	newClient(t).want(400, "POST", "/auth/register", form)
+	bad := newClient(t).want(422, "POST", "/auth/register", m{"name": "x", "email": "nope", "password": "short"})
+	if fields := bad["error"].(m)["fields"].(m); len(fields) != 3 {
+		t.Errorf("every wrong field must be named, got %v", fields)
+	}
+
+	profile := c.want(200, "PATCH", "/me", m{"name": "New Name", "target_bcs": 53})
+	if profile["name"] != "New Name" || profile["target_bcs"] != 53.0 {
+		t.Errorf("profile = %v", profile)
+	}
+	// A new password ends the sessions of other devices and keeps this one.
+	other := newClient(t)
+	other.want(200, "POST", "/auth/login", m{"email": "mixed.case@example.com", "password": "Secret123"})
+	c.want(422, "POST", "/me/password", m{"current_password": "wrong", "new_password": "Better456"})
+	c.want(200, "POST", "/me/password", m{"current_password": "Secret123", "new_password": "Better456"})
+	c.want(200, "POST", "/auth/refresh", nil)
+	other.want(401, "POST", "/auth/refresh", nil)
+	c.want(200, "POST", "/auth/logout", nil)
+	c.want(401, "GET", "/me", nil)
+}
+
+func TestLoginGivesNothingAway(t *testing.T) {
+	c := learner(t)
+	email := c.want(200, "GET", "/me", nil)["email"].(string)
+	_, wrongPassword := newClient(t).raw("POST", "/auth/login", m{"email": email, "password": "Wrong1234"})
+	_, unknownEmail := newClient(t).raw("POST", "/auth/login", m{"email": "nobody@example.com", "password": "Wrong1234"})
+	message := func(s string) string { return strings.Split(s, `"request_id"`)[0] }
+	if message(wrongPassword) != message(unknownEmail) {
+		t.Errorf("answers differ: %s / %s", wrongPassword, unknownEmail)
+	}
+	attacker := newClient(t)
+	for range 9 { // one try was already used above
+		attacker.want(401, "POST", "/auth/login", m{"email": email, "password": "Wrong1234"})
+	}
+	if code := attacker.code(429, "POST", "/auth/login", m{"email": email, "password": "Secret123"}); code != "RATE_LIMITED" {
+		t.Errorf("code = %s", code)
+	}
+}
+
+func TestRefreshTokenTheft(t *testing.T) {
+	c := learner(t)
+	base, _ := http.NewRequest("GET", srv.URL+"/api/v1/auth/refresh", nil)
+	old := c.c.Jar.Cookies(base.URL) // the thief copies the cookies
+	c.want(200, "POST", "/auth/refresh", nil)
+
+	thief := newClient(t)
+	thief.c.Jar.SetCookies(base.URL, old)
+	thief.want(200, "POST", "/auth/refresh", nil) // within the grace period this could be a second tab
+
+	sql(t, `UPDATE refresh_tokens SET used_at = used_at - interval '1 minute' WHERE user_id = $1 AND used_at IS NOT NULL`, c.id)
+	late := newClient(t)
+	late.c.Jar.SetCookies(base.URL, old)
+	late.want(401, "POST", "/auth/refresh", nil) // now it is theft
+	c.want(401, "POST", "/auth/refresh", nil)    // and the whole login has ended
+}
+
+func TestCookiesAreProtected(t *testing.T) {
+	c := newClient(t)
+	req, _ := http.NewRequest("POST", srv.URL+"/api/v1/auth/login", strings.NewReader(`{"email":"free@bcs.test","password":"`+demoPassword+`"}`))
+	resetLimits()
+	res, err := c.c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if len(res.Cookies()) != 2 {
+		t.Fatalf("cookies = %v", res.Cookies())
+	}
+	for _, k := range res.Cookies() {
+		if !k.HttpOnly || k.SameSite != http.SameSiteLaxMode {
+			t.Errorf("cookie %s is not protected", k.Name)
+		}
+	}
+}
+
+// ------------------------------------------------------------- permissions
+
+// Every route is checked, including routes added in the future.
+func TestEveryRouteChecksPermissions(t *testing.T) {
+	visitor, free, admin := newClient(t), learner(t), staff(t, "admin")
+	editor := learner(t)
+	admin.want(200, "PATCH", "/admin/users/"+editor.id, m{"role": "editor", "status": "active"})
+	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true}
+	checked := 0
+	err := chi.Walk(theApp.Handler.(chi.Router), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		path, isAPI := strings.CutPrefix(route, "/api/v1")
+		if !isAPI || public[path] {
+			return nil
+		}
+		checked++
+		path = strings.NewReplacer("{id}", "0", "{code}", "x", "{key}", "x", "{mode}", "x").Replace(path)
+		if status, _ := visitor.raw(method, path, nil); status != 401 {
+			t.Errorf("%s %s: visitor got %d", method, route, status)
+		}
+		if strings.HasPrefix(path, "/admin/") {
+			if status, _ := free.raw(method, path, nil); status != 403 {
+				t.Errorf("%s %s: learner got %d", method, route, status)
+			}
+			content := false
+			for _, part := range []string{"questions", "subjects", "topics", "reports"} {
+				content = content || strings.HasPrefix(path, "/admin/"+part)
+			}
+			if status, _ := editor.raw(method, path, nil); (status == 403) == content {
+				t.Errorf("%s %s: editor got %d, content route: %v", method, route, status, content)
+			}
+		}
+		return nil
+	})
+	if err != nil || checked < 40 {
+		t.Errorf("checked %d routes, error %v", checked, err)
+	}
+}
+
+func TestSuspendedAndDemotedUsersLoseAccess(t *testing.T) {
+	admin, c := staff(t, "admin"), learner(t)
+	admin.want(200, "PATCH", "/admin/users/"+c.id, m{"role": "admin", "status": "active"})
+	c.want(200, "GET", "/admin/dashboard", nil) // the role is read from the database, not from the old token
+	admin.want(200, "PATCH", "/admin/users/"+c.id, m{"role": "learner", "status": "active"})
+	c.want(403, "GET", "/admin/dashboard", nil)
+	admin.want(200, "PATCH", "/admin/users/"+c.id, m{"role": "learner", "status": "suspended"})
+	c.want(401, "POST", "/auth/refresh", nil)
+	if code := admin.code(409, "PATCH", "/admin/users/"+admin.id, m{"role": "learner", "status": "active"}); code != "SELF_LOCKOUT" {
+		t.Errorf("code = %s", code)
+	}
+}
+
+// ------------------------------------------------------------- exams
+
+func TestExamHidesTheAnswers(t *testing.T) {
+	c := learner(t)
+	id := c.start("quick_run")
+	_, text := c.raw("GET", "/attempts/"+id, nil)
+	for _, secret := range []string{"correct_option", "explanation", "simple_example", "is_correct"} {
+		if strings.Contains(text, secret) {
+			t.Errorf("a running exam must not contain %q", secret)
+		}
+	}
+	exam := c.want(200, "GET", "/attempts/"+id, nil)
+	if n := len(exam["questions"].([]any)); n != 50 {
+		t.Errorf("a Quick Commute Run has %d questions", n)
+	}
+	if ms := exam["remaining_ms"].(float64); ms < 1795000 || ms > 1800000 {
+		t.Errorf("remaining time = %v ms, want about 30 minutes", ms)
+	}
+	c.want(404, "GET", "/attempts/"+id+"/result", nil) // no result before the end
+	stranger := learner(t)
+	stranger.want(404, "GET", "/attempts/"+id, nil)
+	stranger.want(404, "PATCH", "/attempts/"+id+"/answers", m{"changes": []m{}})
+	stranger.want(404, "POST", "/attempts/"+id+"/submit", m{"changes": []m{}})
+}
+
+func TestMarkingMatchesTheBrief(t *testing.T) {
+	c := learner(t)
+	r := c.take("quick_run", strings.Repeat("c", 36)+strings.Repeat("w", 9)) // 5 stay empty
+	s := r["summary"].(m)
+	if s["score"] != 31.5 || s["percentage"] != 63.0 || s["passed"] != true || s["correct"] != 36.0 || s["wrong"] != 9.0 || s["skipped"] != 5.0 {
+		t.Errorf("summary = %v", s)
+	}
+	if r["topics"] != nil || r["guess"] != nil {
+		t.Error("topic breakdown and Guess Coach belong to Pro")
+	}
+	if len(r["subjects"].([]any)) != 10 || len(r["review"].([]any)) != 50 {
+		t.Error("subject scores and the answer review belong to every plan")
+	}
+	vault := c.want(200, "GET", "/vault", nil)
+	if vault["active"] != 14.0 { // 9 wrong + 5 skipped
+		t.Errorf("vault has %v questions, want 14", vault["active"])
+	}
+}
+
+func TestAnswersCanChangeAndNewestWins(t *testing.T) {
+	c := learner(t)
+	id := c.start("daily_practice")
+	change := func(option any, seq int) m {
+		return m{"changes": []m{{"position": 1, "selected_option": option, "is_marked": true, "is_guess": false, "client_seq": seq}}}
+	}
+	selected := func() any {
+		return c.want(200, "GET", "/attempts/"+id, nil)["questions"].([]any)[0].(m)["selected_option"]
+	}
+	c.want(200, "PATCH", "/attempts/"+id+"/answers", change("A", 10))
+	c.want(200, "PATCH", "/attempts/"+id+"/answers", change("B", 20))
+	c.want(200, "PATCH", "/attempts/"+id+"/answers", change("C", 15)) // an old message arrives late
+	if got := selected(); got != "B" {
+		t.Errorf("selected = %v, want the newest answer B", got)
+	}
+	c.want(200, "PATCH", "/attempts/"+id+"/answers", change(nil, 30))
+	if got := selected(); got != nil {
+		t.Errorf("selected = %v, want a cleared answer", got)
+	}
+	if seq := c.want(200, "GET", "/attempts/"+id, nil)["last_seq"]; seq != 30.0 {
+		t.Errorf("last_seq = %v", seq)
+	}
+	c.want(422, "PATCH", "/attempts/"+id+"/answers", change("E", 40))
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": []m{}})
+	if code := c.code(409, "PATCH", "/attempts/"+id+"/answers", change("A", 50)); code != "EXAM_OVER" {
+		t.Errorf("code = %s", code)
+	}
+}
+
+func TestParallelStartsCreateOneExam(t *testing.T) {
+	c := learner(t)
+	var wait sync.WaitGroup
+	ids := make([]string, 12)
+	for i := range ids {
+		wait.Go(func() {
+			status, text := c.raw("POST", "/attempts", m{"mode": "quick_run"})
+			if status != 200 && status != 201 {
+				t.Errorf("status %d: %s", status, text)
+			}
+			ids[i] = strings.Split(strings.Split(text, `"id":"`)[1], `"`)[0]
+		})
+	}
+	wait.Wait()
+	for _, id := range ids {
+		if id != ids[0] {
+			t.Errorf("different exams: %s and %s", id, ids[0])
+		}
+	}
+	if n := number(t, `SELECT count(*) FROM attempts WHERE user_id = $1`, c.id); n != 1 {
+		t.Errorf("%d exams were created", n)
+	}
+}
+
+func TestParallelSubmitsCountOnce(t *testing.T) {
+	c := learner(t)
+	id := c.start("daily_practice")
+	changes := c.answer(id, "wwwwwwwwww")
+	var wait sync.WaitGroup
+	for range 10 {
+		wait.Go(func() {
+			if status, text := c.raw("POST", "/attempts/"+id+"/submit", m{"changes": changes}); status != 200 {
+				t.Errorf("status %d: %s", status, text)
+			}
+		})
+	}
+	wait.Wait()
+	if n := number(t, `SELECT max(wrong_count) FROM vault_items WHERE user_id = $1`, c.id); n != 1 {
+		t.Errorf("the vault counted the exam %d times", n)
+	}
+}
+
+func TestFreeLimits(t *testing.T) {
+	c := learner(t)
+	c.take("quick_run", "")
+	c.take("daily_practice", "")
+	c.take("daily_practice", "")
+	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PRO_REQUIRED", "vault_retry": "PRO_REQUIRED"} {
+		if got := c.code(402, "POST", "/attempts", m{"mode": mode}); got != code {
+			t.Errorf("%s: code %s, want %s", mode, got, code)
+		}
+	}
+	// Yesterday's exams do not count today.
+	sql(t, `UPDATE attempts SET started_at = started_at - interval '1 day' WHERE user_id = $1`, c.id)
+	c.start("quick_run")
+	c.want(422, "POST", "/attempts", m{"mode": "unknown"})
+}
+
+func TestFullMockFollowsTheSyllabus(t *testing.T) {
+	c := proLearner(t)
+	id := c.start("full_mock")
+	exam := c.want(200, "GET", "/attempts/"+id, nil)
+	if n := len(exam["questions"].([]any)); n != 100 {
+		t.Fatalf("a full mock has %d questions", n)
+	}
+	if ms := exam["remaining_ms"].(float64); ms < 3595000 || ms > 3600000 {
+		t.Errorf("remaining = %v ms, want about 60 minutes", ms)
+	}
+	wrong := number(t, `SELECT count(*) FROM (SELECT s.syllabus_marks AS m, count(*) AS n FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id
+		JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id WHERE aq.attempt_id = $1 GROUP BY s.id) x WHERE abs(n - m / 2.0) > 1`, id)
+	if wrong != 0 {
+		t.Errorf("%d subjects are far from their syllabus share", wrong)
+	}
+	if n := number(t, `SELECT count(DISTINCT question_id) FROM attempt_questions WHERE attempt_id = $1`, id); n != 100 {
+		t.Errorf("only %d different questions", n)
+	}
+}
+
+func TestOneSubjectPractice(t *testing.T) {
+	c := learner(t)
+	subject := c.want(200, "GET", "/subjects", nil)["items"].([]any)[7].(m)
+	id := c.want(201, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": subject["id"]})["id"].(string)
+	for _, q := range c.want(200, "GET", "/attempts/"+id, nil)["questions"].([]any) {
+		if q.(m)["subject"] != subject["name"] {
+			t.Errorf("question from %v", q.(m)["subject"])
+		}
+	}
+	c.want(422, "POST", "/attempts", m{"mode": "quick_run", "subject_id": subject["id"]})
+	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": 99999})
+}
+
+// expire moves the end of an exam into the past.
+func expire(t *testing.T, id, ago string) {
+	t.Helper()
+	sql(t, `UPDATE attempts SET started_at = now() - interval '1 hour', expires_at = now() - $2::interval WHERE id = $1`, id, ago)
+}
+
+func TestLateAnswersAndExpiry(t *testing.T) {
+	c := learner(t)
+	id := c.start("daily_practice")
+	answers := c.answer(id, "cccc")
+	expire(t, id, "2 seconds") // inside the grace period
+	c.want(200, "PATCH", "/attempts/"+id+"/answers", m{"changes": answers[:2]})
+	expire(t, id, "30 seconds") // outside
+	c.want(409, "PATCH", "/attempts/"+id+"/answers", m{"changes": answers[2:]})
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": answers[2:]}) // ends the exam but ignores late answers
+	s := c.want(200, "GET", "/attempts/"+id+"/result", nil)["summary"].(m)
+	if s["correct"] != 2.0 || s["status"] != "auto_submitted" {
+		t.Errorf("summary = %v", s)
+	}
+}
+
+func TestReadingAnExpiredExamClosesIt(t *testing.T) {
+	c := learner(t)
+	first := c.start("daily_practice")
+	expire(t, first, "1 minute")
+	if status := c.want(200, "GET", "/attempts/"+first, nil)["status"]; status != "auto_submitted" {
+		t.Errorf("status = %v", status)
+	}
+	second := c.start("daily_practice")
+	expire(t, second, "1 minute")
+	if total := c.want(200, "GET", "/attempts", nil)["total"]; total != 2.0 {
+		t.Errorf("history shows %v exams, want 2", total)
+	}
+}
+
+func TestSweeperClosesForgottenExams(t *testing.T) {
+	c := learner(t)
+	id := c.start("daily_practice")
+	expire(t, id, "1 minute")
+	theApp.Sweeper.Notify(-10 * time.Second) // as if this exam had just ended
+	for range 60 {
+		if number(t, `SELECT count(*) FROM attempts WHERE id = $1 AND status = 'auto_submitted'`, id) == 1 {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Error("the sweeper did not close the exam")
+}
+
+// ------------------------------------------------------------- vault
+
+func TestVaultMastery(t *testing.T) {
+	c := proLearner(t)
+	c.take("daily_practice", "wwwccccccc") // three mistakes
+	retry := func(pattern string) (active, mastered any) {
+		t.Helper()
+		id := c.start("vault_retry")
+		c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": c.answer(id, pattern)})
+		v := c.want(200, "GET", "/vault", nil)
+		return v["active"], v["mastered"]
+	}
+	if a, d := retry("ccc"); a != 3.0 || d != 0.0 {
+		t.Errorf("after one correct answer: %v active, %v mastered", a, d)
+	}
+	if a, d := retry("ccw"); a != 1.0 || d != 2.0 {
+		t.Errorf("after two correct answers: %v active, %v mastered", a, d)
+	}
+	if streak := number(t, `SELECT correct_streak FROM vault_items WHERE user_id = $1 AND status = 'active'`, c.id); streak != 0 {
+		t.Errorf("a mistake must reset the streak, got %d", streak)
+	}
+	retry("c")
+	if a, d := retry("c"); a != 0.0 || d != 3.0 {
+		t.Errorf("at the end: %v active, %v mastered", a, d)
+	}
+	if code := c.code(409, "POST", "/attempts", m{"mode": "vault_retry"}); code != "VAULT_EMPTY" {
+		t.Errorf("code = %s", code)
+	}
+	// A mastered question comes back when it is missed again.
+	sql(t, `UPDATE vault_items SET status = 'active', mastered_at = NULL, correct_streak = 1 WHERE user_id = $1`, c.id)
+	if a, _ := retry("www"); a != 3.0 {
+		t.Errorf("%v active after new mistakes", a)
+	}
+}
+
+// ------------------------------------------------------------- billing
+
+// checkout creates a payment and returns its ID.
+func (c *client) checkout(body m) m {
+	c.t.Helper()
+	for k, v := range (m{"plan_code": "pro_month", "method": "bkash", "coupon_code": "", "idempotency_key": fmt.Sprint(time.Now().UnixNano())}) {
+		if _, given := body[k]; !given {
+			body[k] = v
+		}
+	}
+	return c.want(201, "POST", "/checkout", body)
+}
+
+func TestBuyingPro(t *testing.T) {
+	c := learner(t)
+	c.want(402, "POST", "/attempts", m{"mode": "full_mock"})
+	pay := c.checkout(m{"idempotency_key": "same-key-1"})
+	if again := c.checkout(m{"idempotency_key": "same-key-1"}); again["id"] != pay["id"] {
+		t.Error("the same key must not create a second payment")
+	}
+	if pay["amount_bdt"] != 129.0 || pay["status"] != "pending" {
+		t.Errorf("payment = %v", pay)
+	}
+	path := "/checkout/" + pay["id"].(string)
+	learner(t).want(404, "POST", path+"/complete", m{"outcome": "succeeded"}) // a stranger
+	c.want(422, "POST", path+"/complete", m{"outcome": "free please"})
+
+	var wait sync.WaitGroup
+	for range 8 { // an impatient learner
+		wait.Go(func() { c.raw("POST", path+"/complete", m{"outcome": "succeeded"}) })
+	}
+	wait.Wait()
+	st := c.want(200, "GET", "/subscription", nil)
+	subs := st["subscriptions"].([]any)
+	if st["is_pro"] != true || len(subs) != 1 {
+		t.Fatalf("status = %v", st)
+	}
+	starts, _ := time.Parse(time.RFC3339, subs[0].(m)["starts_at"].(string))
+	ends, _ := time.Parse(time.RFC3339, subs[0].(m)["ends_at"].(string))
+	if days := ends.Sub(starts).Hours() / 24; days != 30 {
+		t.Errorf("the period has %v days", days)
+	}
+	c.want(200, "POST", path+"/complete", m{"outcome": "failed"}) // too late, the first result stays
+	if got := c.want(200, "GET", path, nil)["status"]; got != "succeeded" {
+		t.Errorf("status = %v", got)
+	}
+	c.start("full_mock") // unlocked at once
+
+	renewal := c.checkout(m{"plan_code": "pro_week"})
+	c.want(200, "POST", "/checkout/"+renewal["id"].(string)+"/complete", m{"outcome": "succeeded"})
+	until, _ := time.Parse(time.RFC3339, c.want(200, "GET", "/subscription", nil)["pro_until"].(string))
+	if until.Sub(ends).Hours()/24 != 7 {
+		t.Errorf("an early renewal must be added at the end: %v after %v", until, ends)
+	}
+}
+
+func TestFailedAndCancelledPaymentsGiveNothing(t *testing.T) {
+	c := learner(t)
+	for _, outcome := range []string{"failed", "cancelled"} {
+		pay := c.checkout(m{})
+		c.want(200, "POST", "/checkout/"+pay["id"].(string)+"/complete", m{"outcome": outcome})
+	}
+	if c.want(200, "GET", "/subscription", nil)["is_pro"] != false {
+		t.Error("no payment, no Pro")
+	}
+	c.want(400, "POST", "/checkout", m{"plan_code": "pro_year", "method": "bkash", "idempotency_key": "12345678", "amount_bdt": 1}) // a price from the browser
+}
+
+func TestProEndsByItself(t *testing.T) {
+	c := proLearner(t)
+	c.start("full_mock")
+	sql(t, `UPDATE subscriptions SET starts_at = now() - interval '9 days', ends_at = now() - interval '1 second' WHERE user_id = $1`, c.id)
+	testStore.Delete(context.Background(), "billing:pro:"+c.id)
+	if c.want(200, "GET", "/subscription", nil)["is_pro"] != false {
+		t.Error("an old subscription must not count")
+	}
+	sql(t, `DELETE FROM attempts WHERE user_id = $1`, c.id)
+	c.want(402, "POST", "/attempts", m{"mode": "full_mock"})
+}
+
+func TestLastPartnerCodeIsUsedOnce(t *testing.T) {
+	admin := staff(t, "admin")
+	admin.want(200, "PUT", "/admin/coupons/last1", m{"partner_name": "P", "percent_off": 20, "commission_percent": 15, "max_redemptions": 1, "is_active": true})
+	clients, payments := make([]*client, 6), make([]m, 6)
+	for i := range clients { // everybody reaches the payment page while the code is still valid
+		clients[i] = learner(t)
+		payments[i] = clients[i].checkout(m{"coupon_code": "last1", "plan_code": "pro_season"})
+		if payments[i]["amount_bdt"] != 360.0 || payments[i]["discount_bdt"] != 89.0 {
+			t.Errorf("payment = %v", payments[i])
+		}
+	}
+	var wait sync.WaitGroup
+	results := make([]int, 6)
+	for i, c := range clients { // then all of them pay together
+		wait.Go(func() {
+			results[i], _ = c.raw("POST", "/checkout/"+payments[i]["id"].(string)+"/complete", m{"outcome": "succeeded"})
+		})
+	}
+	wait.Wait()
+	paid := 0
+	for _, status := range results {
+		if status == 200 {
+			paid++
+		} else if status != 409 {
+			t.Errorf("status %d", status)
+		}
+	}
+	if paid != 1 || number(t, `SELECT redeemed_count FROM coupons WHERE code = 'LAST1'`) != 1 {
+		t.Errorf("%d learners used a code that was valid once", paid)
+	}
+	learner(t).want(422, "POST", "/checkout/preview", m{"plan_code": "pro_month", "coupon_code": "LAST1"})
+	testStore.Delete(context.Background(), "admin:dashboard") // another test may have filled this short cache
+	partners := admin.want(200, "GET", "/admin/dashboard", nil)["partners"].([]any)
+	if first := partners[0].(m); first["commission_bdt"] != 54.0 {
+		t.Errorf("partner sales = %v", first)
+	}
+}
+
+// ------------------------------------------------------------- AI coach
+
+const goodExplanation = `{"summary":"AI summary","why_correct":"c","why_wrong":"w","example":"AI example","memory_tip":"m"}`
+
+func TestExplainSimply(t *testing.T) {
+	c := proLearner(t)
+	r := c.take("daily_practice", "wc") // position 1 wrong, 2 correct, the rest skipped
+	id := r["summary"].(m)["id"].(string)
+	ask := func(position int, lang string) m {
+		return m{"attempt_id": id, "position": position, "language": lang}
+	}
+	text := goodExplanation
+	aiAnswer.Store(&text)
+	before := aiCalls.Load()
+	first := c.want(200, "POST", "/ai/explain", ask(1, "en"))
+	if first["origin"] != "gemini" || first["content"].(m)["example"] != "AI example" {
+		t.Errorf("answer = %v", first)
+	}
+	c.want(200, "POST", "/ai/explain", ask(1, "en")) // the second request uses the stored answer
+	if n := aiCalls.Load() - before; n != 1 {
+		t.Errorf("the provider was called %d times", n)
+	}
+	for _, secret := range []string{"Test Learner", "@example.com", c.id} {
+		if strings.Contains(*aiBody.Load(), secret) {
+			t.Errorf("personal data %q was sent to the provider", secret)
+		}
+	}
+	if code := c.code(409, "POST", "/ai/explain", ask(2, "en")); code != "ALREADY_CORRECT" {
+		t.Errorf("code = %s", code)
+	}
+	c.want(404, "POST", "/ai/explain", ask(99, "en"))
+	proLearner(t).want(404, "POST", "/ai/explain", ask(1, "en")) // someone else's exam
+
+	aiAnswer.Store(nil) // the provider is down
+	fallback := c.want(200, "POST", "/ai/explain", ask(3, "bn"))
+	if fallback["origin"] != "coach" || fallback["content"].(m)["example"] == "" {
+		t.Errorf("fallback = %v", fallback)
+	}
+	if n := number(t, `SELECT count(*) FROM ai_explanations WHERE provider = 'coach'`); n != 0 {
+		t.Error("built-in answers must not be stored")
+	}
+	free := learner(t)
+	freeID := free.take("daily_practice", "w")["summary"].(m)["id"]
+	free.want(402, "POST", "/ai/explain", m{"attempt_id": freeID, "position": 1, "language": "en"})
+	free.want(402, "POST", "/ai/study-strategy", m{"language": "en"})
+}
+
+func TestStudyStrategy(t *testing.T) {
+	c := proLearner(t)
+	if code := c.code(409, "POST", "/ai/study-strategy", m{"language": "en"}); code != "NOT_ENOUGH_DATA" {
+		t.Errorf("code = %s", code)
+	}
+	c.take("daily_practice", "wwwwwccccc")
+	aiAnswer.Store(nil)
+	s := c.want(200, "POST", "/ai/study-strategy", m{"language": "bn"})
+	plan := s["content"].(m)
+	if len(plan["daily_plan"].([]any)) != 7 || len(plan["weaknesses"].([]any)) == 0 {
+		t.Errorf("strategy = %v", s)
+	}
+}
+
+// ------------------------------------------------------------- admin
+
+func TestQuestionLifecycle(t *testing.T) {
+	admin := staff(t, "admin")
+	subject := admin.want(200, "POST", "/admin/subjects", m{"name": "Test Subject", "name_bn": "পরীক্ষা", "syllabus_marks": 0, "sort_order": 50})["id"]
+	topic := admin.want(200, "POST", "/admin/topics", m{"name": "Test Topic", "subject_id": subject})["id"]
+	admin.want(422, "POST", "/admin/topics", m{"name": "Test Topic", "subject_id": subject}) // used name
+	form := m{"topic_id": topic, "body": "নতুন প্রশ্ন কোনটি?", "option_a": "ক", "option_b": "খ", "option_c": "গ", "option_d": "ঘ", "correct_option": "B", "explanation": "e", "simple_example": ""}
+	q := admin.want(200, "POST", "/admin/questions", form)
+	path := fmt.Sprintf("/admin/questions/%v", q["id"])
+	if q["language"] != "bn" || admin.code(409, "POST", "/admin/questions", form) != "DUPLICATE" {
+		t.Errorf("question = %v", q)
+	}
+	form["option_b"], form["correct_option"] = "ক", "X"
+	if fields := admin.want(422, "PUT", path, form)["error"].(m)["fields"].(m); fields["correct_option"] == nil {
+		t.Errorf("fields = %v", fields)
+	}
+	if found := admin.want(200, "GET", "/admin/questions?q=নতুন", nil); found["total"] != 1.0 {
+		t.Errorf("search found %v", found["total"])
+	}
+	if found := admin.want(200, "GET", "/admin/questions?q=%25", nil); found["total"].(float64) > 20 {
+		t.Error("% must be an ordinary character in a search")
+	}
+	admin.want(409, "DELETE", fmt.Sprintf("/admin/subjects/%v", subject), nil) // still has a topic
+
+	// Use the question in an exam, then change and delete it.
+	c := learner(t)
+	id := c.want(201, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": subject})["id"].(string)
+	form["option_b"], form["correct_option"] = "খ", "C"
+	admin.want(200, "PUT", path, form)
+	admin.want(200, "DELETE", path, nil)
+	if n := len(c.want(200, "GET", "/attempts/"+id, nil)["questions"].([]any)); n != 1 {
+		t.Errorf("a deleted question must stay in a running exam, got %d", n)
+	}
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": []m{{"position": 1, "selected_option": "B", "is_marked": false, "is_guess": false, "client_seq": 1}}})
+	r := c.want(200, "GET", "/attempts/"+id+"/result", nil)
+	if r["summary"].(m)["correct"] != 1.0 || r["review"].([]any)[0].(m)["body"] != form["body"] {
+		t.Error("the answer key of the start must count, and the text must stay readable")
+	}
+	admin.want(404, "GET", path, nil)
+	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": subject}) // not in new exams
+}
+
+func TestCSVImport(t *testing.T) {
+	admin := staff(t, "admin")
+	file := "subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation\n" +
+		"General Science,Physics,Imported question one?,1,2,3,4,A,x\n" +
+		"General Science,Physics,Imported question two?,1,2,3,4,Z,x\n"
+	res := admin.want(200, "POST", "/admin/questions/import", file)
+	if res["added"] != 1.0 || res["errors"].([]any)[0].(m)["line"] != 3.0 {
+		t.Errorf("import = %v", res)
+	}
+	if again := admin.want(200, "POST", "/admin/questions/import", file); again["added"] != 0.0 || again["skipped"] != 1.0 {
+		t.Errorf("second import = %v", again)
+	}
+	admin.want(422, "POST", "/admin/questions/import", "not,a,question,file\n1,2,3,4\n")
+}
+
+func TestRulesApplyToNewExamsOnly(t *testing.T) {
+	admin, c := staff(t, "admin"), proLearner(t)
+	running := c.start("daily_practice")
+	rule := m{"title": "Daily Practice", "question_count": 4, "duration_seconds": 120, "marks_correct_x100": 200, "marks_wrong_x100": 100, "pass_percent": 75, "free_daily_limit": 2, "pro_daily_limit": nil}
+	admin.want(200, "PUT", "/admin/exam-configs/daily_practice", rule)
+	defer func() { // put the normal rules back for other tests
+		rule["question_count"], rule["duration_seconds"], rule["marks_correct_x100"], rule["marks_wrong_x100"], rule["pass_percent"] = 10, 600, 100, 50, 50
+		admin.want(200, "PUT", "/admin/exam-configs/daily_practice", rule)
+	}()
+	c.want(200, "POST", "/attempts/"+running+"/submit", m{"changes": c.answer(running, "cccccccccc")})
+	if s := c.want(200, "GET", "/attempts/"+running+"/result", nil)["summary"].(m); s["score"] != 10.0 {
+		t.Errorf("a running exam must keep its rules: %v", s)
+	}
+	if s := c.take("daily_practice", "cccw")["summary"].(m); s["score"] != 5.0 || s["full_marks"] != 8.0 || s["passed"] != false {
+		t.Errorf("new rules: %v", s)
+	}
+	rule["question_count"], rule["duration_seconds"] = 0, 10
+	bad := admin.want(422, "PUT", "/admin/exam-configs/daily_practice", rule)
+	if len(bad["error"].(m)["fields"].(m)) != 2 {
+		t.Errorf("fields = %v", bad)
+	}
+	rule["question_count"], rule["duration_seconds"] = 4, 120
+}
+
+func TestReportsAndAudit(t *testing.T) {
+	admin, c := staff(t, "admin"), learner(t)
+	c.want(201, "POST", "/questions/1/report", m{"reason": "typo", "note": "first"})
+	c.want(201, "POST", "/questions/1/report", m{"reason": "outdated", "note": "second"}) // replaces the first
+	c.want(404, "POST", "/questions/999999/report", m{"reason": "typo", "note": ""})
+	c.want(422, "POST", "/questions/1/report", m{"reason": "bored", "note": ""})
+	list := admin.want(200, "GET", "/admin/reports?status=open", nil)
+	report := list["items"].([]any)[0].(m)
+	if list["total"] != 1.0 || report["note"] != "second" {
+		t.Errorf("reports = %v", list)
+	}
+	admin.want(200, "PATCH", fmt.Sprintf("/admin/reports/%v", report["id"]), m{"status": "resolved"})
+	entry := admin.want(200, "GET", "/admin/audit?size=5", nil)["items"].([]any)
+	if len(entry) == 0 || entry[0].(m)["actor"] != "Demo Admin" {
+		t.Errorf("audit = %v", entry)
+	}
+	admin.want(200, "PUT", "/admin/settings/ai_daily_limit", m{"value": 30})
+	admin.want(422, "PUT", "/admin/settings/vault_mastery_target", m{"value": 0})
+	admin.want(404, "PUT", "/admin/settings/secret", m{"value": 1})
+}
+
+func TestProProgressPage(t *testing.T) {
+	pro := staff(t, "pro") // the seeded account with six exams
+	o := pro.want(200, "GET", "/analytics/overview", nil)
+	if o["exams"].(float64) < 6 || o["streak_days"].(float64) < 6 || len(o["subjects"].([]any)) < 10 || o["guess"].(m)["guesses"].(float64) < 5 {
+		t.Errorf("overview = %.600v", o)
+	}
+	free := learner(t).want(200, "GET", "/analytics/overview", nil)
+	if free["topics"] != nil || free["guess"] != nil || free["exams"] != 0.0 {
+		t.Errorf("free overview = %v", free)
+	}
+}
+
+// ------------------------------------------------------------- operations
+
+func TestSeedIsRepeatable(t *testing.T) {
+	before := number(t, `SELECT (SELECT count(*) FROM questions) + (SELECT count(*) FROM users) + (SELECT count(*) FROM coupons)`)
+	cfg := testConfig()
+	if err := theApp.Seed(context.Background(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	if after := number(t, `SELECT (SELECT count(*) FROM questions) + (SELECT count(*) FROM users) + (SELECT count(*) FROM coupons)`); after != before {
+		t.Errorf("a second seed changed the number of rows from %d to %d", before, after)
+	}
+	if n := number(t, `SELECT count(*) FROM questions WHERE source = 'official' AND simple_example <> ''`); n != 50 {
+		t.Errorf("%d official questions have an example", n)
+	}
+}
+
+func TestHealthAndErrors(t *testing.T) {
+	for path, want := range map[string]int{"/healthz": 200, "/readyz": 200, "/metrics": 200, "/nothing": 404} {
+		res, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("%s: status %d", path, res.StatusCode)
+		}
+	}
+	c := learner(t)
+	if id := c.want(404, "GET", "/attempts/not-an-id", nil)["error"].(m)["request_id"]; id == "" {
+		t.Error("errors need a request ID")
+	}
+	c.want(400, "PATCH", "/me", `{"name":`)
+	c.want(413, "PATCH", "/me", `{"name":"`+strings.Repeat("x", 2<<20)+`"}`)
+}
