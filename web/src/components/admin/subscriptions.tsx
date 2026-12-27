@@ -1,11 +1,15 @@
 "use client";
+// All Pro periods, bought or given by staff.
 import { useState } from "react";
 import type { AdminSubscription } from "@/lib/types";
 import { day, Listing, PageHead, taka } from "./parts";
 
+/** Works out the state from the dates. */
 const state = (s: AdminSubscription, now: number) => (s.revoked_at ? "Ended by an admin" : Date.parse(s.ends_at) < now ? "Expired" : Date.parse(s.starts_at) > now ? "Starts later" : "Active");
 
+/** The page with all subscriptions. */
 export function Subscriptions() {
+  // the time when the page was opened, so all rows are compared with the same moment
   const [now] = useState(() => Date.now());
   return (
     <>

@@ -57,6 +57,7 @@ func pathID(r *http.Request) (int64, error) {
 	return id, nil
 }
 
+// tree answers GET /subjects with all subjects and their topics.
 func (h *Handler) tree(w http.ResponseWriter, r *http.Request) error {
 	tree, err := h.svc.Tree(r.Context())
 	if err != nil {
@@ -65,6 +66,7 @@ func (h *Handler) tree(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, tree)
 }
 
+// report answers POST /questions/{id}/report from a learner.
 func (h *Handler) report(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -83,6 +85,7 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusCreated, map[string]bool{"ok": true})
 }
 
+// questions answers GET /admin/questions with the filters from the address.
 func (h *Handler) questions(w http.ResponseWriter, r *http.Request) error {
 	f := Filter{Search: r.URL.Query().Get("q"), SubjectID: httpx.QueryInt(r, "subject_id", 0),
 		TopicID: httpx.QueryInt(r, "topic_id", 0), Source: r.URL.Query().Get("source")}
@@ -93,6 +96,7 @@ func (h *Handler) questions(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// question answers GET /admin/questions/{id}.
 func (h *Handler) question(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -105,6 +109,7 @@ func (h *Handler) question(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, q)
 }
 
+// saveQuestion answers POST /admin/questions and PUT /admin/questions/{id}.
 func (h *Handler) saveQuestion(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r) // 0 on POST means "add"
 	if err != nil {
@@ -134,6 +139,7 @@ func (h *Handler) saveQuestion(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, q)
 }
 
+// deleteQuestion answers DELETE /admin/questions/{id}. Finished exams keep the question.
 func (h *Handler) deleteQuestion(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -154,6 +160,7 @@ func (h *Handler) importCSV(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, res)
 }
 
+// saveSubject answers POST /admin/subjects and PUT /admin/subjects/{id}.
 func (h *Handler) saveSubject(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -177,6 +184,7 @@ func (h *Handler) saveSubject(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, map[string]int{"id": newID})
 }
 
+// saveTopic answers POST /admin/topics and PUT /admin/topics/{id}.
 func (h *Handler) saveTopic(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -210,6 +218,7 @@ func (h *Handler) remove(what string) httpx.HandlerFunc {
 	}
 }
 
+// reports answers GET /admin/reports.
 func (h *Handler) reports(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.Reports(r.Context(), r.URL.Query().Get("status"), httpx.ReadPage(r))
 	if err != nil {
@@ -218,6 +227,7 @@ func (h *Handler) reports(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// resolve answers PATCH /admin/reports/{id}: fixed, or not a problem.
 func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {

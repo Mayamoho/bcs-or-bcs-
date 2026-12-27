@@ -14,6 +14,7 @@ type Sweeper struct {
 	wake chan time.Duration // time until a new exam ends
 }
 
+// newSweeper creates the helper that ends exams whose time is over.
 func newSweeper(s *Service) *Sweeper { return &Sweeper{svc: s, wake: make(chan time.Duration, 64)} }
 
 // Notify tells the sweeper that an exam ends after d. It never blocks.

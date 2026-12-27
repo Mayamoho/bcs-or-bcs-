@@ -1,3 +1,4 @@
+// Address /login. The form itself is in components/auth-form.tsx.
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth-form";
 

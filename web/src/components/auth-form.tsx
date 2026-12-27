@@ -13,16 +13,19 @@ import { Button, Field, fieldError, FormError, Select } from "./ui";
 
 export const bcsBatches = [50, 51, 52, 53, 54, 55]; // exams a learner can prepare for
 
+/** One form for both pages. `mode` says which one it is. */
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { t, n } = useText();
   const router = useRouter();
   const cache = useQueryClient();
   const isNew = mode === "register";
+  // sends the form; the API answers with the user and sets the session cookies
   const send = useMutation({
     mutationFn: (form: Record<string, unknown>) => api<User>(`/auth/${mode}`, "POST", form),
     onSuccess: (user) => {
       cache.clear(); // nothing of another account may stay on the screen
       cache.setQueryData(["me"], user);
+      // go to the page the person wanted, or to the start page of the role
       router.replace(safeNext(window.location.search, user.role === "learner" ? "/home" : "/admin"));
     },
   });
@@ -38,7 +41,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <LangButton />
       </div>
       <h1 className="mt-8 mb-6">{t(isNew ? "joinTitle" : "welcomeBack")}</h1>
+      {/* noValidate: the API checks the fields and names each problem in our own words */}
       <form onSubmit={submit} className="grid gap-4" noValidate>
+        {/* only new accounts need a name and a target BCS */}
         {isNew && <Field label={t("name")} name="name" autoComplete="name" required error={fieldError(send.error, "name")} />}
         <Field label={t("email")} name="email" type="email" autoComplete="email" inputMode="email" required error={fieldError(send.error, "email")} />
         <Field label={t("password")} name="password" type="password" autoComplete={isNew ? "new-password" : "current-password"} required hint={isNew ? t("pwRule") : undefined} error={fieldError(send.error, "password")} />
@@ -56,6 +61,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {t(isNew ? "register" : "login")}
         </Button>
       </form>
+      {/* the way to the other form */}
       <p className="mt-6">
         {t(isNew ? "haveAccount" : "noAccount")}{" "}
         <Link className="inline-flex min-h-11 items-center font-semibold text-print underline underline-offset-4" href={isNew ? "/login" : "/register"}>

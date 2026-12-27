@@ -17,6 +17,8 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | `repository.go` | the SQL |
 | a file such as `marking.go` or `pricing.go` | pure calculations, easy to test |
 
+**How to read the code.** Every function and every screen component starts with a line that says what it does. API functions name their address, for example "start answers POST /attempts". Each file under `web/src/app` names the component that holds the page.
+
 ## Follow one exam through the code
 
 1. **`api/cmd/server/main.go`** starts the program: settings, database, migrations, cache, server.

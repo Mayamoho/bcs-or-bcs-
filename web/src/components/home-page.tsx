@@ -14,27 +14,34 @@ import { Button, FormError, LinkButton, Load, Select } from "./ui";
 export function useStart() {
   const router = useRouter();
   return useMutation({
+    // sends the kind of exam, and the subject if one was chosen
     mutationFn: (body: { mode: string; subject_id?: number }) => api<{ id: string }>("/attempts", "POST", body),
+    // opens the new exam
     onSuccess: ({ id }) => router.push(`/exam/${id}`),
   });
 }
 
+/** The start page of a learner. */
 export function HomePage() {
   const text = useText();
   const { t } = text;
+  // Four requests run side by side. Each part of the page appears as soon as its data is here.
   const me = useMe();
   const exams = useExams();
   const plan = useSubscription();
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   return (
     <>
+      {/* greets with the first name only */}
       <h1>{t("hello", { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
       <p className="mt-1 text-soft">
         {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
         {plan.data && <span className="ml-3 rounded-full border border-print/50 px-2.5 py-0.5 text-sm font-medium text-print">{t(plan.data.is_pro ? "pro" : "free")}</span>}
       </p>
+      {/* the three kinds of exam that can be started here */}
       <Load query={exams}>
         {(list) => {
+          // picks one kind of exam out of the list
           const find = (mode: string) => list.find((m) => m.mode === mode);
           return (
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -47,6 +54,7 @@ export function HomePage() {
           );
         }}
       </Load>
+      {/* the daily streak and the last three exams */}
       <section className="mt-9">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2>{t("lastExams")}</h2>
@@ -64,19 +72,23 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
   const { t } = text;
   const start = useStart();
   const subjects = useSubjects();
+  // 0 means "all subjects"
   const [subject, setSubject] = useState(0);
   if (!mode) return null; // an admin may remove a mode
+  // the daily limit is reached
   const usedUp = mode.remaining_today === 0;
   return (
     <section className={hero ? "flex flex-col rounded-xl border-2 border-line bg-sheet p-5" : "rounded-xl border border-line p-5"}>
       <h2 className={hero ? "text-2xl" : undefined}>{text.mode(mode.mode)}</h2>
       <p className="mt-1 text-soft">{pitch}</p>
+      {/* number of questions, minutes and marks */}
       <dl className="mt-3 flex gap-6">
         <Fact value={mode.question_count} unit={t("questions")} />
         <Fact value={mode.duration_seconds / 60} unit={t("minutes")} />
         <Fact value={(mode.question_count * mode.marks_correct_x100) / 100} unit={t("marks")} />
       </dl>
       {hero && <EmptySheet count={mode.question_count} />}
+      {/* What the button does depends on the learner: continue, see the plans, or start. */}
       <div className="mt-4 grid gap-3">
         {mode.running_attempt_id ? (
           <>
@@ -96,6 +108,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
           </>
         ) : (
           <>
+            {/* Daily Practice only: choose a subject that has questions */}
             {withSubject && subjects.data && (
               <Select label={t("subject")} value={subject} onChange={(e) => setSubject(Number(e.target.value))}>
                 <option value={0}>{t("anySubject")}</option>
@@ -111,6 +124,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
             <Button kind={hero ? "main" : "quiet"} busy={start.isPending} onClick={() => start.mutate({ mode: mode.mode, ...(subject ? { subject_id: subject } : {}) })}>
               {t("start")}
             </Button>
+            {/* null means unlimited, then nothing is shown */}
             {mode.remaining_today !== null && <p className="text-center text-sm text-soft">{t("leftToday", { n: mode.remaining_today })}</p>}
           </>
         )}
@@ -120,6 +134,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
   );
 }
 
+/** One number with its unit, for example "50 questions". */
 function Fact({ value, unit }: { value: number; unit: string }) {
   const { n } = useText();
   return (

@@ -9,6 +9,7 @@ import { Button, cx, Dialog, FormError, Load, Pager } from "../ui";
 
 /** Dates and numbers look the same for all staff. */
 export { day, moment } from "@/lib/dates";
+/** "৳1,299" */
 export const taka = (n: number) => `৳${n.toLocaleString("en-GB")}`;
 
 /** Title of a page with its main action on the right. */
@@ -48,6 +49,7 @@ export function RowButton({ danger, ...rest }: React.ComponentProps<"button"> & 
 
 /** Loads one page of a list and shows the pager below it. */
 export function Listing<T>({ path, filter = "", head, row, empty }: { path: string; filter?: string; head: string[]; row: (item: T) => ReactNode; empty: string }) {
+  // the page number belongs to one filter
   const [at, setAt] = useState({ filter, page: 1 });
   const page = at.filter === filter ? at.page : 1; // a new filter starts at page 1
   const query = useQuery({ queryKey: ["admin", path, filter, page], queryFn: () => api<List<T>>(`${path}?page=${page}${filter && `&${filter}`}`), placeholderData: keepPreviousData });
@@ -109,6 +111,7 @@ export const orNull = (text: string) => (text.trim() === "" ? null : Number(text
 
 /** Asks before something is removed. */
 export function ConfirmDelete({ what, path, note, onClose }: { what: string; path: string; note: string; onClose: () => void }) {
+  // closes the window after the server has deleted it
   const remove = useSave(onClose);
   return (
     <Dialog title={`Delete ${what}?`} onClose={onClose}>

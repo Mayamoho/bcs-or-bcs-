@@ -9,6 +9,7 @@ export function ExamList({ items }: { items: Summary[] }) {
   const { t, n, date, mode } = useText();
   return (
     <ul className="divide-y divide-line border-y border-line">
+      {/* one row per exam: passed or not, kind, date and score */}
       {items.map((s) => (
         <li key={s.id}>
           <Link href={`/result/${s.id}`} className="flex min-h-16 items-center gap-3 py-2 active:bg-sheet">

@@ -19,6 +19,7 @@ import (
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
 )
 
+// main starts the API and writes the reason when it has to stop.
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) // JSON lines are easy to search on any host
 	if err := run(); err != nil {
@@ -27,6 +28,7 @@ func main() {
 	}
 }
 
+// run starts everything in order: settings, database, migrations, cache, modules, server.
 func run() error {
 	// This context ends on Ctrl+C or when the host asks the process to stop.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

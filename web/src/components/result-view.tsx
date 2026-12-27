@@ -7,13 +7,18 @@ import { GuessPanel } from "./guess-panel";
 import { ReviewCard } from "./review-card";
 import { BubbleRow, cx, LinkButton, ProLock, Tabs } from "./ui";
 
+/** What happened with one question. */
 const statusOf = (r: ReviewItem) => (r.selected_option === null ? "skipped" : r.selected_option === r.correct_option ? "correct" : "wrong");
 
+/** The whole result page. */
 export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: boolean }) {
   const { t } = useText();
   const { summary: s, review, topics } = result;
+  // wrong and skipped questions
   const missed = review.filter((r) => statusOf(r) !== "correct");
+  // start with the mistakes, because they teach the most
   const [show, setShow] = useState<"missed" | "all">(missed.length ? "missed" : "all");
+  // the answers that are on the page now
   const visible = show === "missed" ? missed : review;
 
   // Jumps to one answer. A correct answer is only on the page when all are shown.
@@ -24,9 +29,11 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
 
   return (
     <div className="grid gap-9">
+      {/* 1. The score and the marked sheet. */}
       <section>
         <ScoreHeader summary={s} />
         <Sheet review={review} onPick={jump} />
+        {/* Learners read how many questions went to their vault. Admins do not need this. */}
         {missed.length > 0 && !forAdmin && (
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <p className="font-medium">{t("saved14", { n: missed.length })}</p>
@@ -37,6 +44,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
         )}
       </section>
 
+      {/* 2. Subjects on the left, topics and guesses on the right. */}
       <div className="grid gap-9 lg:grid-cols-2">
         <section>
           <h2 className="mb-3">{t("bySubject")}</h2>
@@ -44,6 +52,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
         </section>
         <section>
           <h2 className="mb-3">{t("byTopic")}</h2>
+          {/* topics are part of Pro */}
           {result.is_pro ? <TallyList items={weakest(topics)} byTopic /> : <ProLock text={t("lockProgress")} />}
           {result.guess && (
             <div className="mt-7">
@@ -54,6 +63,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
         </section>
       </div>
 
+      {/* 3. Every question with the right answer and its explanation. */}
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2>{t("review")}</h2>
@@ -78,6 +88,7 @@ const weakest = (topics: Tally[] | null) =>
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
     .slice(0, 5);
 
+/** Score, percentage, passed or not, and the three counts. */
 function ScoreHeader({ summary: s }: { summary: Summary }) {
   const { t, n, date, mode } = useText();
   return (
@@ -93,8 +104,10 @@ function ScoreHeader({ summary: s }: { summary: Summary }) {
         </span>
       </h1>
       <p className="mt-1 text-soft">{t("passMark", { n: s.pass_percent })}</p>
+      {/* the time ran out, so the server ended the exam */}
       {s.status === "auto_submitted" && <p className="mt-1 text-soft">{t("autoSent")}</p>}
       <dl className="mt-4 flex gap-7">
+        {/* one number each for correct, wrong and skipped */}
         {(["correct", "wrong", "skipped"] as const).map((k) => (
           <div key={k}>
             <dd className="text-2xl font-bold tabular-nums">{n(s[k])}</dd>
@@ -130,6 +143,7 @@ function Sheet({ review, onPick }: { review: ReviewItem[]; onPick: (r: ReviewIte
   );
 }
 
+/** Subjects or topics, each with ten bubbles and "correct / all". */
 function TallyList({ items, byTopic }: { items: Tally[]; byTopic?: boolean }) {
   const text = useText();
   return (

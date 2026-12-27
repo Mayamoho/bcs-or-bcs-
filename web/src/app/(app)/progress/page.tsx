@@ -1,3 +1,4 @@
+// Address /progress. The page itself is in components/progress-page.tsx.
 import type { Metadata } from "next";
 import { ProgressPage } from "@/components/progress-page";
 

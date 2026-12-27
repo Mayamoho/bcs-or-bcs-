@@ -24,12 +24,22 @@ func New(status int, code, message string) *Error {
 }
 
 // Helpers for the common cases keep the service code short.
-func BadRequest(msg string) *Error   { return New(http.StatusBadRequest, "BAD_REQUEST", msg) }
+
+// BadRequest: the request itself is broken, for example no valid JSON (400).
+func BadRequest(msg string) *Error { return New(http.StatusBadRequest, "BAD_REQUEST", msg) }
+
+// Unauthorized: there is no valid login (401).
 func Unauthorized(msg string) *Error { return New(http.StatusUnauthorized, "UNAUTHORIZED", msg) }
-func Forbidden(msg string) *Error    { return New(http.StatusForbidden, "FORBIDDEN", msg) }
+
+// Forbidden: the login is valid, but the role may not do this (403).
+func Forbidden(msg string) *Error { return New(http.StatusForbidden, "FORBIDDEN", msg) }
+
+// NotFound: it does not exist, or it belongs to somebody else (404).
 func NotFound(what string) *Error {
 	return New(http.StatusNotFound, "NOT_FOUND", what+" was not found.")
 }
+
+// Conflict: the request is fine, but not possible right now (409).
 func Conflict(code, msg string) *Error { return New(http.StatusConflict, code, msg) }
 
 // ProRequired tells a Free learner that a feature needs a subscription (HTTP 402).

@@ -150,6 +150,7 @@ var incrScript = redis.NewScript(`local n = redis.call('INCR', KEYS[1])
 if n == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return n`)
 
+// Incr adds one to a counter in Redis. The counter starts again after the window.
 func (s *redisStore) Incr(ctx context.Context, key string, window time.Duration) (int64, error) {
 	return incrScript.Run(ctx, s.c, []string{key}, window.Milliseconds()).Int64()
 }

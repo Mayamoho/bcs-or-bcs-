@@ -1,10 +1,12 @@
 "use client";
+// Exam rules and limits. An admin changes them here, without a new release.
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { ExamConfig, Setting } from "@/lib/types";
 import { Button, Field, fieldError, FormError, Load } from "../ui";
 import { orNull, PageHead, readForm, useSave } from "./parts";
 
+/** One form per kind of exam, and one per single setting. */
 export function Rules() {
   const configs = useQuery({ queryKey: ["admin", "configs"], queryFn: () => api<ExamConfig[]>("/admin/exam-configs") });
   const settings = useQuery({ queryKey: ["admin", "settings"], queryFn: () => api<Setting[]>("/admin/settings") });
@@ -35,8 +37,10 @@ export function Rules() {
   );
 }
 
+/** All rules of one kind of exam. */
 function RuleForm({ config: c }: { config: ExamConfig }) {
   const save = useSave();
+  // the problem of one field, if the API found one
   const error = (name: string) => fieldError(save.error, name);
   return (
     <form
@@ -48,10 +52,12 @@ function RuleForm({ config: c }: { config: ExamConfig }) {
           body: {
             title: f.title,
             question_count: Number(f.question_count),
+            // people type minutes, the API stores seconds
             duration_seconds: Math.round(Number(f.minutes) * 60),
             marks_correct_x100: Math.round(Number(f.correct) * 100), // whole numbers avoid rounding errors
             marks_wrong_x100: Math.round(Number(f.wrong) * 100),
             pass_percent: Number(f.pass_percent),
+            // an empty box means "no limit"
             free_daily_limit: orNull(f.free),
             pro_daily_limit: orNull(f.pro),
           },
@@ -76,6 +82,7 @@ function RuleForm({ config: c }: { config: ExamConfig }) {
   );
 }
 
+/** One single number, for example the AI requests per day. */
 function SettingForm({ setting: s }: { setting: Setting }) {
   const save = useSave();
   return (
@@ -92,6 +99,7 @@ function SettingForm({ setting: s }: { setting: Setting }) {
   );
 }
 
+/** The save button with a short "Saved" next to it. */
 function Saved({ save }: { save: { isPending: boolean; isSuccess: boolean } }) {
   return (
     <div className="flex items-center gap-3">

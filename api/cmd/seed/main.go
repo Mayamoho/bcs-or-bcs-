@@ -16,6 +16,7 @@ import (
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
 )
 
+// main fills the database once and stops.
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "seed failed:", err)
@@ -24,6 +25,7 @@ func main() {
 	fmt.Println("Seed finished.")
 }
 
+// run does the work. A function that returns an error is easier to read than many exits.
 func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()

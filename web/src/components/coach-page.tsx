@@ -7,23 +7,28 @@ import { useSubscription } from "@/lib/session";
 import type { AiAnswer, Strategy } from "@/lib/types";
 import { Bubble, Button, FormError, LinkButton, Load, ProLock } from "./ui";
 
+/** The page of the AI Coach. */
 export function CoachPage() {
   const { t, lang } = useText();
   const plan = useSubscription();
   const cache = useQueryClient();
+  // one plan per language
   const key = ["strategy", lang];
   // The plan stays in memory while the app is open, so moving between pages does not use up requests.
   const saved = useQuery<AiAnswer<Strategy> | null>({ queryKey: key, queryFn: () => null, enabled: false, staleTime: Infinity, gcTime: Infinity });
+  // asks the API for a plan and keeps it in memory
   const make = useMutation({
     mutationFn: () => api<AiAnswer<Strategy>>("/ai/study-strategy", "POST", { language: lang }),
     onSuccess: (answer) => cache.setQueryData(key, answer),
   });
+  // the learner has answered too few questions for a plan
   const noData = make.error instanceof ApiError && make.error.code === "NOT_ENOUGH_DATA";
   return (
     <>
       <h1>{t("coachTitle")}</h1>
       <Load query={plan}>
         {(p) =>
+          // Free learners read what Pro adds
           !p.is_pro ? (
             <div className="mt-5">
               <ProLock text={t("lockCoach")} />
@@ -46,6 +51,7 @@ export function CoachPage() {
                   </div>
                 </>
               )}
+              {/* the finished plan */}
               {saved.data && <Plan answer={saved.data} />}
             </>
           )
@@ -55,6 +61,7 @@ export function CoachPage() {
   );
 }
 
+/** Shows the plan: headline, weak and strong subjects, seven days, advice. */
 function Plan({ answer }: { answer: AiAnswer<Strategy> }) {
   const { t, n } = useText();
   const s = answer.content;
@@ -62,6 +69,7 @@ function Plan({ answer }: { answer: AiAnswer<Strategy> }) {
     <div aria-live="polite" className="mt-7 grid gap-8">
       <p className="max-w-prose text-2xl leading-snug font-semibold font-stretch-[90%]">{s.headline}</p>
       <div className="grid gap-8 lg:grid-cols-2">
+        {/* weak subjects, the most important one first */}
         <section>
           <h2 className="mb-3">{t("weak")}</h2>
           <ul className="grid gap-3">
@@ -73,6 +81,7 @@ function Plan({ answer }: { answer: AiAnswer<Strategy> }) {
             ))}
           </ul>
         </section>
+        {/* strong subjects, if there are any */}
         {s.strengths.length > 0 && (
           <section>
             <h2 className="mb-3">{t("strong")}</h2>
@@ -84,6 +93,7 @@ function Plan({ answer }: { answer: AiAnswer<Strategy> }) {
           </section>
         )}
       </div>
+      {/* one line per day */}
       <section>
         <h2 className="mb-3">{t("plan7")}</h2>
         <ol className="grid gap-px">
@@ -98,10 +108,12 @@ function Plan({ answer }: { answer: AiAnswer<Strategy> }) {
           ))}
         </ol>
       </section>
+      {/* advice on guessing */}
       <section className="rounded-xl bg-sheet p-4">
         <h2>{t("tactic")}</h2>
         <p className="mt-1 max-w-prose">{s.exam_tactic}</p>
       </section>
+      {/* who wrote it: Gemini or the built-in coach */}
       <p className="text-sm text-soft">{t(answer.origin === "gemini" ? "byGemini" : "byCoach")}</p>
     </div>
   );

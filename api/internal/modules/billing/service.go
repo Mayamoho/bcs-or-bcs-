@@ -21,6 +21,7 @@ import (
 
 const plansKey = "billing:plans"
 
+// proKey is the name under which "is this user Pro?" is kept in the cache.
 func proKey(id uuid.UUID) string { return "billing:pro:" + id.String() }
 
 // Gateway decides the outcome of a payment. A real provider such as SSLCommerz

@@ -1,4 +1,5 @@
 "use client";
+// Finished exams of all learners.
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,8 +9,10 @@ import { ResultView } from "../result-view";
 import { cx, Load } from "../ui";
 import { Listing, moment, PageHead, SearchBox } from "./parts";
 
+/** Short names for the table. */
 const modes = { full_mock: "Full mock", quick_run: "Quick run", daily_practice: "Practice", vault_retry: "Vault retry" };
 
+/** A list of results that can be searched. */
 export function Results() {
   const [search, setSearch] = useState("");
   return (
@@ -38,6 +41,7 @@ export function Results() {
             </td>
             <td className="whitespace-nowrap">
               {moment(a.submitted_at)}
+              {/* ended by the clock, not by the learner */}
               {a.status === "auto_submitted" && <span className="block text-sm text-soft">time ran out</span>}
             </td>
             <td>

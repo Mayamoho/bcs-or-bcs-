@@ -47,6 +47,7 @@ func summaryTargets(s *Summary) []any {
 		&s.Score, &s.FullMarks, &s.Percentage, &s.PassPercent, &s.Passed, &s.StartedAt, &s.SubmittedAt}
 }
 
+// getSummary reads the headline of one finished exam.
 func getSummary(ctx context.Context, q database.Querier, id uuid.UUID) (Summary, error) {
 	var s Summary
 	err := q.QueryRow(ctx, `SELECT `+summaryColumns+` FROM attempts a WHERE a.id = $1 AND a.status <> 'in_progress'`, id).Scan(summaryTargets(&s)...)
@@ -99,11 +100,13 @@ func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, p ht
 	return list, total, err
 }
 
+// scanSummary turns a row of summaryColumns into a Summary.
 func scanSummary(row pgx.CollectableRow) (s Summary, err error) {
 	err = row.Scan(summaryTargets(&s)...)
 	return s, err
 }
 
+// adminAttempts reads one page of all finished exams. The search looks at name and email.
 func adminAttempts(ctx context.Context, q database.Querier, search string, p httpx.Page) ([]AdminAttempt, int, error) {
 	const from = ` FROM attempts a JOIN users u ON u.id = a.user_id WHERE a.status <> 'in_progress'
 		AND ($1 = '' OR strpos(lower(u.name), lower($1)) > 0 OR strpos(u.email, lower($1)) > 0)`
@@ -186,6 +189,7 @@ type answerRow struct {
 	Guess      bool
 }
 
+// listAnswers reads the answer sheet of a finished exam.
 func listAnswers(ctx context.Context, q database.Querier, attemptID uuid.UUID) ([]answerRow, error) {
 	rows, err := q.Query(ctx, `SELECT position, question_id, correct_option, selected_option, is_marked, is_guess
 		FROM attempt_questions WHERE attempt_id = $1 ORDER BY position`, attemptID)

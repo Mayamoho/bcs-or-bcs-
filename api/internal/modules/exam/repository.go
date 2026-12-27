@@ -55,6 +55,7 @@ type Change struct {
 	Seq      int64   `json:"client_seq"`
 }
 
+// listConfigs reads the rules of all kinds of exam.
 func listConfigs(ctx context.Context, q database.Querier) ([]Config, error) {
 	rows, err := q.Query(ctx, `SELECT mode::text, title, question_count, duration_seconds, marks_correct_x100, marks_wrong_x100,
 		pass_percent, free_daily_limit, pro_daily_limit FROM exam_configs ORDER BY mode`)
@@ -64,6 +65,7 @@ func listConfigs(ctx context.Context, q database.Querier) ([]Config, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Config])
 }
 
+// updateConfig changes the rules of one kind. Running exams keep their own copy.
 func updateConfig(ctx context.Context, q database.Querier, c Config) error {
 	_, err := q.Exec(ctx, `UPDATE exam_configs SET title = $2, question_count = $3, duration_seconds = $4, marks_correct_x100 = $5,
 		marks_wrong_x100 = $6, pass_percent = $7, free_daily_limit = $8, pro_daily_limit = $9, updated_at = now() WHERE mode = $1::exam_mode`,
@@ -82,6 +84,7 @@ func lockStart(ctx context.Context, q database.Querier, userID uuid.UUID, mode s
 const attemptSelect = `SELECT id, user_id, mode::text, status::text, marks_correct_x100, marks_wrong_x100, pass_percent, started_at, expires_at,
 	extract(epoch FROM expires_at - clock_timestamp())::float8 FROM attempts `
 
+// scanAttempt turns a row of attemptSelect into an Attempt.
 func scanAttempt(row pgx.Row) (Attempt, error) {
 	var a Attempt
 	err := row.Scan(&a.ID, &a.UserID, &a.Mode, &a.Status, &a.Rules.MarksCorrect, &a.Rules.MarksWrong, &a.Rules.PassPercent,
@@ -89,10 +92,12 @@ func scanAttempt(row pgx.Row) (Attempt, error) {
 	return a, err
 }
 
+// runningAttempt finds the running exam of this kind and locks it.
 func runningAttempt(ctx context.Context, q database.Querier, userID uuid.UUID, mode string) (Attempt, error) {
 	return scanAttempt(q.QueryRow(ctx, attemptSelect+`WHERE user_id = $1 AND mode = $2::exam_mode AND status = 'in_progress' FOR UPDATE`, userID, mode))
 }
 
+// getAttempt reads one exam. With lock, a second request has to wait until we are done.
 func getAttempt(ctx context.Context, q database.Querier, id uuid.UUID, lock bool) (Attempt, error) {
 	sql := attemptSelect + `WHERE id = $1`
 	if lock {
@@ -142,6 +147,7 @@ func seenCounts(ctx context.Context, q database.Querier, userID uuid.UUID) (map[
 	return out, err
 }
 
+// insertAttempt starts the clock. The database sets start and end, so all copies of the API agree.
 func insertAttempt(ctx context.Context, q database.Querier, userID uuid.UUID, c Config, count, seconds int) (Attempt, error) {
 	return scanAttempt(q.QueryRow(ctx, `INSERT INTO attempts (user_id, mode, question_count, marks_correct_x100, marks_wrong_x100, pass_percent, started_at, expires_at)
 		SELECT $1, $2::exam_mode, $3, $4, $5, $6, t, t + make_interval(secs => $7) FROM (SELECT clock_timestamp() AS t) clock
@@ -158,6 +164,7 @@ func insertQuestions(ctx context.Context, q database.Querier, attemptID uuid.UUI
 	return tag.RowsAffected(), err
 }
 
+// listAnswers reads all questions of an exam with the answer key and the given answers.
 func listAnswers(ctx context.Context, q database.Querier, attemptID uuid.UUID) ([]Answer, error) {
 	rows, err := q.Query(ctx, `SELECT position, question_id, correct_option, selected_option, is_marked, is_guess, client_seq
 		FROM attempt_questions WHERE attempt_id = $1 ORDER BY position`, attemptID)
@@ -181,6 +188,7 @@ func saveChanges(ctx context.Context, q database.Querier, attemptID uuid.UUID, c
 	return err
 }
 
+// finishAttempt stores the result of a finished exam.
 func finishAttempt(ctx context.Context, q database.Querier, id uuid.UUID, status string, o Outcome) error {
 	// An exam that ran out of time counts as submitted at its end time, not when the
 	// server happened to close it.

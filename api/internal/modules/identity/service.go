@@ -322,8 +322,10 @@ func hashToken(raw string) []byte { h := sha256.Sum256([]byte(raw)); return h[:]
 
 // ---------- validation ----------
 
+// normalizeEmail makes "  Me@Mail.com" and "me@mail.com" the same account.
 func normalizeEmail(e string) string { return strings.ToLower(strings.TrimSpace(e)) }
 
+// checkName adds a message to f when the name is too short or too long.
 func checkName(f map[string]string, name string) {
 	n := utf8.RuneCountInString(name) // counts letters, so Bangla names are measured fairly
 	if n < 2 || n > 100 || strings.ContainsFunc(name, unicode.IsControl) {
@@ -331,6 +333,7 @@ func checkName(f map[string]string, name string) {
 	}
 }
 
+// checkEmail adds a message to f when the address cannot be right.
 func checkEmail(f map[string]string, email string) {
 	addr, err := mail.ParseAddress(email)
 	// The parser also accepts "Name <a@b.c>", so compare the result with the input.
@@ -339,6 +342,7 @@ func checkEmail(f map[string]string, email string) {
 	}
 }
 
+// checkPassword adds a message to f when the password is too weak.
 func checkPassword(f map[string]string, field, p string) {
 	n := utf8.RuneCountInString(p)
 	if n < 8 || n > 72 || !strings.ContainsFunc(p, unicode.IsLetter) || !strings.ContainsFunc(p, unicode.IsDigit) {
@@ -346,6 +350,7 @@ func checkPassword(f map[string]string, field, p string) {
 	}
 }
 
+// checkTarget adds a message to f when the BCS batch cannot be right.
 func checkTarget(f map[string]string, target int) {
 	if target < 40 || target > 99 {
 		f["target_bcs"] = "Choose a BCS batch between 40 and 99."

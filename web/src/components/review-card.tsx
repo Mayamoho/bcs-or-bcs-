@@ -8,11 +8,15 @@ import { useText } from "@/lib/i18n";
 import { LETTERS, type AiAnswer, type Explanation, type ReviewItem } from "@/lib/types";
 import { Bubble, Button, cx, Dialog, FormError, LinkButton, Select, TextArea, useLetter } from "./ui";
 
+/** One question: the options, the explanation, the AI button and the report link. */
 export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: ReviewItem; attemptId: string; isPro: boolean; forAdmin?: boolean }) {
   const { t, n, lang, subject } = useText();
   const letter = useLetter();
+  // is the report window open?
   const [reporting, setReporting] = useState(false);
+  // wrong or skipped
   const missed = r.selected_option !== r.correct_option;
+  // asks the AI Coach, but only when the button is pressed
   const explain = useMutation({ mutationFn: () => api<AiAnswer<Explanation>>("/ai/explain", "POST", { attempt_id: attemptId, position: r.position, language: lang }) });
   return (
     <article className="rounded-xl border border-line p-4 sm:p-5">
@@ -20,6 +24,7 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
         {n(r.position)}. {subject(r)}, {r.topic}
       </p>
       <h3 className="mt-1 mb-3 text-lg whitespace-pre-line">{r.body}</h3>
+      {/* The four options. Green is the right answer, red is a wrong choice. */}
       <ul className="grid gap-1.5">
         {LETTERS.map((l) => {
           const right = l === r.correct_option;
@@ -35,11 +40,14 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
           );
         })}
       </ul>
+      {/* nothing was chosen */}
       {r.selected_option === null && <p className="mt-2 text-sm text-soft">{t("noAnswer")}</p>}
       {r.explanation && <p className="mt-3 max-w-prose whitespace-pre-line">{r.explanation}</p>}
 
+      {/* Learners can ask the AI and report a problem. Admins only look. */}
       {!forAdmin && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* Only missed questions have the AI button. On the Free plan it shows a lock and leads to the plans. */}
           {missed && !explain.data && (isPro ? (
             <Button busy={explain.isPending} onClick={() => explain.mutate()}>
               {!explain.isPending && <Sparkles className="size-5" aria-hidden />}
@@ -56,6 +64,7 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
           </button>
         </div>
       )}
+      {/* a problem with the AI request; without one this box is hidden */}
       <div className="mt-3 empty:hidden">
         <FormError error={explain.error} />
       </div>
@@ -65,15 +74,18 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
   );
 }
 
+/** The answer of the AI Coach, part by part, and who wrote it. */
 function ExplanationBox({ answer }: { answer: AiAnswer<Explanation> }) {
   const { t } = useText();
   const e = answer.content;
+  // title in the dictionary, then the text
   const parts = [["whyCorrect", e.why_correct], ["whyWrong", e.why_wrong], ["example", e.example], ["tip", e.memory_tip]] as const;
   return (
     <section aria-live="polite" className="mt-2 rounded-xl bg-sheet p-4">
       <p className="text-lg font-semibold">{e.summary}</p>
       <dl className="mt-2 grid gap-2.5">
         {parts
+          // leave out empty parts
           .filter(([, text]) => text)
           .map(([title, text]) => (
             <div key={title}>
@@ -87,11 +99,14 @@ function ExplanationBox({ answer }: { answer: AiAnswer<Explanation> }) {
   );
 }
 
+/** What can be wrong with a question. The database uses the same names. */
 const reasons = ["wrong_answer", "typo", "outdated", "unclear"] as const;
 
+/** Lets a learner report a problem and says thank you afterwards. */
 function ReportDialog({ questionId, onClose }: { questionId: number; onClose: () => void }) {
   const { t } = useText();
   const send = useMutation({ mutationFn: (body: Record<string, FormDataEntryValue>) => api(`/questions/${questionId}/report`, "POST", body) });
+  // reads the form and sends it without loading a new page
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     send.mutate(Object.fromEntries(new FormData(e.currentTarget)));

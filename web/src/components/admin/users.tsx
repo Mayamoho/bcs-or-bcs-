@@ -1,11 +1,14 @@
 "use client";
+// All accounts, with a window to manage one of them.
 import { useState } from "react";
 import type { AdminUser } from "@/lib/types";
 import { Button, Dialog, Field, fieldError, FormError, Select } from "../ui";
 import { day, Listing, PageHead, readForm, RowButton, SearchBox, useSave } from "./parts";
 
+/** The page with all users. */
 export function Users() {
   const [search, setSearch] = useState("");
+  // the user whose window is open
   const [user, setUser] = useState<AdminUser | null>(null);
   return (
     <>
@@ -44,6 +47,7 @@ export function Users() {
 
 /** Role, status and free Pro days of one person. */
 function Manage({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+  // two forms with one request each: access rights, and Pro days
   const access = useSave(onClose);
   const grant = useSave(onClose);
   return (
@@ -81,6 +85,7 @@ function Manage({ user, onClose }: { user: AdminUser; onClose: () => void }) {
         <Button type="submit" kind="quiet" busy={grant.isPending}>
           Give days
         </Button>
+        {/* 0 days ends Pro at once */}
         {user.pro_until && (
           <Button kind="danger" busy={grant.isPending} onClick={() => grant.mutate({ path: `/admin/users/${user.id}/grant`, method: "POST", body: { days: 0 } })}>
             End Pro now

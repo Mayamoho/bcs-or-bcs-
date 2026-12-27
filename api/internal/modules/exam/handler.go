@@ -36,6 +36,7 @@ type changesBody struct {
 	Changes []Change `json:"changes"`
 }
 
+// modes answers GET /exams: every kind of exam and what this learner may still do today.
 func (h *Handler) modes(w http.ResponseWriter, r *http.Request) error {
 	modes, err := h.svc.Modes(r.Context(), session.From(r.Context()).UserID)
 	if err != nil {
@@ -44,6 +45,7 @@ func (h *Handler) modes(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, modes)
 }
 
+// start answers POST /attempts: 201 for a new exam, 200 when one is running already.
 func (h *Handler) start(w http.ResponseWriter, r *http.Request) error {
 	var in StartInput
 	if err := httpx.Decode(w, r, &in); err != nil {
@@ -69,6 +71,7 @@ func attemptID(r *http.Request) (uuid.UUID, error) {
 	return id, nil
 }
 
+// view answers GET /attempts/{id}: questions, saved answers and the time left.
 func (h *Handler) view(w http.ResponseWriter, r *http.Request) error {
 	id, err := attemptID(r)
 	if err != nil {
@@ -81,6 +84,7 @@ func (h *Handler) view(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, view)
 }
 
+// save answers PATCH /attempts/{id}/answers and returns the time left.
 func (h *Handler) save(w http.ResponseWriter, r *http.Request) error {
 	id, err := attemptID(r)
 	if err != nil {
@@ -97,6 +101,7 @@ func (h *Handler) save(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, map[string]int64{"remaining_ms": left})
 }
 
+// submit answers POST /attempts/{id}/submit. A second request does no harm.
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
 	id, err := attemptID(r)
 	if err != nil {
@@ -112,6 +117,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
+// configs answers GET /admin/exam-configs.
 func (h *Handler) configs(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.Configs(r.Context())
 	if err != nil {
@@ -120,6 +126,7 @@ func (h *Handler) configs(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// saveConfig answers PUT /admin/exam-configs/{mode}.
 func (h *Handler) saveConfig(w http.ResponseWriter, r *http.Request) error {
 	var in Config
 	if err := httpx.Decode(w, r, &in); err != nil {

@@ -5,10 +5,13 @@ export type Mode = "full_mock" | "quick_run" | "daily_practice" | "vault_retry";
 export type Letter = "A" | "B" | "C" | "D";
 export const LETTERS: Letter[] = ["A", "B", "C", "D"];
 
+/** The account of the person who is logged in. */
 export type User = { id: string; name: string; email: string; target_bcs: number; role: Role; status: "active" | "suspended"; created_at: string; last_login_at: string | null };
 
+/** One page of a longer list. */
 export type List<T> = { items: T[]; total: number; page: number; size: number };
 
+/** The rules of one kind of exam. An admin can change them. */
 export type ExamConfig = {
   mode: Mode;
   title: string;
@@ -20,8 +23,10 @@ export type ExamConfig = {
   free_daily_limit: number | null; // null = unlimited, 0 = Pro only
   pro_daily_limit: number | null;
 };
+/** The rules plus what this learner may do today. */
 export type ModeStatus = ExamConfig & { remaining_today: number | null; pro_only: boolean; running_attempt_id: string | null };
 
+/** A question during the exam. The right answer is missing on purpose. */
 export type ExamQuestion = {
   position: number;
   id: number;
@@ -33,6 +38,7 @@ export type ExamQuestion = {
   is_marked: boolean;
   is_guess: boolean;
 };
+/** A running exam with all its questions. */
 export type ExamView = {
   id: string;
   mode: Mode;
@@ -44,8 +50,10 @@ export type ExamView = {
   last_seq: number;
   questions: ExamQuestion[];
 };
+/** One changed answer on its way to the server. The highest client_seq wins. */
 export type Change = { position: number; selected_option: Letter | null; is_marked: boolean; is_guess: boolean; client_seq: number };
 
+/** The headline of a finished exam. */
 export type Summary = {
   id: string;
   mode: Mode;
@@ -62,6 +70,7 @@ export type Summary = {
   started_at: string;
   submitted_at: string;
 };
+/** Results of one subject or one topic. `accuracy` is a share from 0 to 1. */
 export type Tally = {
   subject_id: number;
   subject: string;
@@ -75,6 +84,7 @@ export type Tally = {
   accuracy: number;
   marks_at_stake?: number;
 };
+/** What guessing earned or cost, for the Guess Coach. */
 export type GuessReport = {
   guesses: number;
   guess_correct: number;
@@ -87,6 +97,7 @@ export type GuessReport = {
   advice: "keep" | "narrow" | "skip" | "none";
   score_if_skipped: number;
 };
+/** A question after the exam, now with the right answer and its explanation. */
 export type ReviewItem = {
   position: number;
   question_id: number;
@@ -102,7 +113,9 @@ export type ReviewItem = {
   explanation: string;
   source: string;
 };
+/** The full result page. `topics` and `guess` are null on the Free plan. */
 export type Result = { summary: Summary; is_pro: boolean; subjects: Tally[]; topics: Tally[] | null; guess: GuessReport | null; review: ReviewItem[] };
+/** The numbers of the progress page. The Pro parts are null on the Free plan. */
 export type Overview = {
   is_pro: boolean;
   exams: number;
@@ -116,6 +129,7 @@ export type Overview = {
   guess: GuessReport | null;
 };
 
+/** A question in the Mistake Vault with its progress. */
 export type VaultItem = {
   question_id: number;
   subject: string;
@@ -130,7 +144,9 @@ export type VaultItem = {
 };
 export type VaultPage = { active: number; mastered: number; mastery_target: number; list: List<VaultItem> };
 
+/** The five parts of "Explain simply". */
 export type Explanation = { summary: string; why_correct: string; why_wrong: string; example: string; memory_tip: string };
+/** The study plan for seven days. */
 export type Strategy = {
   headline: string;
   weaknesses: { title: string; detail: string }[];
@@ -138,10 +154,13 @@ export type Strategy = {
   daily_plan: { day: number; focus: string; task: string }[];
   exam_tactic: string;
 };
+/** An answer of the AI Coach, and who wrote it. */
 export type AiAnswer<T> = { origin: "gemini" | "coach"; content: T };
 
 export type Plan = { code: string; name: string; price_bdt: number; duration_days: number; is_highlighted: boolean; is_active: boolean; sort_order: number };
+/** The price before and after a partner code, in taka. */
 export type Quote = { list_price_bdt: number; discount_bdt: number; amount_bdt: number };
+/** One order. The price stays as it was at the checkout. */
 export type Payment = Quote & {
   id: string;
   plan_code: string;
@@ -154,6 +173,7 @@ export type Payment = Quote & {
   completed_at: string | null;
 };
 export type Subscription = { id: string; plan_code: string; plan_name: string; starts_at: string; ends_at: string };
+/** Everything the account page shows about Pro. */
 export type SubscriptionStatus = { is_pro: boolean; pro_until: string | null; subscriptions: Subscription[]; payments: Payment[] };
 
 export type Topic = { id: number; subject_id: number; name: string; questions: number };
@@ -162,6 +182,7 @@ export type Subject = { id: number; name: string; name_bn: string; syllabus_mark
 // ---- admin pages ----
 export type AdminUser = User & { pro_until: string | null; attempts: number };
 export type AdminAttempt = Summary & { user_name: string; user_email: string };
+/** A question with its answer, for staff only. */
 export type AdminQuestion = {
   id: number;
   subject_id: number;
@@ -180,12 +201,15 @@ export type AdminQuestion = {
   source: string;
   updated_at: string;
 };
+/** What happened with the rows of a CSV file. */
 export type ImportResult = { added: number; skipped: number; errors: { line: number; message: string }[] | null };
 export type Report = { id: number; question_id: number; body: string; reason: "wrong_answer" | "typo" | "outdated" | "unclear"; note: string; status: string; created_at: string };
+/** A partner code with its discount and the partner's share. */
 export type Coupon = { code: string; partner_name: string; percent_off: number; commission_percent: number; max_redemptions: number | null; redeemed_count: number; expires_at: string | null; is_active: boolean };
 export type AdminSubscription = Subscription & { user_name: string; user_email: string; amount_bdt: number | null; revoked_at: string | null };
 export type Setting = { key: string; value: number; description: string };
 export type AuditRow = { id: number; actor: string; action: string; entity: string; entity_id: string; created_at: string };
+/** All numbers of the first admin page. */
 export type Dashboard = {
   totals: { users: number; active_pro: number; revenue_bdt: number; exams_finished: number; exams_today: number; average_percent: number; questions: number; open_reports: number };
   days: { date: string; sign_ups: number; exams: number; revenue_bdt: number }[] | null;

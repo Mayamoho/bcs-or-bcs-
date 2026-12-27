@@ -9,6 +9,7 @@ import { Bubble, cx, LinkButton, Load } from "./ui";
 // What each plan includes. The limits themselves are set by the admin and checked by the API.
 const compare = [["c_basic", "yes"], ["c_quick", "few"], ["c_mock", "no"], ["c_vault", "no"], ["c_deep", "no"], ["c_ai", "no"]] as const;
 
+/** All plans and what they include. No login is needed. */
 export function PricingPage() {
   const { t, n } = useText();
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<Plan[]>("/plans"), staleTime: 5 * 60_000 });
@@ -18,6 +19,7 @@ export function PricingPage() {
       <main className="mx-auto max-w-5xl px-4 pt-6 pb-16">
         <h1>{t("pricingTitle")}</h1>
         <p className="mt-2 text-soft">{t("pricingIntro")}</p>
+        {/* one card per plan */}
         <Load query={plans}>
           {(list) => (
             <ul className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -26,6 +28,7 @@ export function PricingPage() {
                   <h2>{p.name}</h2>
                   <p className="mt-2 text-4xl font-bold font-stretch-[85%]">৳{n(p.price_bdt)}</p>
                   <p>{t("days", { n: p.duration_days })}</p>
+                  {/* price per day, at least 1 taka */}
                   <p className="text-sm text-soft">{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
                   <p className="mt-2 mb-4 font-medium sm:min-h-6 text-print">{p.is_highlighted && t("popular")}</p>
                   <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "main" : "quiet"} className="mt-auto">
@@ -36,6 +39,7 @@ export function PricingPage() {
             </ul>
           )}
         </Load>
+        {/* Free and Pro side by side */}
         <table className="mt-12 w-full max-w-3xl text-left">
           <thead>
             <tr className="border-b-2 border-ink">

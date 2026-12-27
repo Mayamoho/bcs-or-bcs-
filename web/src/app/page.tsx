@@ -7,15 +7,19 @@ import { Bubble, cx, LinkButton, useLetter } from "@/components/ui";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type Letter } from "@/lib/types";
 
+/** The four answers of the demo question, by their names in the dictionary. */
 const demoOptions = { A: "demoA", B: "demoB", C: "demoC", D: "demoD" } as const;
+/** The five features: name of the title, name of the text. */
 const features = [["f1", "f1t"], ["f2", "f2t"], ["f3", "f3t"], ["f4", "f4t"], ["f5", "f5t"]] as const;
 
+/** The page that visitors see first. */
 export default function LandingPage() {
   const { t } = useText();
   return (
     <>
       <PublicHeader />
       <main>
+        {/* headline, two buttons and a question to try */}
         <section className="mx-auto grid max-w-5xl items-center gap-8 px-4 pt-6 pb-14 md:grid-cols-2 md:gap-14 md:pt-14">
           <div>
             <h1 className="text-4xl sm:text-5xl">{t("heroTitle")}</h1>
@@ -29,6 +33,7 @@ export default function LandingPage() {
           </div>
           <DemoQuestion />
         </section>
+        {/* what the app can do */}
         <section className="border-y border-line bg-sheet">
           <dl className="mx-auto grid max-w-5xl gap-x-14 gap-y-8 px-4 py-12 md:grid-cols-2">
             {features.map(([title, text]) => (
@@ -60,6 +65,7 @@ function DemoQuestion() {
       <h2 className="mb-4">{t("demoQ")}</h2>
       <div className="grid gap-2">
         {LETTERS.map((l) => {
+          // after the tap: the right answer is green, a wrong choice red
           const tone = chosen === null ? "empty" : l === "C" ? "good" : l === chosen ? "bad" : "empty";
           return (
             <button key={l} type="button" disabled={chosen !== null} onClick={() => setChosen(l)} className={cx("flex min-h-13 items-center gap-3 rounded-full border bg-white py-1.5 pr-4 pl-2 text-left text-lg", tone === "good" ? "border-good" : tone === "bad" ? "border-bad" : "border-line")}>
@@ -69,6 +75,7 @@ function DemoQuestion() {
           );
         })}
       </div>
+      {/* aria-live: screen readers read the answer aloud as soon as it appears */}
       <p aria-live="polite" className={cx("mt-4 min-h-24", chosen === null && "text-print")}>
         {t(chosen === null ? "tryOne" : chosen === "C" ? "demoRight" : "demoWrong")}
       </p>

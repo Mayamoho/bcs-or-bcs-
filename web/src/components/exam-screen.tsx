@@ -10,8 +10,11 @@ import { useText } from "@/lib/i18n";
 import { LETTERS, type ExamQuestion } from "@/lib/types";
 import { Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
 
+/** The whole exam page: loads the exam, shows one question at a time and ends it. */
 export function ExamScreen({ id }: { id: string }) {
+  // The runner holds the exam: clock, answers, saving. It lives as long as this page.
   const [runner] = useState(() => new ExamRunner(id));
+  // React draws the page again whenever the runner reports a change.
   const state = useSyncExternalStore(runner.subscribe, runner.snapshot, runner.snapshot);
   const [index, setIndex] = useState(0); // which question is on the screen
   const [sheet, setSheet] = useState<"palette" | "submit" | null>(null); // which window is open
@@ -41,6 +44,7 @@ export function ExamScreen({ id }: { id: string }) {
     if (state.phase === "loggedOut") router.replace(`/login?next=/exam/${id}`);
   }, [state.phase, id, router, cache]);
 
+  // The ID is wrong, or the exam belongs to somebody else.
   if (state.phase === "missing")
     return (
       <div className="flex flex-col items-center gap-4 px-4 py-20 text-center">
@@ -48,7 +52,9 @@ export function ExamScreen({ id }: { id: string }) {
         <LinkButton href="/home">{t("home")}</LinkButton>
       </div>
     );
+  // Still loading, or already on the way to another page.
   if (!state.view || state.phase === "done" || state.phase === "loggedOut") return <Loading />;
+  // The last answers are on their way to the server.
   if (state.phase === "submitting")
     return (
       <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
@@ -58,20 +64,24 @@ export function ExamScreen({ id }: { id: string }) {
       </div>
     );
 
+  // From here on the exam is running.
   const { questions } = state.view;
   const question = questions[index];
   const answer = state.answers[question.position];
   const counts = countAnswers(state.answers);
+  // Opens a question. The number always stays between the first and the last one.
   const go = (to: number) => {
     setIndex(Math.min(Math.max(to, 0), questions.length - 1));
     setSheet(null);
     window.scrollTo(0, 0);
   };
+  // used twice: beside the question on a computer, in a window on a phone
   const palette = <Palette questions={questions} answers={state.answers} index={index} onGo={go} onSubmit={() => setSheet("submit")} />;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8 lg:px-6">
       <main className="flex min-w-0 flex-1 flex-col">
+        {/* stays at the top: number of the question, saved or not, clock */}
         <header className="sticky top-0 z-10 bg-white px-4 pt-3 pb-2">
           <div className="flex items-center justify-between gap-3">
             <Position now={index + 1} total={questions.length} />
@@ -81,8 +91,10 @@ export function ExamScreen({ id }: { id: string }) {
           <Ticks questions={questions} answers={state.answers} index={index} />
         </header>
 
+        {/* a new `key` gives every question a fresh start, so nothing of the last one stays */}
         <Question key={question.position} question={question} answer={answer} onChange={(change) => runner.change(question.position, change)} />
 
+        {/* stays at the bottom, near the thumb */}
         <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Button kind="quiet" disabled={index === 0} onClick={() => go(index - 1)}>
             {t("prev")}
@@ -90,6 +102,7 @@ export function ExamScreen({ id }: { id: string }) {
           <Button kind="quiet" className="lg:hidden" aria-label={t("palette")} onClick={() => setSheet("palette")}>
             <Grid3x3 className="size-5" aria-hidden />
           </Button>
+          {/* the last question has "Submit" instead of "Next" */}
           {index < questions.length - 1 ? (
             <Button className="lg:col-start-3" onClick={() => go(index + 1)}>
               {t("next")}
@@ -102,16 +115,19 @@ export function ExamScreen({ id }: { id: string }) {
         </footer>
       </main>
 
+      {/* on a computer all questions are always visible on the right */}
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-l border-line py-4 pl-6 lg:block">
         <h2 className="mb-3">{t("palette")}</h2>
         {palette}
       </aside>
 
+      {/* on a phone they open in a window */}
       {sheet === "palette" && (
         <Dialog title={t("palette")} onClose={() => setSheet(null)}>
           {palette}
         </Dialog>
       )}
+      {/* asks before the exam ends and says how many questions are still empty */}
       {sheet === "submit" && (
         <Dialog title={t("submitAsk")} onClose={() => setSheet(null)}>
           <p className="mb-5">{t("submitText", { left: counts.left, marked: counts.marked })}</p>
@@ -127,6 +143,7 @@ export function ExamScreen({ id }: { id: string }) {
   );
 }
 
+/** "3 / 50" */
 function Position({ now, total }: { now: number; total: number }) {
   const { n } = useText();
   return (
@@ -150,12 +167,15 @@ function SyncState({ sync }: { sync: "saved" | "saving" | "offline" }) {
 /** The clock redraws itself, so the question does not have to. */
 function Clock({ runner }: { runner: ExamRunner }) {
   const { digits, t } = useText();
+  // Asks for a new drawing four times a second, so the clock never seems to jump.
   const tick = useCallback((redraw: () => void) => {
     const timer = setInterval(redraw, 250);
     return () => clearInterval(timer);
   }, []);
+  // the time left comes from the runner; nothing is counted here
   const seconds = useSyncExternalStore(tick, () => Math.ceil(runner.left() / 1000), () => 0);
   return (
+    // red in the last minute
     <p role="timer" aria-label={t("left")} className={cx("rounded-full px-3 py-1 text-lg font-bold tabular-nums", seconds <= 60 ? "bg-bad text-white" : "bg-sheet")}>
       {digits(clock(seconds * 1000))}
     </p>
@@ -168,6 +188,7 @@ function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answe
     <div aria-hidden className="mt-2 flex h-3 items-end gap-px">
       {questions.map((q, i) => {
         const a = answers[q.position];
+        // yellow = marked for review, dark = answered
         return <span key={q.position} className={cx("flex-1 rounded-[1px]", i === index ? "h-3" : "h-1.5", a.marked ? "bg-flag" : a.selected ? "bg-ink" : i === index ? "bg-print" : "bg-line")} />;
       })}
     </div>
@@ -186,6 +207,7 @@ function Question({ question, answer, onChange }: { question: ExamQuestion; answ
       </h1>
       {/* the options sit at the bottom of a phone, near the thumb */}
       <div role="radiogroup" aria-labelledby="question" className="mt-auto grid gap-2.5 pt-8 lg:mt-0 lg:max-w-2xl">
+        {/* one row per option: a hidden radio button for the keyboard, a bubble for the eye */}
         {LETTERS.map((l) => {
           const chosen = answer.selected === l;
           return (
@@ -197,6 +219,7 @@ function Question({ question, answer, onChange }: { question: ExamQuestion; answ
           );
         })}
       </div>
+      {/* Mark for review, "I'm guessing" and "Clear answer". The last two need a chosen answer. */}
       <div className="mt-3 flex flex-wrap gap-2 lg:max-w-2xl">
         <Toggle on={answer.marked} onClick={() => onChange({ marked: !answer.marked })}>
           <Flag className={cx("size-4", answer.marked && "fill-flag")} aria-hidden />
@@ -217,6 +240,7 @@ function Question({ question, answer, onChange }: { question: ExamQuestion; answ
   );
 }
 
+/** A small button that stays pressed, such as "Mark for review". */
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium", on ? "border-ink bg-sheet" : "border-ink/25")}>
@@ -231,6 +255,7 @@ function Palette({ questions, answers, index, onGo, onSubmit }: { questions: Exa
   const counts = countAnswers(answers);
   return (
     <>
+      {/* what the three signs mean, with their numbers */}
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <li className="flex items-center gap-1.5">
           <Bubble tone="ink" size="size-4" /> {n(counts.answered)} {t("answered")}
@@ -242,9 +267,11 @@ function Palette({ questions, answers, index, onGo, onSubmit }: { questions: Exa
           <Flag className="size-4 fill-flag" aria-hidden /> {n(counts.marked)} {t("marked")}
         </li>
       </ul>
+      {/* one button per question, as many in a row as fit */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5">
         {questions.map((q, i) => {
           const a = answers[q.position];
+          // read aloud by screen readers, for example "7, answered, marked"
           const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
           return (
             <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className="relative flex h-11 items-center justify-center">

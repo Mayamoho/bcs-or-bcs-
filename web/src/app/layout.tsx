@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#1a2350" }; // colour of the browser bar on phones
 
+/** The outer frame of every page: font, colours, data cache. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={anek.variable}>

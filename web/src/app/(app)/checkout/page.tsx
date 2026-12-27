@@ -1,3 +1,4 @@
+// Address /checkout. The page itself is in components/checkout-page.tsx.
 import type { Metadata } from "next";
 import { CheckoutPage } from "@/components/checkout-page";
 

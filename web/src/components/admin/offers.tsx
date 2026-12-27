@@ -1,4 +1,5 @@
 "use client";
+// Prices of the Pro plans, and codes for partners.
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -7,9 +8,11 @@ import type { Coupon, Plan } from "@/lib/types";
 import { Button, Dialog, Field, fieldError, FormError, Load } from "../ui";
 import { day, FormButtons, orNull, PageHead, readForm, RowButton, Table, taka, useSave } from "./parts";
 
+/** The page with both tables. */
 export function Offers() {
   const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: () => api<Plan[]>("/admin/plans") });
   const coupons = useQuery({ queryKey: ["admin", "coupons"], queryFn: () => api<Coupon[] | null>("/admin/coupons") });
+  // the plan and the code whose windows are open
   const [plan, setPlan] = useState<Plan | null>(null);
   const [coupon, setCoupon] = useState<Coupon | "new" | null>(null);
   return (
@@ -73,6 +76,7 @@ export function Offers() {
   );
 }
 
+/** A checkbox with its label. */
 function Check({ label, name, on }: { label: string; name: string; on: boolean }) {
   return (
     <label className="flex min-h-11 items-center gap-3">
@@ -82,6 +86,7 @@ function Check({ label, name, on }: { label: string; name: string; on: boolean }
   );
 }
 
+/** Changes a plan. Only new buyers get the new price. */
 function PlanForm({ plan: p, onClose }: { plan: Plan; onClose: () => void }) {
   const save = useSave(onClose);
   return (
@@ -90,6 +95,7 @@ function PlanForm({ plan: p, onClose }: { plan: Plan; onClose: () => void }) {
         className="grid gap-4"
         onSubmit={(e) => {
           const f = readForm(e);
+          // a checkbox is part of the form only when it is ticked, so "in f" means yes
           save.mutate({ path: `/admin/plans/${p.code}`, body: { name: f.name, price_bdt: Number(f.price_bdt), duration_days: Number(f.duration_days), sort_order: p.sort_order, is_active: "active" in f, is_highlighted: "highlighted" in f } });
         }}
       >
@@ -105,6 +111,7 @@ function PlanForm({ plan: p, onClose }: { plan: Plan; onClose: () => void }) {
   );
 }
 
+/** Adds a partner code or changes one. */
 function CouponForm({ coupon: c, onClose }: { coupon?: Coupon; onClose: () => void }) {
   const save = useSave(onClose);
   return (
@@ -126,6 +133,7 @@ function CouponForm({ coupon: c, onClose }: { coupon?: Coupon; onClose: () => vo
           });
         }}
       >
+        {/* the code itself cannot be changed later */}
         {!c && <Field label="Code" name="code" autoCapitalize="characters" hint="3 to 24 letters and numbers, for example RAFI20" error={fieldError(save.error, "code")} />}
         <Field label="Partner" name="partner_name" defaultValue={c?.partner_name} error={fieldError(save.error, "partner_name")} />
         <div className="grid grid-cols-2 gap-4">

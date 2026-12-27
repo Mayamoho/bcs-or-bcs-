@@ -8,23 +8,29 @@ import { useSubscription } from "@/lib/session";
 import type { Payment, Plan, Quote } from "@/lib/types";
 import { Bubble, Button, cx, Field, fieldError, FormError, LinkButton, Load } from "./ui";
 
+/** The methods a learner can choose. Nothing is really paid. */
 const methods = [["bkash", "bKash"], ["nagad", "Nagad"], ["card", "Card"]] as const;
 
 /** A new key for every order. Sending the same order twice then creates one payment. */
 const newKey = () => `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
+/** Shows step 1 until there is a payment, then step 2. */
 export function CheckoutPage({ planCode }: { planCode: string }) {
   const { t } = useText();
+  // prices change rarely, so an answer may be up to five minutes old
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<Plan[]>("/plans"), staleTime: 5 * 60_000 });
+  // null until the order is placed
   const [payment, setPayment] = useState<Payment | null>(null);
   return (
     <div className="max-w-md">
+      {/* says clearly that this is a test payment */}
       <p className="mb-5 rounded-lg bg-sheet px-4 py-3 text-sm">{t("testNote")}</p>
       {payment ? (
         <PayStep payment={payment} onChange={setPayment} />
       ) : (
         <Load query={plans}>
           {(list) => {
+            // the plan from the address, else the recommended one, else the first
             const plan = list.find((p) => p.code === planCode) ?? list.find((p) => p.is_highlighted) ?? list[0];
             return <OrderStep plan={plan} onOrder={setPayment} />;
           }}
@@ -40,16 +46,20 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
   const [method, setMethod] = useState<string>("bkash");
   const [typed, setTyped] = useState(""); // what is in the box
   const [code, setCode] = useState(""); // what was applied
+  // stays the same when the button is pressed twice
   const [key, setKey] = useState(newKey);
+  // asks the server for the price whenever the plan or the code changes
   const quote = useQuery({
     queryKey: ["quote", plan.code, code],
     queryFn: () => api<Quote>("/checkout/preview", "POST", { plan_code: plan.code, coupon_code: code }),
     placeholderData: keepPreviousData, // the old price stays visible while the new one loads
   });
+  // creates the payment and goes on to step 2
   const order = useMutation({
     mutationFn: () => api<Payment>("/checkout", "POST", { plan_code: plan.code, method, coupon_code: code, idempotency_key: key }),
     onSuccess: onOrder,
   });
+  // until the server has answered, the normal price of the plan is shown
   const price = quote.data ?? { list_price_bdt: plan.price_bdt, discount_bdt: 0, amount_bdt: plan.price_bdt };
   return (
     <div className="grid gap-6">
@@ -59,6 +69,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
           {plan.name}, {t("days", { n: plan.duration_days })}
         </p>
       </div>
+      {/* Payment method. The real radio button is hidden, the bubble shows the choice. */}
       <fieldset>
         <legend className="mb-2 font-medium">{t("method")}</legend>
         <div className="grid gap-2">
@@ -80,6 +91,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
           ))}
         </div>
       </fieldset>
+      {/* Partner code. The price changes only after "Apply". */}
       <form
         className="flex items-start gap-2"
         onSubmit={(e) => {
@@ -95,12 +107,14 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
           {t("apply")}
         </Button>
       </form>
+      {/* list price, discount and total */}
       <dl className="grid gap-1 border-t border-line pt-4 tabular-nums">
         <Line label={t("listPrice")} value={`৳${n(price.list_price_bdt)}`} />
         {price.discount_bdt > 0 && <Line label={t("discount")} value={`−৳${n(price.discount_bdt)}`} />}
         <Line label={t("total")} value={`৳${n(price.amount_bdt)}`} strong />
       </dl>
       <FormError error={order.error} />
+      {/* no order as long as the code has a problem */}
       <Button busy={order.isPending} disabled={!!quote.error} onClick={() => order.mutate()}>
         {t("toPay")}
       </Button>
@@ -108,6 +122,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
   );
 }
 
+/** One line of the bill. */
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className={cx("flex justify-between", strong && "text-xl font-bold")}>
@@ -122,6 +137,7 @@ function PayStep({ payment, onChange }: { payment: Payment; onChange: (p: Paymen
   const { t, n, date } = useText();
   const cache = useQueryClient();
   const status = useSubscription();
+  // tells the API how the payment ended: succeeded, failed or cancelled
   const finish = useMutation({
     mutationFn: (outcome: string) => api<Payment>(`/checkout/${payment.id}/complete`, "POST", { outcome }),
     onSuccess: async (p) => {
@@ -129,6 +145,7 @@ function PayStep({ payment, onChange }: { payment: Payment; onChange: (p: Paymen
       onChange(p);
     },
   });
+  // Step 3: paid. Shows until when Pro is active.
   if (payment.status === "succeeded")
     return (
       <div role="status" className="grid gap-4">
@@ -137,6 +154,7 @@ function PayStep({ payment, onChange }: { payment: Payment; onChange: (p: Paymen
         <LinkButton href="/home">{t("startMock")}</LinkButton>
       </div>
     );
+  // Step 3: failed or cancelled. "Try again" starts a new order.
   if (payment.status !== "pending")
     return (
       <div role="status" className="grid gap-4">
@@ -145,6 +163,7 @@ function PayStep({ payment, onChange }: { payment: Payment; onChange: (p: Paymen
         <Button onClick={() => onChange(null)}>{t("retry")}</Button>
       </div>
     );
+  // Step 2: the three results a real payment page can have.
   return (
     <div className="grid gap-4">
       <h1>{t("payTitle")}</h1>

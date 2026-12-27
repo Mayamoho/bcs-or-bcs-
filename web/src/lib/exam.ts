@@ -7,6 +7,7 @@ export type Answer = { selected: Letter | null; marked: boolean; guess: boolean 
 /** Answers waiting to be sent, by position. A newer change replaces an older one. */
 export type Outbox = Record<number, Change>;
 
+/** The name under which one exam is stored on the phone. */
 const key = (examId: string) => `bcs-outbox-${examId}`;
 
 /** Reads unsent answers from the phone. Broken or missing data means "none". */

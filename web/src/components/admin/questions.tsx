@@ -1,19 +1,25 @@
 "use client";
+// The question bank: search, filter, add, edit, delete and CSV import.
 import { useState } from "react";
 import { useSubjects } from "@/lib/session";
 import { LETTERS, type AdminQuestion, type ImportResult } from "@/lib/types";
 import { Bubble, Button, cx, Dialog, Field, fieldError, FormError, Select, TextArea } from "../ui";
 import { ConfirmDelete, FormButtons, Listing, PageHead, readForm, RowButton, SearchBox, useSave } from "./parts";
 
+/** Where a question came from. */
 const sources: Record<string, string> = { official: "MARKORA dataset", sample: "Our sample set", admin: "Added by staff" };
 
+/** The page with all questions. */
 export function Questions() {
   const subjects = useSubjects().data ?? [];
+  // The three filters. An empty text means "all".
   const [search, setSearch] = useState("");
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
+  // which window is open, and for which question
   const [open, setOpen] = useState<{ what: "edit" | "delete" | "import"; question?: AdminQuestion } | null>(null);
   const close = () => setOpen(null);
+  // only filters with a value go into the address, for example "subject_id=3&topic_id=12"
   const filter = new URLSearchParams(Object.entries({ q: search, subject_id: subject, topic_id: topic }).filter(([, v]) => v)).toString();
   return (
     <>
@@ -76,6 +82,7 @@ export function Questions() {
           </tr>
         )}
       />
+      {/* the three windows; only one is open at a time */}
       {open?.what === "edit" && <QuestionForm question={open.question} onClose={close} />}
       {open?.what === "import" && <ImportForm onClose={close} />}
       {open?.what === "delete" && open.question && <ConfirmDelete what="this question" path={`/admin/questions/${open.question.id}`} note={`"${open.question.body}" will not appear in new exams. Finished exams keep it.`} onClose={close} />}
@@ -87,6 +94,7 @@ export function Questions() {
 export function QuestionForm({ question: q, onClose }: { question?: AdminQuestion; onClose: () => void }) {
   const subjects = useSubjects().data ?? [];
   const save = useSave(onClose);
+  // the option whose bubble is filled
   const [correct, setCorrect] = useState<string>(q?.correct_option ?? "");
   return (
     <Dialog title={q ? "Edit question" : "Add question"} onClose={onClose} wide>
@@ -94,6 +102,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
         className="grid gap-4"
         onSubmit={(e) => {
           const f = readForm(e);
+          // PUT changes an existing question, POST adds a new one
           save.mutate({ path: `/admin/questions${q ? `/${q.id}` : ""}`, method: q ? "PUT" : "POST", body: { correct_option: "", ...f, topic_id: Number(f.topic_id) } });
         }}
       >
@@ -113,6 +122,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
         <fieldset className="grid gap-2">
           <legend className="mb-1 font-medium">Options. Fill the bubble of the correct one.</legend>
           {LETTERS.map((l) => {
+            // "A" becomes "option_a", the name of the field
             const name = `option_${l.toLowerCase()}`;
             return (
               <div key={l} className="flex items-center gap-2">
@@ -124,6 +134,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
               </div>
             );
           })}
+          {/* problems of the options, or the missing correct answer */}
           {["option_a", "option_b", "option_c", "option_d", "correct_option"].map((f) => fieldError(save.error, f) && <p key={f} className="text-sm text-bad">{fieldError(save.error, f)}</p>)}
         </fieldset>
         <TextArea label="Explanation" name="explanation" defaultValue={q?.explanation} error={fieldError(save.error, "explanation")} />
@@ -135,7 +146,9 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
   );
 }
 
+/** Reads a CSV file, then shows which rows were added and which have a problem. */
 function ImportForm({ onClose }: { onClose: () => void }) {
+  // null until the import is done
   const [result, setResult] = useState<ImportResult | null>(null);
   const send = useSave<ImportResult>(setResult);
   return (
@@ -165,6 +178,7 @@ function ImportForm({ onClose }: { onClose: () => void }) {
           onSubmit={async (e) => {
             e.preventDefault();
             const file = new FormData(e.currentTarget).get("file") as File;
+            // the whole file is sent as plain text
             if (file.size) send.mutate({ path: "/admin/questions/import", method: "POST", body: await file.text() });
           }}
         >

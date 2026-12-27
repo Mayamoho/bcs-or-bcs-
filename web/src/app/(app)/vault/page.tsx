@@ -1,3 +1,4 @@
+// Address /vault. The page itself is in components/vault-page.tsx.
 import type { Metadata } from "next";
 import { VaultPage } from "@/components/vault-page";
 

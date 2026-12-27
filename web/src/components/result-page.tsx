@@ -7,6 +7,7 @@ import { Load } from "./ui";
 
 /** The learner's own result. */
 export function ResultPage({ id }: { id: string }) {
+  // loads the result by the ID in the address
   const query = useQuery({ queryKey: ["result", id], queryFn: () => api<Result>(`/attempts/${id}/result`) });
   return <Load query={query}>{(result) => <ResultView result={result} />}</Load>;
 }

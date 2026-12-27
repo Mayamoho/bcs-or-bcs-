@@ -59,6 +59,7 @@ type Report struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
+// questionIndex reads only the ID and the subject of each question, enough to choose from.
 func questionIndex(ctx context.Context, q database.Querier) ([]contracts.QuestionRef, error) {
 	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id FROM questions q JOIN topics t ON t.id = q.topic_id WHERE q.deleted_at IS NULL ORDER BY q.id`)
 	if err != nil {
@@ -85,6 +86,7 @@ func loadQuestions(ctx context.Context, q database.Querier, ids []int64) (map[in
 	return out, err
 }
 
+// subjectTree reads all subjects and puts their topics into them.
 func subjectTree(ctx context.Context, q database.Querier) ([]SubjectTree, error) {
 	rows, err := q.Query(ctx, `SELECT id, name, name_bn, syllabus_marks, sort_order FROM subjects ORDER BY sort_order, id`)
 	if err != nil {
@@ -116,6 +118,7 @@ func subjectTree(ctx context.Context, q database.Querier) ([]SubjectTree, error)
 	return tree, err
 }
 
+// saveSubject adds a subject (ID 0) or changes one, and returns its ID.
 func saveSubject(ctx context.Context, q database.Querier, s SubjectTree) (int, error) {
 	if s.ID == 0 { // new subject
 		err := q.QueryRow(ctx, `INSERT INTO subjects (name, name_bn, syllabus_marks, sort_order) VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -127,6 +130,7 @@ func saveSubject(ctx context.Context, q database.Querier, s SubjectTree) (int, e
 	return s.ID, err
 }
 
+// saveTopic adds a topic (ID 0) or changes one, and returns its ID.
 func saveTopic(ctx context.Context, q database.Querier, t Topic) (int, error) {
 	if t.ID == 0 { // new topic
 		err := q.QueryRow(ctx, `INSERT INTO topics (subject_id, name) VALUES ($1, $2) RETURNING id`, t.SubjectID, t.Name).Scan(&t.ID)
@@ -183,6 +187,7 @@ type Filter struct {
 	Source    string
 }
 
+// listQuestions reads one page of questions. An empty filter value means "all".
 func listQuestions(ctx context.Context, q database.Querier, f Filter, p httpx.Page) ([]AdminQuestion, int, error) {
 	const where = ` WHERE q.deleted_at IS NULL AND ($1 = '' OR strpos(lower(q.body), lower($1)) > 0)
 		AND ($2 = 0 OR s.id = $2) AND ($3 = 0 OR t.id = $3) AND ($4 = '' OR q.source::text = $4)`
@@ -201,6 +206,7 @@ func listQuestions(ctx context.Context, q database.Querier, f Filter, p httpx.Pa
 	return list, total, err
 }
 
+// getQuestion reads one question that is not deleted.
 func getQuestion(ctx context.Context, q database.Querier, id int64) (AdminQuestion, error) {
 	rows, err := q.Query(ctx, adminQuestionSelect+`WHERE q.id = $1 AND q.deleted_at IS NULL`, id)
 	if err != nil {
@@ -209,6 +215,7 @@ func getQuestion(ctx context.Context, q database.Querier, id int64) (AdminQuesti
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[AdminQuestion])
 }
 
+// saveQuestion adds a question (ID 0) or changes one, and returns its ID.
 func saveQuestion(ctx context.Context, q database.Querier, x AdminQuestion) (int64, error) {
 	args := []any{x.TopicID, x.Body, x.OptionA, x.OptionB, x.OptionC, x.OptionD, x.Correct, x.Explanation, x.SimpleExample, Language(x.Body + x.OptionA)}
 	if x.ID == 0 { // new question
@@ -238,6 +245,7 @@ func removeQuestion(ctx context.Context, q database.Querier, id int64) (int64, e
 	return tag.RowsAffected(), err
 }
 
+// insertReport stores a problem. A second report of the same learner replaces the first one.
 func insertReport(ctx context.Context, q database.Querier, questionID int64, userID uuid.UUID, reason, note string) error {
 	_, err := q.Exec(ctx, `INSERT INTO question_reports (question_id, user_id, reason, note) VALUES ($1, $2, $3, $4)
 		ON CONFLICT (question_id, user_id) DO UPDATE SET reason = EXCLUDED.reason, note = EXCLUDED.note, status = 'open', resolved_at = NULL`,
@@ -245,6 +253,7 @@ func insertReport(ctx context.Context, q database.Querier, questionID int64, use
 	return err
 }
 
+// listReports reads one page of reports with this status, the oldest first.
 func listReports(ctx context.Context, q database.Querier, status string, p httpx.Page) ([]Report, int, error) {
 	var total int
 	if err := q.QueryRow(ctx, `SELECT count(*) FROM question_reports WHERE status::text = $1`, status).Scan(&total); err != nil {
@@ -260,6 +269,7 @@ func listReports(ctx context.Context, q database.Querier, status string, p httpx
 	return list, total, err
 }
 
+// resolveReport closes a report. Only a new report of the learner opens it again.
 func resolveReport(ctx context.Context, q database.Querier, id int64, status string) (int64, error) {
 	tag, err := q.Exec(ctx, `UPDATE question_reports SET status = $2::report_status, resolved_at = now() WHERE id = $1`, id, status)
 	return tag.RowsAffected(), err

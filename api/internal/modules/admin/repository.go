@@ -66,6 +66,7 @@ type FunnelStep struct {
 	Users int    `json:"users"`
 }
 
+// listSettings reads all single settings, such as the AI requests per day.
 func listSettings(ctx context.Context, q database.Querier) ([]Setting, error) {
 	rows, err := q.Query(ctx, `SELECT key, value, description FROM app_settings ORDER BY key`)
 	if err != nil {
@@ -74,21 +75,25 @@ func listSettings(ctx context.Context, q database.Querier) ([]Setting, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Setting])
 }
 
+// updateSetting changes one setting. 0 changed rows mean that the key does not exist.
 func updateSetting(ctx context.Context, q database.Querier, key string, value int) (int64, error) {
 	tag, err := q.Exec(ctx, `UPDATE app_settings SET value = $2 WHERE key = $1`, key, value)
 	return tag.RowsAffected(), err
 }
 
+// insertEvent notes a step of a learner on the way to a payment, for the funnel.
 func insertEvent(ctx context.Context, q database.Querier, userID uuid.UUID, name, detail string) error {
 	_, err := q.Exec(ctx, `INSERT INTO product_events (user_id, name, detail) VALUES ($1, $2, $3)`, userID, name, detail)
 	return err
 }
 
+// insertAudit adds a line to the change log.
 func insertAudit(ctx context.Context, q database.Querier, actor uuid.UUID, action, entity, id string) error {
 	_, err := q.Exec(ctx, `INSERT INTO audit_log (actor_id, action, entity, entity_id) VALUES ($1, $2, $3, $4)`, actor, action, entity, id)
 	return err
 }
 
+// listAudit reads one page of the change log, the newest line first.
 func listAudit(ctx context.Context, q database.Querier, p httpx.Page) ([]AuditRow, int, error) {
 	var total int
 	if err := q.QueryRow(ctx, `SELECT count(*) FROM audit_log`).Scan(&total); err != nil {
@@ -137,6 +142,7 @@ func lastDays(ctx context.Context, q database.Querier) ([]Day, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Day])
 }
 
+// partnerSales adds up the paid orders of each partner code.
 func partnerSales(ctx context.Context, q database.Querier) ([]PartnerSales, error) {
 	rows, err := q.Query(ctx, `SELECT c.code, c.partner_name, count(p.id), COALESCE(sum(p.amount_bdt), 0), COALESCE(sum(p.commission_bdt), 0)
 		FROM coupons c LEFT JOIN payments p ON p.coupon_code = c.code AND p.status = 'succeeded'

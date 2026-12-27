@@ -9,11 +9,14 @@ import type { VaultPage as Vault } from "@/lib/types";
 import { useStart } from "./home-page";
 import { cx, Button, FormError, LinkButton, Load, Pager, ProLock, Tabs } from "./ui";
 
+/** The page with all missed questions. */
 export function VaultPage() {
   const { t, n, subject } = useText();
+  // which of the two lists is open
   const [status, setStatus] = useState<"active" | "mastered">("active");
   const [page, setPage] = useState(1);
   const vault = useQuery({ queryKey: ["vault", status, page], queryFn: () => api<Vault>(`/vault?status=${status}&page=${page}`), placeholderData: keepPreviousData });
+  // may this learner retry, and is a retry running already?
   const retry = useExams().data?.find((m) => m.mode === "vault_retry");
   const start = useStart();
   return (
@@ -23,6 +26,7 @@ export function VaultPage() {
         {(v) => (
           <>
             <p className="mt-1 max-w-prose text-soft">{t("vaultIntro", { n: v.mastery_target })}</p>
+            {/* Free: what Pro adds. A retry is running: continue. Otherwise: start one. */}
             <div className="my-5 grid justify-items-start gap-3">
               {retry?.pro_only ? (
                 <ProLock text={t("lockVault")} />
@@ -35,11 +39,13 @@ export function VaultPage() {
               )}
               <FormError error={start.error} />
             </div>
+            {/* two lists: still waiting, and mastered */}
             <Tabs
               label={t("vaultTitle")}
               value={status}
               onChange={(s) => {
                 setStatus(s);
+                // another list starts at its first page
                 setPage(1);
               }}
               options={[["active", `${t("waiting")} ${n(v.active)}`], ["mastered", `${t("mastered")} ${n(v.mastered)}`]]}
@@ -48,6 +54,7 @@ export function VaultPage() {
               <p className="py-8 text-soft">{t(status === "active" ? "vaultEmpty" : "masteredEmpty")}</p>
             ) : (
               <ul className="mt-4 divide-y divide-line border-y border-line">
+                {/* one row per question with its progress */}
                 {v.list.items.map((q) => (
                   <li key={q.question_id} className="flex items-center gap-4 py-3">
                     <div className="min-w-0 flex-1">

@@ -1,12 +1,15 @@
 "use client";
+// Subjects with their topics. Both can be added, changed and deleted.
 import { useState } from "react";
 import { useSubjects } from "@/lib/session";
 import type { Subject, Topic } from "@/lib/types";
 import { Button, Dialog, Field, fieldError, FormError, Load, Select } from "../ui";
 import { ConfirmDelete, FormButtons, PageHead, readForm, RowButton, useSave } from "./parts";
 
+/** Which window is open: for a subject or a topic; to add, to edit or to remove. */
 type Open = { kind: "subject" | "topic"; subject?: Subject; topic?: Topic; remove?: boolean };
 
+/** The page with all subjects. */
 export function Subjects() {
   const query = useSubjects();
   const [open, setOpen] = useState<Open | null>(null);
@@ -25,6 +28,7 @@ export function Subjects() {
           <ul className="divide-y divide-line border-y border-line">
             {subjects.map((s) => (
               <li key={s.id}>
+                {/* a closed row; a tap opens the topics */}
                 <details>
                   <summary className="flex min-h-14 flex-wrap items-center gap-x-4 py-2">
                     <span className="flex-1 font-semibold">
@@ -58,6 +62,7 @@ export function Subjects() {
           </ul>
         )}
       </Load>
+      {/* one window at a time: confirm the deletion, or a form */}
       {open?.remove ? (
         <ConfirmDelete
           what={`"${(open.topic ?? open.subject)?.name}"`}
@@ -75,6 +80,7 @@ export function Subjects() {
   );
 }
 
+/** Adds a subject or changes one. */
 function SubjectForm({ subject: s, onClose }: { subject?: Subject; onClose: () => void }) {
   const save = useSave(onClose);
   return (
@@ -83,6 +89,7 @@ function SubjectForm({ subject: s, onClose }: { subject?: Subject; onClose: () =
         className="grid gap-4"
         onSubmit={(e) => {
           const f = readForm(e);
+          // PUT changes, POST adds. Form fields are always texts, so numbers are converted.
           save.mutate({ path: `/admin/subjects${s ? `/${s.id}` : ""}`, method: s ? "PUT" : "POST", body: { name: f.name, name_bn: f.name_bn, syllabus_marks: Number(f.syllabus_marks), sort_order: Number(f.sort_order) } });
         }}
       >
@@ -97,6 +104,7 @@ function SubjectForm({ subject: s, onClose }: { subject?: Subject; onClose: () =
   );
 }
 
+/** Adds a topic or changes one. A topic can also move to another subject. */
 function TopicForm({ topic: t, subjects, onClose }: { topic?: Topic; subjects: Subject[]; onClose: () => void }) {
   const save = useSave(onClose);
   return (
@@ -105,6 +113,7 @@ function TopicForm({ topic: t, subjects, onClose }: { topic?: Topic; subjects: S
         className="grid gap-4"
         onSubmit={(e) => {
           const f = readForm(e);
+          // PUT changes, POST adds
           save.mutate({ path: `/admin/topics${t ? `/${t.id}` : ""}`, method: t ? "PUT" : "POST", body: { name: f.name, subject_id: Number(f.subject_id) } });
         }}
       >

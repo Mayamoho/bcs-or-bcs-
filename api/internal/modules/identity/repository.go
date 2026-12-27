@@ -40,24 +40,29 @@ func scanUser(row pgx.Row) (User, error) {
 	return u, err
 }
 
+// insertUser adds an account. The password arrives here only as a hash.
 func insertUser(ctx context.Context, q database.Querier, name, email, hash string, target int, role string) (User, error) {
 	return scanUser(q.QueryRow(ctx, `INSERT INTO users (name, email, password_hash, target_bcs, role)
 		VALUES ($1, $2, $3, $4, $5::user_role) RETURNING `+userColumns, name, email, hash, target, role))
 }
 
+// userByEmail finds an account for the login.
 func userByEmail(ctx context.Context, q database.Querier, email string) (User, error) {
 	return scanUser(q.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE email = $1`, email))
 }
 
+// userByID reads one account.
 func userByID(ctx context.Context, q database.Querier, id uuid.UUID) (User, error) {
 	return scanUser(q.QueryRow(ctx, `SELECT `+userColumns+` FROM users WHERE id = $1`, id))
 }
 
+// updateProfile changes name and target BCS.
 func updateProfile(ctx context.Context, q database.Querier, id uuid.UUID, name string, target int) (User, error) {
 	return scanUser(q.QueryRow(ctx, `UPDATE users SET name = $2, target_bcs = $3, updated_at = now()
 		WHERE id = $1 RETURNING `+userColumns, id, name, target))
 }
 
+// updatePassword stores the hash of a new password.
 func updatePassword(ctx context.Context, q database.Querier, id uuid.UUID, hash string) error {
 	_, err := q.Exec(ctx, `UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`, id, hash)
 	return err
@@ -82,6 +87,7 @@ type refreshRow struct {
 	RevokedAt *time.Time
 }
 
+// insertRefresh stores the hash of a refresh token, never the token itself.
 func insertRefresh(ctx context.Context, q database.Querier, userID, family uuid.UUID, hash []byte, expires time.Time) error {
 	_, err := q.Exec(ctx, `INSERT INTO refresh_tokens (user_id, family_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)`,
 		userID, family, hash, expires)
@@ -97,16 +103,19 @@ func lockRefresh(ctx context.Context, q database.Querier, hash []byte) (refreshR
 	return t, err
 }
 
+// markRefreshUsed notes the first use. A later second use may mean that the token was stolen.
 func markRefreshUsed(ctx context.Context, q database.Querier, id uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE refresh_tokens SET used_at = COALESCE(used_at, now()) WHERE id = $1`, id)
 	return err
 }
 
+// revokeFamily ends one login: all tokens that came from it.
 func revokeFamily(ctx context.Context, q database.Querier, family uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL`, family)
 	return err
 }
 
+// revokeAll ends all logins of a user, for example after a new password.
 func revokeAll(ctx context.Context, q database.Querier, userID uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID)
 	return err

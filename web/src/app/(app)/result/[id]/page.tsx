@@ -1,3 +1,4 @@
+// Address /result/ID. The page itself is in components/result-page.tsx.
 import type { Metadata } from "next";
 import { ResultPage } from "@/components/result-page";
 

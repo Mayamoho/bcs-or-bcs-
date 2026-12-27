@@ -1,4 +1,5 @@
 "use client";
+// The first admin page: totals, charts of the last 14 days, the way to a payment, partner sales.
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,12 +13,15 @@ import { day, PageHead, Table, taka } from "./parts";
 // What the learner did, in the order in which it leads to a payment.
 const steps: Record<string, string> = { signed_up: "Signed up", exam_finished: "Finished an exam", limit_reached: "Reached a Free limit", checkout_started: "Opened the checkout", paid: "Paid" };
 
+/** The page. Only admins see it. */
 export function Overview() {
   const router = useRouter();
   const editor = useMe().data?.role === "editor"; // editors have no access to money and users
+  // editors go straight to the questions
   useEffect(() => {
     if (editor) router.replace("/admin/questions");
   }, [editor, router]);
+  // `enabled` stops the request for editors, who may not read these numbers
   const query = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => api<Dashboard>("/admin/dashboard"), enabled: !editor });
   if (editor) return <Loading />;
   return (
@@ -26,6 +30,7 @@ export function Overview() {
       <Load query={query}>
         {({ totals: t, days, funnel, partners }) => (
           <div className="grid gap-10">
+            {/* eight totals */}
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
               <Total label="Users" value={t.users} />
               <Total label="Active Pro" value={t.active_pro} />
@@ -36,6 +41,7 @@ export function Overview() {
               <Total label="Questions" value={t.questions} />
               <Total label="Open reports" value={t.open_reports} href="/admin/reports" />
             </dl>
+            {/* three small charts */}
             <section>
               <h2 className="mb-4">Last {days?.length ?? 0} days</h2>
               <div className="grid gap-8 lg:grid-cols-3">
@@ -45,11 +51,13 @@ export function Overview() {
               </div>
             </section>
             <div className="grid gap-10 lg:grid-cols-2">
+              {/* how many learners reach each step */}
               <section>
                 <h2 className="mb-1">From sign-up to payment</h2>
                 <p className="mb-4 text-soft">Each learner counts once per step.</p>
                 <Funnel steps={funnel ?? []} />
               </section>
+              {/* what each partner sold and earned */}
               <section>
                 <h2 className="mb-4">Partner sales</h2>
                 {partners?.length ? (
@@ -78,6 +86,7 @@ export function Overview() {
   );
 }
 
+/** One total. With `href` it is a link. */
 function Total({ label, value, href }: { label: string; value: string | number; href?: string }) {
   return (
     <div>
@@ -87,10 +96,12 @@ function Total({ label, value, href }: { label: string; value: string | number; 
   );
 }
 
+/** One day of the charts. */
 type Day = NonNullable<Dashboard["days"]>[number];
 
 /** One column per day. Each measure has its own chart, because their sizes differ. */
 function DayBars({ title, days, value, format = String }: { title: string; days: Day[]; value: (d: Day) => number; format?: (n: number) => string }) {
+  // the highest column fills the chart; the 1 avoids a division by zero
   const most = Math.max(1, ...days.map(value));
   const total = days.reduce((sum, d) => sum + value(d), 0);
   return (
@@ -102,7 +113,9 @@ function DayBars({ title, days, value, format = String }: { title: string; days:
       <ul className="flex h-32 items-end gap-0.5 border-b border-line">
         {days.map((d) => (
           <li key={d.date} tabIndex={0} aria-label={`${day(d.date)}: ${format(value(d))}`} className="group relative flex h-full flex-1 items-end">
+            {/* at least 3 pixels high, so a small number is still visible */}
             <span className="w-full rounded-t bg-print group-hover:bg-ink group-focus:bg-ink" style={{ height: value(d) ? `max(${(value(d) / most) * 100}%, 3px)` : 0 }} />
+            {/* the exact number, on hover or keyboard focus */}
             <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1 text-sm whitespace-nowrap text-white group-hover:block group-focus:block">
               <b>{format(value(d))}</b> {day(d.date)}
             </span>
@@ -119,6 +132,7 @@ function DayBars({ title, days, value, format = String }: { title: string; days:
   );
 }
 
+/** One bar per step, compared with the largest step. */
 function Funnel({ steps: rows }: { steps: { name: string; users: number }[] }) {
   const most = Math.max(1, ...rows.map((r) => r.users));
   return (

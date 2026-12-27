@@ -15,6 +15,7 @@ const values = (e: FormEvent<HTMLFormElement>) => {
   return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
 };
 
+/** All parts of the account page. */
 export function MePage() {
   const { t } = useText();
   const me = useMe();
@@ -25,6 +26,7 @@ export function MePage() {
       <Load query={me}>
         {(user) => (
           <div className="mt-5 grid gap-9">
+            {/* staff get a link to the admin app */}
             {user.role !== "learner" && (
               <LinkButton href="/admin" kind="quiet" className="justify-self-start">
                 {t("admin")}
@@ -46,8 +48,10 @@ export function MePage() {
   );
 }
 
+/** The current plan, all periods of Pro, and the payments. */
 function Subscription({ status: s }: { status: SubscriptionStatus }) {
   const { t, n, date } = useText();
+  // failed and cancelled payments are left out
   const paid = s.payments.filter((p) => p.status === "succeeded");
   return (
     <div className="grid gap-4">
@@ -57,12 +61,14 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
           {t(s.is_pro ? "extend" : "goPro")}
         </LinkButton>
       </div>
+      {/* start and end of each subscription */}
       {s.subscriptions.map((x) => (
         <p key={x.id} className="flex flex-wrap justify-between gap-x-4">
           <span className="font-medium">{x.plan_name}</span>
           <span className="text-soft">{t("period", { a: date(x.starts_at), b: date(x.ends_at) })}</span>
         </p>
       ))}
+      {/* payments, closed until somebody opens the list */}
       {paid.length > 0 && (
         <details>
           <summary className="min-h-11 py-2 font-medium text-print">{t("payments")}</summary>
@@ -80,9 +86,11 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
   );
 }
 
+/** Name and target BCS. The email address cannot be changed. */
 function Profile({ user }: { user: User }) {
   const { t, n } = useText();
   const cache = useQueryClient();
+  // saves the form and shows the new name everywhere at once
   const save = useMutation({
     mutationFn: (f: Record<string, string>) => api<User>("/me", "PATCH", { name: f.name, target_bcs: Number(f.target_bcs) }),
     onSuccess: (u) => cache.setQueryData(["me"], u),
@@ -112,12 +120,14 @@ function Profile({ user }: { user: User }) {
   );
 }
 
+/** A new password needs the old one. The API then ends all other logins. */
 function Password() {
   const { t } = useText();
   const save = useMutation({ mutationFn: (f: Record<string, string>) => api("/me/password", "POST", f) });
   return (
     <form
       onSubmit={(e) => {
+        // keep the form, because it is emptied only after the server has agreed
         const form = e.currentTarget;
         save.mutate(values(e), { onSuccess: () => form.reset() });
       }}

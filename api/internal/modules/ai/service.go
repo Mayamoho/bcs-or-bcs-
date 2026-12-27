@@ -90,6 +90,7 @@ func (s *Service) Explain(ctx context.Context, userID, attemptID uuid.UUID, posi
 	return result.(Answer[Explanation]), nil
 }
 
+// explain looks for a stored answer first, then asks the chain and stores what Gemini wrote.
 func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int64, selected, lang string) (Answer[Explanation], error) {
 	var out Answer[Explanation]
 	var raw []byte
@@ -199,6 +200,7 @@ func (h *Handler) Private(r chi.Router) {
 	r.Post("/ai/study-strategy", httpx.Handle(h.strategy))
 }
 
+// explain answers POST /ai/explain.
 func (h *Handler) explain(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		AttemptID uuid.UUID `json:"attempt_id"`
@@ -215,6 +217,7 @@ func (h *Handler) explain(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, out)
 }
 
+// strategy answers POST /ai/study-strategy.
 func (h *Handler) strategy(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Language string `json:"language"`

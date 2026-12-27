@@ -1,3 +1,4 @@
+// All addresses under /admin get the admin menu and need a staff login.
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 

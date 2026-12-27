@@ -14,6 +14,7 @@ import (
 	embedded "github.com/fergusstrange/embedded-postgres"
 )
 
+// main downloads PostgreSQL on the first start and runs it inside the project folder.
 func main() {
 	reset := flag.Bool("reset", false, "delete the development data and start empty")
 	flag.Parse()

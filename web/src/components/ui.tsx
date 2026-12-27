@@ -12,6 +12,7 @@ export const cx = (...names: (string | false | null | undefined)[]) => names.fil
 
 // ---------------------------------------------------------------- buttons
 
+/** Four looks: the main action, a second choice, a dangerous action, and a plain text link. */
 const kinds = {
   main: "bg-ink text-white active:bg-ink/85",
   quiet: "border border-ink/25 bg-white text-ink active:bg-sheet",
@@ -24,8 +25,10 @@ type Kind = keyof typeof kinds;
 export const buttonClass = (kind: Kind = "main", extra = "") =>
   cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2 text-center font-semibold leading-tight disabled:opacity-50", kinds[kind], extra);
 
+/** A button. While `busy` is true it shows a spinner and cannot be pressed a second time. */
 export function Button({ kind, busy, className, children, ...rest }: ComponentProps<"button"> & { kind?: Kind; busy?: boolean }) {
   return (
+    // type="button" comes first, so a button inside a form does not send the form by accident
     <button type="button" {...rest} disabled={busy || rest.disabled} className={buttonClass(kind, className)}>
       {busy && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
       {children}
@@ -33,23 +36,28 @@ export function Button({ kind, busy, className, children, ...rest }: ComponentPr
   );
 }
 
+/** A link that looks like a button. It opens another page. */
 export function LinkButton({ kind, className, ...rest }: ComponentProps<typeof Link> & { kind?: Kind; className?: string }) {
   return <Link {...rest} className={buttonClass(kind, className)} />;
 }
 
 // ---------------------------------------------------------------- forms
 
+/** One look for all text boxes and menus. The border turns red when a field has a problem. */
 const inputClass = "w-full min-h-12 rounded-lg border border-ink/30 bg-white px-3 py-2 text-base aria-invalid:border-bad aria-invalid:border-2";
 
 /** Shows a label, a control and its problem, and connects them for screen readers. */
 function Labelled({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: (p: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
+  // a unique ID that connects the label with its control
   const id = useId();
+  // a problem is more important than a hint
   const note = error ?? hint;
   return (
     <div>
       <label htmlFor={id} className="mb-1 block font-medium">
         {label}
       </label>
+      {/* the caller draws the real control and gets everything that connects it with label and note */}
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": note ? `${id}-note` : undefined })}
       {note && (
         <p id={`${id}-note`} className={cx("mt-1 text-sm", error ? "text-bad" : "text-soft")}>
@@ -61,6 +69,7 @@ function Labelled({ label, error, hint, children }: { label: string; error?: str
 }
 type Extra = { label: string; error?: string; hint?: string };
 
+/** A text box with label, hint and problem. */
 export function Field({ label, error, hint, className, ...rest }: ComponentProps<"input"> & Extra) {
   return (
     <Labelled {...{ label, error, hint }}>
@@ -68,6 +77,7 @@ export function Field({ label, error, hint, className, ...rest }: ComponentProps
     </Labelled>
   );
 }
+/** The same for longer texts. */
 export function TextArea({ label, error, hint, className, ...rest }: ComponentProps<"textarea"> & Extra) {
   return (
     <Labelled {...{ label, error, hint }}>
@@ -75,6 +85,7 @@ export function TextArea({ label, error, hint, className, ...rest }: ComponentPr
     </Labelled>
   );
 }
+/** The same for a drop-down menu. */
 export function Select({ label, error, hint, className, ...rest }: ComponentProps<"select"> & Extra) {
   return (
     <Labelled {...{ label, error, hint }}>
@@ -109,6 +120,7 @@ export function useLetter() {
   return (l: Letter) => (lang === "bn" ? banglaLetters[l] : l);
 }
 
+/** Colours of a bubble: not filled, filled with ink, correct, wrong. */
 const tones = {
   empty: "border-print/60 bg-white text-print",
   ink: "border-ink bg-ink text-white",
@@ -129,6 +141,7 @@ export function Bubble({ tone = "empty", size = "size-9", className, children }:
 /** A share (0 to 1) as a row of ten bubbles, for example 7 of 10 filled. */
 export function BubbleRow({ share }: { share: number }) {
   const { t } = useText();
+  // 0.68 becomes 7 filled bubbles
   const filled = Math.round(share * 10);
   return (
     <span role="img" aria-label={t("accuracy", { n: percent(share) })} className="flex gap-1">
@@ -145,6 +158,7 @@ export function BubbleRow({ share }: { share: number }) {
 export function Loading() {
   const { t } = useText();
   const [slow, setSlow] = useState(false);
+  // the timer starts when the spinner appears and stops when it disappears
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 5000);
     return () => clearTimeout(timer);
@@ -160,7 +174,9 @@ export function Loading() {
 /** Shows loading, a problem with a retry button, or the finished content. */
 export function Load<T>({ query, children }: { query: { data?: T; error: unknown; refetch: () => unknown }; children: (data: T) => ReactNode }) {
   const { t } = useText();
+  // the data is here, even if refreshing it failed later
   if (query.data !== undefined) return children(query.data);
+  // no data and no problem yet: still loading
   if (!query.error) return <Loading />;
   return (
     <div role="alert" className="flex flex-col items-center gap-4 px-4 py-16 text-center">
@@ -176,8 +192,10 @@ export function Load<T>({ query, children }: { query: { data?: T; error: unknown
 
 /** A window over the page. The browser handles focus and the Escape key. */
 export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  // the real <dialog> element of the page
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  // open the window when it appears, close it when it goes away
   useEffect(() => {
     const box = ref.current;
     box?.showModal();
@@ -220,6 +238,7 @@ export function Tabs<T extends string>({ value, options, onChange, label }: { va
 /** Buttons for long lists. It disappears when everything fits on one page. */
 export function Pager({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (page: number) => void }) {
   const { t, n } = useText();
+  // number of the last page, at least 1
   const last = Math.max(1, Math.ceil(total / size));
   if (last === 1) return null;
   return (

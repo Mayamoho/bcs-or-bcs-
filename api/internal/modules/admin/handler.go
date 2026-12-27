@@ -23,6 +23,7 @@ func (h *Handler) Admin(r chi.Router) {
 	r.Get("/audit", httpx.Handle(h.audit))
 }
 
+// dashboard answers GET /admin/dashboard with all numbers of the first admin page.
 func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 	d, err := h.svc.Dashboard(r.Context())
 	if err != nil {
@@ -31,6 +32,7 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, d)
 }
 
+// settings answers GET /admin/settings.
 func (h *Handler) settings(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.Settings(r.Context())
 	if err != nil {
@@ -39,6 +41,7 @@ func (h *Handler) settings(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// setSetting answers PUT /admin/settings/{key} and changes one number.
 func (h *Handler) setSetting(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Value int `json:"value"`
@@ -52,6 +55,7 @@ func (h *Handler) setSetting(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+// audit answers GET /admin/audit, the change log.
 func (h *Handler) audit(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.AuditLog(r.Context(), httpx.ReadPage(r))
 	if err != nil {

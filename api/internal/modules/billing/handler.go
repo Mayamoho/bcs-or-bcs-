@@ -39,6 +39,7 @@ func (h *Handler) Admin(r chi.Router) {
 	r.Post("/users/{id}/grant", httpx.Handle(h.grant))
 }
 
+// plans answers GET /plans with the plans on sale. No login is needed.
 func (h *Handler) plans(w http.ResponseWriter, r *http.Request) error {
 	plans, err := h.svc.Plans(r.Context())
 	if err != nil {
@@ -47,6 +48,7 @@ func (h *Handler) plans(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, plans)
 }
 
+// allPlans answers GET /admin/plans, also with plans that are not on sale.
 func (h *Handler) allPlans(w http.ResponseWriter, r *http.Request) error {
 	plans, err := h.svc.AllPlans(r.Context())
 	if err != nil {
@@ -55,6 +57,7 @@ func (h *Handler) allPlans(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, plans)
 }
 
+// status answers GET /subscription: Pro or not, until when, and the payments.
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) error {
 	st, err := h.svc.Status(r.Context(), session.From(r.Context()).UserID)
 	if err != nil {
@@ -63,6 +66,7 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, st)
 }
 
+// preview answers POST /checkout/preview with the price after a partner code.
 func (h *Handler) preview(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		PlanCode   string `json:"plan_code"`
@@ -78,6 +82,7 @@ func (h *Handler) preview(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, quote)
 }
 
+// checkout answers POST /checkout and creates a payment that waits for its result.
 func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) error {
 	var in CheckoutInput
 	if err := httpx.Decode(w, r, &in); err != nil {
@@ -90,6 +95,7 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusCreated, pay)
 }
 
+// payment answers GET /checkout/{id}. Learners see only their own payments.
 func (h *Handler) payment(w http.ResponseWriter, r *http.Request) error {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
@@ -102,6 +108,7 @@ func (h *Handler) payment(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, pay)
 }
 
+// complete answers POST /checkout/{id}/complete with the result of the simulated payment.
 func (h *Handler) complete(w http.ResponseWriter, r *http.Request) error {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
@@ -120,6 +127,7 @@ func (h *Handler) complete(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, pay)
 }
 
+// savePlan answers PUT /admin/plans/{code}.
 func (h *Handler) savePlan(w http.ResponseWriter, r *http.Request) error {
 	var in Plan
 	if err := httpx.Decode(w, r, &in); err != nil {
@@ -133,6 +141,7 @@ func (h *Handler) savePlan(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, plan)
 }
 
+// coupons answers GET /admin/coupons, the partner codes.
 func (h *Handler) coupons(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.Coupons(r.Context())
 	if err != nil {
@@ -141,6 +150,7 @@ func (h *Handler) coupons(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// saveCoupon answers PUT /admin/coupons/{code}. It adds the code or changes it.
 func (h *Handler) saveCoupon(w http.ResponseWriter, r *http.Request) error {
 	var in Coupon
 	if err := httpx.Decode(w, r, &in); err != nil {
@@ -154,6 +164,7 @@ func (h *Handler) saveCoupon(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, coupon)
 }
 
+// subscriptions answers GET /admin/subscriptions.
 func (h *Handler) subscriptions(w http.ResponseWriter, r *http.Request) error {
 	list, err := h.svc.Subscriptions(r.Context(), httpx.ReadPage(r))
 	if err != nil {
@@ -162,6 +173,7 @@ func (h *Handler) subscriptions(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, list)
 }
 
+// grant answers POST /admin/users/{id}/grant: Pro days without a payment. 0 days end Pro.
 func (h *Handler) grant(w http.ResponseWriter, r *http.Request) error {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {

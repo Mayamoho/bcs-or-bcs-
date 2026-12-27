@@ -4,6 +4,7 @@ import { api, ApiError } from "./api";
 import { acknowledge, highestSeq, loadOutbox, mergeAnswers, nextSeq, retryDelay, saveOutbox, timeLeft, type Answer, type Outbox } from "./exam";
 import type { ExamView } from "./types";
 
+// Where the exam is right now. "missing" = no such exam, "loggedOut" = the login has ended.
 export type Phase = "loading" | "running" | "submitting" | "done" | "missing" | "loggedOut";
 export type ExamState = {
   phase: Phase;
@@ -13,6 +14,7 @@ export type ExamState = {
   timeUp: boolean; // the clock ended the exam, not the learner
 };
 
+/** Everything about one running exam. The page only draws what `state` says. */
 export class ExamRunner {
   state: ExamState = { phase: "loading", view: null, answers: {}, sync: "saved", timeUp: false };
   private listeners = new Set<() => void>();
@@ -26,11 +28,13 @@ export class ExamRunner {
   constructor(private id: string) {}
 
   // --- connection to React ---
+  // remembers who wants to hear about changes, and returns a way to stop listening
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   };
   snapshot = () => this.state;
+  // puts changes into a new state object and tells all listeners
   private set(change: Partial<ExamState>) {
     this.state = { ...this.state, ...change };
     this.listeners.forEach((l) => l());
@@ -52,6 +56,7 @@ export class ExamRunner {
 
   /** Loads the exam. Called again when the phone wakes up, to correct the clock. */
   load = async () => {
+    // nothing to load when the exam is being sent or is over
     if (this.state.phase !== "loading" && this.state.phase !== "running") return;
     try {
       const view = await api<ExamView>(`/attempts/${this.id}`);
@@ -64,6 +69,7 @@ export class ExamRunner {
         this.set({ phase: "running", view, answers: mergeAnswers(view.questions, this.box) });
       }
       this.failures = 0;
+      // sends answers that are still waiting from before
       void this.save();
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;

@@ -7,13 +7,17 @@ import { FormError, Tabs } from "../ui";
 import { Listing, moment, PageHead, RowButton, useSave } from "./parts";
 import { QuestionForm } from "./questions";
 
+/** Names of the problems for staff. */
 const reasons = { wrong_answer: "Wrong answer", typo: "Spelling", outdated: "Out of date", unclear: "Unclear" };
 
 /** Problems that learners found. Edit the question first, then mark the report as fixed. */
 export function Reports() {
+  // which of the three lists is open
   const [status, setStatus] = useState<"open" | "resolved" | "rejected">("open");
+  // loads the whole question for the edit window
   const load = useMutation({ mutationFn: (id: number) => api<AdminQuestion>(`/admin/questions/${id}`) });
   const save = useSave();
+  // closes a report: fixed, or not a problem
   const decide = (id: number, status: string) => save.mutate({ path: `/admin/reports/${id}`, method: "PATCH", body: { status } });
   return (
     <>
@@ -44,6 +48,7 @@ export function Reports() {
           </tr>
         )}
       />
+      {/* edit the question without leaving the list */}
       {load.data && <QuestionForm question={load.data} onClose={() => load.reset()} />}
     </>
   );

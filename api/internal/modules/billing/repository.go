@@ -70,6 +70,7 @@ type AdminSubscription struct {
 	RevokedAt *time.Time `json:"revoked_at"`
 }
 
+// listPlans reads all plans in the order of the price page.
 func listPlans(ctx context.Context, q database.Querier) ([]Plan, error) {
 	rows, err := q.Query(ctx, `SELECT code, name, price_bdt, duration_days, is_highlighted, is_active, sort_order
 		FROM plans ORDER BY sort_order, price_bdt`)
@@ -79,6 +80,7 @@ func listPlans(ctx context.Context, q database.Querier) ([]Plan, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Plan])
 }
 
+// updatePlan changes a plan. Subscriptions that were sold already stay as they are.
 func updatePlan(ctx context.Context, q database.Querier, p Plan) (int64, error) {
 	tag, err := q.Exec(ctx, `UPDATE plans SET name = $2, price_bdt = $3, duration_days = $4, is_highlighted = $5, is_active = $6
 		WHERE code = $1`, p.Code, p.Name, p.PriceBDT, p.DurationDays, p.IsHighlighted, p.IsActive)
@@ -87,6 +89,7 @@ func updatePlan(ctx context.Context, q database.Querier, p Plan) (int64, error) 
 
 const couponColumns = `code, partner_name, percent_off, commission_percent, max_redemptions, redeemed_count, expires_at, is_active`
 
+// getCoupon reads one partner code, or returns "no rows" when it does not exist.
 func getCoupon(ctx context.Context, q database.Querier, code string) (Coupon, error) {
 	rows, err := q.Query(ctx, `SELECT `+couponColumns+` FROM coupons WHERE code = $1`, code)
 	if err != nil {
@@ -95,6 +98,7 @@ func getCoupon(ctx context.Context, q database.Querier, code string) (Coupon, er
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Coupon])
 }
 
+// listCoupons reads all partner codes, the newest first.
 func listCoupons(ctx context.Context, q database.Querier) ([]Coupon, error) {
 	rows, err := q.Query(ctx, `SELECT `+couponColumns+` FROM coupons ORDER BY created_at DESC`)
 	if err != nil {
@@ -142,6 +146,7 @@ func insertPayment(ctx context.Context, q database.Querier, p Payment, gateway, 
 	return id, err
 }
 
+// getPayment reads a payment of this user. With lock, nobody else can change it until we are done.
 func getPayment(ctx context.Context, q database.Querier, userID, id uuid.UUID, lock bool) (Payment, error) {
 	sql := paymentSelect + `WHERE p.id = $1 AND p.user_id = $2` // the owner check is part of the query
 	if lock {
@@ -154,6 +159,7 @@ func getPayment(ctx context.Context, q database.Querier, userID, id uuid.UUID, l
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Payment])
 }
 
+// listPayments reads the last 50 orders of a user.
 func listPayments(ctx context.Context, q database.Querier, userID uuid.UUID) ([]Payment, error) {
 	rows, err := q.Query(ctx, paymentSelect+`WHERE p.user_id = $1 ORDER BY p.created_at DESC LIMIT 50`, userID)
 	if err != nil {
@@ -162,6 +168,7 @@ func listPayments(ctx context.Context, q database.Querier, userID uuid.UUID) ([]
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Payment])
 }
 
+// finishPayment stores how the payment ended.
 func finishPayment(ctx context.Context, q database.Querier, id uuid.UUID, status string) error {
 	_, err := q.Exec(ctx, `UPDATE payments SET status = $2::payment_status, completed_at = now() WHERE id = $1`, id, status)
 	return err
@@ -183,17 +190,20 @@ func proUntil(ctx context.Context, q database.Querier, userID uuid.UUID) (*time.
 	return end, err
 }
 
+// insertSubscription adds a period of Pro. paymentID is nil when staff gave it for free.
 func insertSubscription(ctx context.Context, q database.Querier, userID uuid.UUID, paymentID *uuid.UUID, plan string, start, end time.Time) error {
 	_, err := q.Exec(ctx, `INSERT INTO subscriptions (user_id, payment_id, plan_code, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5)`,
 		userID, paymentID, plan, start, end)
 	return err
 }
 
+// revokeSubscriptions ends Pro now. The rows stay in the database for the records.
 func revokeSubscriptions(ctx context.Context, q database.Querier, userID uuid.UUID) error {
 	_, err := q.Exec(ctx, `UPDATE subscriptions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND ends_at > now()`, userID)
 	return err
 }
 
+// listSubscriptions reads the last 20 periods of a user.
 func listSubscriptions(ctx context.Context, q database.Querier, userID uuid.UUID) ([]Subscription, error) {
 	rows, err := q.Query(ctx, `SELECT s.id, s.plan_code, p.name, s.starts_at, s.ends_at FROM subscriptions s JOIN plans p ON p.code = s.plan_code
 		WHERE s.user_id = $1 AND s.revoked_at IS NULL ORDER BY s.starts_at DESC LIMIT 20`, userID)
@@ -203,6 +213,7 @@ func listSubscriptions(ctx context.Context, q database.Querier, userID uuid.UUID
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Subscription])
 }
 
+// adminSubscriptions reads one page of all subscriptions with buyer and amount.
 func adminSubscriptions(ctx context.Context, q database.Querier, p httpx.Page) ([]AdminSubscription, int, error) {
 	var total int
 	if err := q.QueryRow(ctx, `SELECT count(*) FROM subscriptions`).Scan(&total); err != nil {
