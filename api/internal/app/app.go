@@ -41,7 +41,7 @@ type App struct {
 
 // New builds all modules in the order of their needs.
 func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.Store) (*App, error) {
-	tokens := session.NewManager(cfg.JWTSecret, cfg.AccessTTL)
+	tokens := session.NewManager(cfg.JWTSecret, cfg.AccessTTL, store)
 
 	// Services. Each one receives small interfaces, never another module.
 	adminSvc := admin.NewService(db, store)

@@ -164,25 +164,43 @@ func TestRememberLoadsOnce(t *testing.T) {
 }
 
 func TestSessionTokens(t *testing.T) {
-	m := session.NewManager(strings.Repeat("a", 32), time.Minute)
+	m := session.NewManager(strings.Repeat("a", 32), time.Minute, cache.NewMemory(10))
 	p := session.Principal{UserID: uuid.New(), Role: session.RoleLearner}
 	token, err := m.Sign(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := m.Parse(token); err != nil || got != p {
+	if got, err := m.Parse(t.Context(), token); err != nil || got != p {
 		t.Errorf("got %+v, %v", got, err)
 	}
-	other := session.NewManager(strings.Repeat("b", 32), time.Minute)
-	expired, _ := session.NewManager(strings.Repeat("a", 32), -time.Minute).Sign(p)
+	other := session.NewManager(strings.Repeat("b", 32), time.Minute, cache.NewMemory(10))
+	expired, _ := session.NewManager(strings.Repeat("a", 32), -time.Minute, cache.NewMemory(10)).Sign(p)
 	// "alg": "none" with an empty signature is a classic attack on JWT libraries.
 	none := "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0." + strings.Split(token, ".")[1] + "."
-	if _, err := other.Parse(token); err == nil {
+	if _, err := other.Parse(t.Context(), token); err == nil {
 		t.Error("a token signed with another key was accepted")
 	}
 	for name, bad := range map[string]string{"expired": expired, "unsigned": none, "changed": token[:len(token)-3] + "abc", "empty": ""} {
-		if _, err := m.Parse(bad); err == nil {
+		if _, err := m.Parse(t.Context(), bad); err == nil {
 			t.Errorf("%s token was accepted", name)
+		}
+	}
+}
+
+func TestEndAllStopsOldTokensOnly(t *testing.T) {
+	m := session.NewManager(strings.Repeat("a", 32), time.Minute, cache.NewMemory(10))
+	p, neighbour := session.Principal{UserID: uuid.New(), Role: session.RoleLearner}, session.Principal{UserID: uuid.New(), Role: session.RoleLearner}
+	old, _ := m.Sign(p)
+	untouched, _ := m.Sign(neighbour)
+	time.Sleep(2 * time.Millisecond) // tokens count time in milliseconds
+	m.EndAll(t.Context(), p.UserID)
+	fresh, _ := m.Sign(p)
+	if _, err := m.Parse(t.Context(), old); err == nil {
+		t.Error("a token from before EndAll was accepted")
+	}
+	for name, token := range map[string]string{"new": fresh, "other user's": untouched} {
+		if _, err := m.Parse(t.Context(), token); err != nil {
+			t.Errorf("the %s token was refused: %v", name, err)
 		}
 	}
 }

@@ -248,6 +248,7 @@ func (s *Service) ChangePassword(ctx context.Context, id uuid.UUID, current, nex
 		if err := revokeAll(ctx, tx, id); err != nil {
 			return err
 		}
+		s.tokens.EndAll(ctx, id)                      // the pages that are open on other devices, too
 		out, err = s.issue(ctx, tx, user, uuid.New()) // keep this device logged in
 		return err
 	})
@@ -294,7 +295,7 @@ func (s *Service) SetAccess(ctx context.Context, actor, id uuid.UUID, role, stat
 			return errShared // the change above is rolled back
 		}
 		if status == "suspended" {
-			return revokeAll(ctx, tx, id) // end every login now
+			return revokeAll(ctx, tx, id) // no login can be renewed
 		}
 		return nil
 	})
@@ -302,6 +303,9 @@ func (s *Service) SetAccess(ctx context.Context, actor, id uuid.UUID, role, stat
 		return User{}, apperr.NotFound("This user")
 	}
 	if err == nil {
+		if status == "suspended" {
+			s.tokens.EndAll(ctx, id)
+		}
 		s.recorder.Audit(ctx, actor, "set_access:"+role+":"+status, "user", id.String())
 	}
 	return user, err

@@ -4,7 +4,7 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 
 ## Basics
 
-**Login.** `POST /auth/login` sets two HttpOnly cookies: an access token (15 minutes) and a refresh token (14 days, sent only to `/auth`). The browser adds them by itself. When a request returns 401, the web app calls `POST /auth/refresh` once and repeats the request.
+**Login.** A new password or a suspended account ends all other logins at once. `POST /auth/login` sets two HttpOnly cookies: an access token (15 minutes) and a refresh token (14 days, sent only to `/auth`). The browser adds them by itself. When a request returns 401, the web app calls `POST /auth/refresh` once and repeats the request.
 
 **Requests from other websites** are refused with 403 when the `Origin` header is not listed in `APP_ORIGIN`.
 

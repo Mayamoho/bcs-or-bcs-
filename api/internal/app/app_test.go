@@ -56,8 +56,12 @@ func TestAccountLifecycle(t *testing.T) {
 	other.want(200, "POST", "/auth/login", m{"email": "mixed.case@example.com", "password": "Secret123"})
 	c.want(422, "POST", "/me/password", m{"current_password": "wrong", "new_password": "Better456"})
 	c.want(200, "POST", "/me/password", m{"current_password": "Secret123", "new_password": "Better456"})
+	c.want(200, "GET", "/me", nil)
 	c.want(200, "POST", "/auth/refresh", nil)
+	other.want(401, "GET", "/me", nil) // at once, not when the access token expires
 	other.want(401, "POST", "/auth/refresh", nil)
+	other.want(200, "POST", "/auth/login", m{"email": "mixed.case@example.com", "password": "Better456"})
+	other.want(200, "GET", "/me", nil)
 	c.want(200, "POST", "/auth/logout", nil)
 	c.want(401, "GET", "/me", nil)
 }
@@ -169,6 +173,7 @@ func TestSuspendedAndDemotedUsersLoseAccess(t *testing.T) {
 	admin.want(200, "PATCH", "/admin/users/"+c.id, m{"role": "learner", "status": "active"})
 	c.want(403, "GET", "/admin/dashboard", nil)
 	admin.want(200, "PATCH", "/admin/users/"+c.id, m{"role": "learner", "status": "suspended"})
+	c.want(401, "GET", "/me", nil)
 	c.want(401, "POST", "/auth/refresh", nil)
 	if code := admin.code(409, "PATCH", "/admin/users/"+admin.id, m{"role": "learner", "status": "active"}); code != "SELF_LOCKOUT" {
 		t.Errorf("code = %s", code)
