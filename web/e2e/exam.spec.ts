@@ -61,7 +61,7 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
   // submitting asks first
   await page.getByRole("button", { name: "Submit exam" }).last().click();
   const dialog = page.getByRole("dialog", { name: "Submit this exam?" });
-  await expect(dialog).toContainText("48 questions have no answer and 1 are marked for review");
+  await expect(dialog).toContainText("No answer: 48. Marked for review: 1.");
   await dialog.getByRole("button", { name: "Keep working" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Submit exam" }).last().click();
