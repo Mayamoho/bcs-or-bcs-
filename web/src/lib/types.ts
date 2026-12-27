@@ -157,3 +157,37 @@ export type SubscriptionStatus = { is_pro: boolean; pro_until: string | null; su
 
 export type Topic = { id: number; subject_id: number; name: string; questions: number };
 export type Subject = { id: number; name: string; name_bn: string; syllabus_marks: number; sort_order: number; questions: number; topics: Topic[] };
+
+// ---- admin pages ----
+export type AdminUser = User & { pro_until: string | null; attempts: number };
+export type AdminAttempt = Summary & { user_name: string; user_email: string };
+export type AdminQuestion = {
+  id: number;
+  subject_id: number;
+  subject: string;
+  topic_id: number;
+  topic: string;
+  body: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: Letter;
+  explanation: string;
+  simple_example: string;
+  language: string;
+  source: string;
+  updated_at: string;
+};
+export type ImportResult = { added: number; skipped: number; errors: { line: number; message: string }[] | null };
+export type Report = { id: number; question_id: number; body: string; reason: "wrong_answer" | "typo" | "outdated" | "unclear"; note: string; status: string; created_at: string };
+export type Coupon = { code: string; partner_name: string; percent_off: number; commission_percent: number; max_redemptions: number | null; redeemed_count: number; expires_at: string | null; is_active: boolean };
+export type AdminSubscription = Subscription & { user_name: string; user_email: string; amount_bdt: number | null; revoked_at: string | null };
+export type Setting = { key: string; value: number; description: string };
+export type AuditRow = { id: number; actor: string; action: string; entity: string; entity_id: string; created_at: string };
+export type Dashboard = {
+  totals: { users: number; active_pro: number; revenue_bdt: number; exams_finished: number; exams_today: number; average_percent: number; questions: number; open_reports: number };
+  days: { date: string; sign_ups: number; exams: number; revenue_bdt: number }[] | null;
+  partners: { code: string; partner_name: string; sales: number; revenue_bdt: number; commission_bdt: number }[] | null;
+  funnel: { name: string; users: number }[] | null;
+};

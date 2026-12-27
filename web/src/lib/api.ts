@@ -31,8 +31,8 @@ export async function api<T>(path: string, method = "GET", body?: unknown, retry
   try {
     res = await fetch(`/api/v1${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body), // text is a CSV file
+      headers: body === undefined ? undefined : { "Content-Type": typeof body === "string" ? "text/csv" : "application/json" },
+      body: typeof body === "string" ? body : JSON.stringify(body), // plain text is a CSV file
     });
   } catch {
     throw new ApiError(0, "OFFLINE", "No connection. Check your internet and try again.");
