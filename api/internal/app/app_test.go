@@ -79,6 +79,14 @@ func TestLoginGivesNothingAway(t *testing.T) {
 	}
 }
 
+func TestCorrectPasswordResetsTheLimit(t *testing.T) {
+	c := learner(t)
+	email := c.want(200, "GET", "/me", nil)["email"].(string)
+	for range 12 { // more often than the limit for wrong passwords
+		newClient(t).want(200, "POST", "/auth/login", m{"email": email, "password": "Secret123"})
+	}
+}
+
 func TestRefreshTokenTheft(t *testing.T) {
 	c := learner(t)
 	base, _ := http.NewRequest("GET", srv.URL+"/api/v1/auth/refresh", nil)

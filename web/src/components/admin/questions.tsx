@@ -94,7 +94,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
         className="grid gap-4"
         onSubmit={(e) => {
           const f = readForm(e);
-          save.mutate({ path: `/admin/questions${q ? `/${q.id}` : ""}`, method: q ? "PUT" : "POST", body: { ...f, topic_id: Number(f.topic_id), correct_option: correct } });
+          save.mutate({ path: `/admin/questions${q ? `/${q.id}` : ""}`, method: q ? "PUT" : "POST", body: { correct_option: "", ...f, topic_id: Number(f.topic_id) } });
         }}
       >
         <Select label="Topic" name="topic_id" defaultValue={q?.topic_id ?? ""} error={fieldError(save.error, "topic_id")}>
@@ -116,8 +116,8 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
             const name = `option_${l.toLowerCase()}`;
             return (
               <div key={l} className="flex items-center gap-2">
-                <label className="cursor-pointer rounded-full has-focus-visible:outline-3 has-focus-visible:outline-print">
-                  <input type="radio" name="_correct" className="sr-only" aria-label={`Option ${l} is correct`} checked={correct === l} onChange={() => setCorrect(l)} />
+                <label className="relative cursor-pointer rounded-full has-focus-visible:outline-3 has-focus-visible:outline-print">
+                  <input type="radio" name="correct_option" value={l} className="sr-only" aria-label={`Option ${l} is correct`} checked={correct === l} onChange={() => setCorrect(l)} />
                   <Bubble tone={correct === l ? "ink" : "empty"}>{l}</Bubble>
                 </label>
                 <input name={name} aria-label={`Option ${l}`} defaultValue={q?.[name as "option_a"]} aria-invalid={!!fieldError(save.error, name) || undefined} className={cx("min-h-12 min-w-0 flex-1 rounded-lg border px-3", fieldError(save.error, name) ? "border-2 border-bad" : "border-ink/30")} />

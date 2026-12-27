@@ -129,6 +129,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (User, Toke
 	if user.Status != "active" {
 		return User{}, Tokens{}, apperr.Forbidden("This account is suspended. Please contact support.")
 	}
+	httpx.Forget(ctx, s.limits, "login:"+email) // only wrong passwords should count
 	if err := touchLogin(ctx, s.db, user.ID); err != nil {
 		return User{}, Tokens{}, err
 	}

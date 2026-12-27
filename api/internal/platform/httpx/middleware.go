@@ -76,7 +76,8 @@ func Observe(proxyHops int) func(http.Handler) http.Handler {
 				took := time.Since(start)
 				requestSeconds.WithLabelValues(r.Method, route, strconv.Itoa(sw.status)).Observe(took.Seconds())
 				if route != "/healthz" { // health checks would fill the log
-					slog.Info("request", "request_id", id, "method", r.Method, "route", route, "status", sw.status, "ms", took.Milliseconds())
+					slog.Info("request", "request_id", id, "method", r.Method, "route", route, "status", sw.status, "ms", took.Milliseconds(),
+						"proxies", len(forwarded(r))) // shows which TRUSTED_PROXY_HOPS is right on this host
 				}
 			}()
 			next.ServeHTTP(sw, r)
@@ -84,13 +85,23 @@ func Observe(proxyHops int) func(http.Handler) http.Handler {
 	}
 }
 
+// forwarded lists the addresses that proxies added, oldest first. A proxy may add
+// to the header line or send a second line, so all lines are joined.
+func forwarded(r *http.Request) []string {
+	var out []string
+	for _, part := range strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
 // clientIP reads the address added by the last trusted proxy. Entries further to
 // the left were sent by the caller and can be faked, so they are ignored.
 func clientIP(r *http.Request, hops int) string {
-	parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-	if hops > 0 && parts[0] != "" {
-		i := max(len(parts)-hops, 0)
-		return strings.TrimSpace(parts[i])
+	if parts := forwarded(r); hops > 0 && len(parts) > 0 {
+		return parts[max(len(parts)-hops, 0)]
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -131,6 +142,7 @@ func CheckOrigin(allowed []string) func(http.Handler) http.Handler {
 // Counter is the part of the cache that rate limiting needs.
 type Counter interface {
 	Incr(ctx context.Context, key string, window time.Duration) (int64, error)
+	Delete(ctx context.Context, keys ...string)
 }
 
 // Allow counts one use of key and reports an error when the limit is passed.
@@ -145,3 +157,6 @@ func Allow(ctx context.Context, c Counter, key string, limit int64, window time.
 	}
 	return nil
 }
+
+// Forget sets a limit back to zero, for example after a correct password.
+func Forget(ctx context.Context, c Counter, key string) { c.Delete(ctx, "rl:"+key) }

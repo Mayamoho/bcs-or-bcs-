@@ -17,7 +17,10 @@ let refreshing: Promise<boolean> | null = null; // shared, so ten failed request
 /** Asks for new session cookies. Returns false when the login has really ended. */
 function refresh(): Promise<boolean> {
   refreshing ??= fetch("/api/v1/auth/refresh", { method: "POST" })
-    .then((r) => r.ok)
+    .then(async (r) => {
+      await r.text(); // an unread answer would keep the connection busy
+      return r.ok;
+    })
     .catch(() => false)
     .finally(() => {
       refreshing = null;
