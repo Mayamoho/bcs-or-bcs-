@@ -6,12 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 )
 
 // Gemini calls the Google Gemini "Interactions" API over plain HTTPS.
@@ -68,18 +65,13 @@ func object(fields map[string]schema) schema {
 var (
 	str          = schema{"type": "string"}
 	explainShape = object(map[string]schema{"summary": str, "why_correct": str, "why_wrong": str, "example": str, "memory_tip": str})
-	planShape    = object(map[string]schema{
-		"headline":    str,
-		"weaknesses":  {"type": "array", "items": object(map[string]schema{"title": str, "detail": str})},
-		"strengths":   {"type": "array", "items": str},
-		"daily_plan":  {"type": "array", "items": object(map[string]schema{"day": {"type": "integer"}, "focus": str, "task": str})},
-		"exam_tactic": str,
-	})
+	list         = schema{"type": "array", "items": str}
+	planShape    = object(map[string]schema{"headline": str, "advice": list, "tasks": list})
 )
 
 // rulesVersion is stored with each answer. Raise it after changing the rules or the data
 // below: older answers are then written again when a learner asks.
-const rulesVersion = 3
+const rulesVersion = 4
 
 // The question text comes from our own bank, but it is still treated as data. That
 // way a strange question cannot give the model new orders.
@@ -90,10 +82,10 @@ const explainRules = `You are a friendly tutor for Bangladesh Civil Service (BCS
 	`example: one sentence, a simple comparison with daily life in Bangladesh, such as a market, a bus ride, cooking or cricket. Do not name books, people, laws, dates or numbers in it, unless they are in the data. ` +
 	`memory_tip: one sentence with a trick to remember it. If you are not sure of a fact, a title or a name, leave it out.`
 
-const planRules = `You are a study coach for Bangladesh Civil Service (BCS) preliminary candidates. Use only the numbers given. "marks_at_stake" is the likely loss in the 200-mark exam, so work on the highest first. ` +
-	`headline: one encouraging, honest sentence. weaknesses: the 2 to 4 most important weak subjects, naming topics from the data and what to do, at most 2 sentences each. strengths: 0 to 3 strong subjects. ` +
-	`daily_plan: exactly 7 items, day 1 to 7, each with one task of 30 to 60 minutes; include one vault retry day and one mock exam day. ` +
-	`"exercises" lists everything the app offers and what it is good for: use only these, with exactly these names, and do not say how many questions or marks they have. exam_tactic: at most 2 sentences on guessing with negative marking. Tell the learner to guess only after they rule out at least one option, or two options if "right_percent" is below "needed_percent". Never call negative marking harmless.`
+const planRules = `You write texts for a study plan for a Bangladesh Civil Service (BCS) preliminary candidate. Our program has calculated the plan in the data. Its subjects, topics, order, numbers and exercises are decided: do not change, compare or judge them, and claim nothing else about the learner. ` +
+	`headline: one encouraging, honest sentence that names the first weak subject. ` +
+	`advice: one text for each item of "weaknesses", in the same order: how to study its topics and what to learn first, at most 2 sentences, without repeating its numbers. ` +
+	`tasks: one text for each item of "daily_plan", in the same order: a concrete task of 30 to 60 minutes that does what this item says, at most 2 sentences, with the same name of the exercise.`
 
 // writing describes the language of the answer. Bangla has three words for "you". The
 // app always uses the polite one, so the model must use it too.
@@ -103,41 +95,6 @@ func writing(code string) string {
 	}
 	return `Write in English with Latin letters, also for Bangla names (Begum Rokeya, Sufia Kamal). Use Bengali letters only to quote a word from the question.`
 }
-
-// exercises returns the names that the learner sees in the app, with their use.
-func exercises(code string) map[string]string {
-	names := []string{"Daily Practice", "Quick Commute Run", "Full Mock Exam", "Mistake Vault"}
-	if code == "bn" {
-		names = []string{"ডেইলি প্র্যাকটিস", "কুইক কমিউট রান", "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার"}
-	}
-	return map[string]string{
-		names[0]: "a short set in one chosen subject",
-		names[1]: "speed training with mixed subjects",
-		names[2]: "the real exam with all subjects",
-		names[3]: "repeats the questions the learner missed",
-	}
-}
-
-// results shortens the statistics: names in one language and whole percentages. With
-// shares such as 0.3871 the model wrote the digits out in words.
-func results(tallies []contracts.Tally, code string) []map[string]any {
-	out := make([]map[string]any, 0, len(tallies))
-	for _, t := range tallies {
-		row := map[string]any{"subject": t.Subject, "right_percent": percent(t.Accuracy)}
-		if code == "bn" && t.SubjectBn != "" {
-			row["subject"] = t.SubjectBn
-		}
-		if t.Topic != "" {
-			row["topic"] = t.Topic
-		} else {
-			row["marks_at_stake"] = t.MarksAtStake
-		}
-		out = append(out, row)
-	}
-	return out
-}
-
-func percent(share float64) int { return int(math.Round(share * 100)) }
 
 // Explain asks for a simple explanation.
 func (g *Gemini) Explain(ctx context.Context, r ExplainRequest) (out Explanation, err error) {
@@ -160,24 +117,36 @@ func (g *Gemini) Explain(ctx context.Context, r ExplainRequest) (out Explanation
 	return out, err
 }
 
-// Strategy asks for a study plan.
-func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (out Strategy, err error) {
-	topics := r.Stats.Topics
-	if len(topics) > 12 {
-		topics = topics[:12] // the weakest topics are enough and keep the request small
+// Strategy returns the plan of the built-in coach with livelier texts. The coach decides
+// what is true: weak subjects, their order, the numbers and the advice on guessing. Gemini
+// only writes around these facts, because a small model is bad at comparing numbers.
+func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (Strategy, error) {
+	plan, err := Coach{}.Strategy(ctx, r)
+	if err != nil {
+		return plan, err
 	}
-	guess := r.Stats.Guess
-	input := map[string]any{"exams": r.Stats.Attempts, "questions": r.Stats.Total, "answered": r.Stats.Answered,
-		"subjects": results(r.Stats.Subjects, r.Language), "weakest_topics": results(topics, r.Language), "exercises": exercises(r.Language),
-		"guessing": map[string]any{"guesses": guess.Guesses, "right_percent": percent(guess.GuessAccuracy), "needed_percent": percent(guess.BreakEven), "marks_won": guess.NetMarks}}
 	err = twice(ctx, func(ctx context.Context) error {
-		out = Strategy{}
-		if err := g.ask(ctx, planRules, r.Language, input, planShape, &out); err != nil {
+		var text struct {
+			Headline string   `json:"headline"`
+			Advice   []string `json:"advice"`
+			Tasks    []string `json:"tasks"`
+		}
+		if err := g.ask(ctx, planRules, r.Language, plan, planShape, &text); err != nil {
 			return err
 		}
-		return out.check()
+		if len(text.Advice) != len(plan.Weaknesses) || len(text.Tasks) != len(plan.DailyPlan) || !ok(text.Headline) || !ok(text.Advice...) || !ok(text.Tasks...) {
+			return errBadOutput
+		}
+		plan.Headline = text.Headline
+		for i, advice := range text.Advice {
+			plan.Weaknesses[i].Detail += " " + advice
+		}
+		for i, task := range text.Tasks {
+			plan.DailyPlan[i].Task = task
+		}
+		return nil
 	})
-	return out, err
+	return plan, err
 }
 
 // ask sends one request and reads the JSON answer into out.

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -114,13 +115,8 @@ func TestGeminiInstructions(t *testing.T) {
 	if strings.Contains(body.Rules, "আপনি") {
 		t.Error("the English instructions contain the Bangla rule")
 	}
-	_, _ = g.Strategy(ctx, StrategyRequest{Language: "en"})
-	expect("plan", body.Rules+body.Input, `"exercises"`, "Full Mock Exam", "Quick Commute Run", "rule out at least one option")
 	_, _ = g.Strategy(ctx, StrategyRequest{Stats: stats, Language: "bn"})
-	expect("Bangla plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "বাংলা", `"right_percent":40`)
-	if strings.Contains(body.Input, "0.4") {
-		t.Errorf("the model spells out shares such as 0.4 in words, so it must get percentages: %s", body.Input)
-	}
+	expect("plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "Grammar", "40%")
 }
 
 func TestGeminiRefusesBadAnswers(t *testing.T) {
@@ -144,6 +140,40 @@ func TestGeminiRefusesBadAnswers(t *testing.T) {
 			t.Errorf("%s: expected an error", name)
 		}
 		srv.Close()
+	}
+}
+
+// On the live site Gemini said that a guess rate of 39% was below 33% and left out a weak
+// subject. Now our code decides and Gemini only writes the text around the facts.
+func TestGeminiCannotChangeTheFacts(t *testing.T) {
+	st := stats
+	st.Guess.Advice = "keep"
+	request := StrategyRequest{Stats: st, Language: "en"}
+	facts, _ := Coach{}.Strategy(context.Background(), request)
+	answer := func(advice, tasks int) string {
+		b, _ := json.Marshal(map[string]any{"headline": "AI headline", "exam_tactic": "Always guess!", "strengths": []string{"Everything"},
+			"advice": slices.Repeat([]string{"AI advice."}, advice), "tasks": slices.Repeat([]string{"AI task."}, tasks)})
+		return string(b)
+	}
+	text := answer(len(facts.Weaknesses), 7)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, reply("completed", text)) }))
+	defer srv.Close()
+	g := NewGemini(srv.URL, "k", "m")
+	plan, err := g.Strategy(context.Background(), request)
+	if err != nil || plan.Headline != "AI headline" || plan.DailyPlan[0].Task != "AI task." {
+		t.Fatalf("the text must come from Gemini: %+v, %v", plan, err)
+	}
+	if plan.ExamTactic != facts.ExamTactic || !slices.Equal(plan.Strengths, facts.Strengths) || plan.DailyPlan[6].Focus != facts.DailyPlan[6].Focus {
+		t.Errorf("Gemini changed a fact: %+v", plan)
+	}
+	for i, w := range plan.Weaknesses {
+		if w.Title != facts.Weaknesses[i].Title || w.Detail != facts.Weaknesses[i].Detail+" AI advice." {
+			t.Errorf("weak subject %d = %+v", i, w)
+		}
+	}
+	text = answer(1, 6) // texts are missing
+	if _, err := g.Strategy(context.Background(), request); err == nil {
+		t.Error("an incomplete plan must be refused")
 	}
 }
 
