@@ -174,6 +174,18 @@ func TestSuspendedAndDemotedUsersLoseAccess(t *testing.T) {
 	}
 }
 
+// The accounts of the seed command never used the sign-up form, but they are learners too.
+// Without them the dashboard would show more finished exams than sign-ups.
+func TestFunnelStartsWithEveryLearner(t *testing.T) {
+	learner(t)
+	testStore.Delete(context.Background(), "admin:dashboard") // another test may have filled this short cache
+	first := staff(t, "admin").want(200, "GET", "/admin/dashboard", nil)["funnel"].([]any)[0].(m)
+	learners := number(t, `SELECT count(*) FROM users WHERE role = 'learner'`)
+	if first["name"] != "signed_up" || first["users"] != float64(learners) {
+		t.Errorf("first step = %v, want %d learners", first, learners)
+	}
+}
+
 // ------------------------------------------------------------- exams
 
 func TestExamHidesTheAnswers(t *testing.T) {

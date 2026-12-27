@@ -148,8 +148,10 @@ func partnerSales(ctx context.Context, q database.Querier) ([]PartnerSales, erro
 }
 
 // funnel counts each learner once per step, however often the event happened.
+// Step 1 counts the accounts themselves, because the seed command creates learners without a sign-up event.
 func funnel(ctx context.Context, q database.Querier) ([]FunnelStep, error) {
-	rows, err := q.Query(ctx, `SELECT s.name, count(DISTINCT e.user_id)
+	rows, err := q.Query(ctx, `SELECT s.name,
+			CASE s.name WHEN 'signed_up' THEN (SELECT count(*) FROM users WHERE role = 'learner') ELSE count(DISTINCT e.user_id) END
 		FROM unnest(ARRAY['signed_up', 'exam_finished', 'limit_reached', 'checkout_started', 'paid']) WITH ORDINALITY AS s(name, n)
 		LEFT JOIN product_events e ON e.name = s.name GROUP BY s.name, s.n ORDER BY s.n`)
 	if err != nil {
