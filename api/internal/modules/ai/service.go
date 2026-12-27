@@ -93,8 +93,8 @@ func (s *Service) Explain(ctx context.Context, userID, attemptID uuid.UUID, posi
 func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int64, selected, lang string) (Answer[Explanation], error) {
 	var out Answer[Explanation]
 	var raw []byte
-	err := s.db.QueryRow(ctx, `SELECT provider, content FROM ai_explanations WHERE question_id = $1 AND selected_option = $2 AND language = $3`,
-		questionID, selected, lang).Scan(&out.Origin, &raw)
+	err := s.db.QueryRow(ctx, `SELECT provider, content FROM ai_explanations WHERE question_id = $1 AND selected_option = $2 AND language = $3 AND version = $4`,
+		questionID, selected, lang, rulesVersion).Scan(&out.Origin, &raw)
 	if err == nil && json.Unmarshal(raw, &out.Content) == nil {
 		return out, nil // another learner made the same mistake before: free and instant
 	}
@@ -118,8 +118,9 @@ func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int6
 	if err != nil {
 		return out, err
 	}
-	_, err = s.db.Exec(ctx, `INSERT INTO ai_explanations (question_id, selected_option, language, provider, content) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT DO NOTHING`, questionID, selected, lang, out.Origin, raw)
+	_, err = s.db.Exec(ctx, `INSERT INTO ai_explanations (question_id, selected_option, language, provider, content, version) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (question_id, selected_option, language) DO UPDATE SET provider = EXCLUDED.provider, content = EXCLUDED.content, version = EXCLUDED.version, created_at = now()`,
+		questionID, selected, lang, out.Origin, raw, rulesVersion)
 	return out, err
 }
 
@@ -144,7 +145,8 @@ func (s *Service) Strategy(ctx context.Context, userID uuid.UUID, lang string) (
 	sum := sha256.Sum256(data) // the same results always give the same key
 	hash := hex.EncodeToString(sum[:])
 	var raw []byte
-	err = s.db.QueryRow(ctx, `SELECT provider, content FROM ai_strategies WHERE user_id = $1 AND stats_hash = $2 AND language = $3`, userID, hash, lang).Scan(&out.Origin, &raw)
+	err = s.db.QueryRow(ctx, `SELECT provider, content FROM ai_strategies WHERE user_id = $1 AND stats_hash = $2 AND language = $3 AND version = $4`,
+		userID, hash, lang, rulesVersion).Scan(&out.Origin, &raw)
 	if err == nil && json.Unmarshal(raw, &out.Content) == nil {
 		return out, nil // nothing changed since the last plan
 	}
@@ -166,8 +168,9 @@ func (s *Service) Strategy(ctx context.Context, userID uuid.UUID, lang string) (
 	if raw, err = json.Marshal(out.Content); err != nil {
 		return out, err
 	}
-	_, err = s.db.Exec(ctx, `INSERT INTO ai_strategies (user_id, stats_hash, language, provider, content) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT DO NOTHING`, userID, hash, lang, out.Origin, raw)
+	_, err = s.db.Exec(ctx, `INSERT INTO ai_strategies (user_id, stats_hash, language, provider, content, version) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (user_id, stats_hash, language) DO UPDATE SET provider = EXCLUDED.provider, content = EXCLUDED.content, version = EXCLUDED.version, created_at = now()`,
+		userID, hash, lang, out.Origin, raw, rulesVersion)
 	return out, err
 }
 

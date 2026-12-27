@@ -78,6 +78,9 @@ func TestGeminiRequestAndAnswer(t *testing.T) {
 	if body["model"] != "test-model" || body["store"] != false || !strings.Contains(body["system_instruction"].(string), "Bangla") {
 		t.Errorf("body = %v", body)
 	}
+	if !strings.Contains(raw, `"thinking_level":"medium"`) {
+		t.Error("without some thinking the small model writes garbled Bangla")
+	}
 	if strings.Contains(raw, "secret-key") {
 		t.Error("the key must be in the header only")
 	}
@@ -113,8 +116,11 @@ func TestGeminiInstructions(t *testing.T) {
 	}
 	_, _ = g.Strategy(ctx, StrategyRequest{Language: "en"})
 	expect("plan", body.Rules+body.Input, `"exercises"`, "Full Mock Exam", "Quick Commute Run")
-	_, _ = g.Strategy(ctx, StrategyRequest{Language: "bn"})
-	expect("Bangla plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার")
+	_, _ = g.Strategy(ctx, StrategyRequest{Stats: stats, Language: "bn"})
+	expect("Bangla plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "বাংলা", `"right_percent":40`)
+	if strings.Contains(body.Input, "0.4") {
+		t.Errorf("the model spells out shares such as 0.4 in words, so it must get percentages: %s", body.Input)
+	}
 }
 
 func TestGeminiRefusesBadAnswers(t *testing.T) {
@@ -126,7 +132,7 @@ func TestGeminiRefusesBadAnswers(t *testing.T) {
 		"cut off":         {200, reply("incomplete", goodAnswer)},
 		"not JSON":        {200, reply("completed", "Sure! Here is your answer")},
 		"missing field":   {200, reply("completed", `{"summary":"s"}`)},
-		"oversized field": {200, reply("completed", strings.Replace(goodAnswer, `"s"`, `"`+strings.Repeat("x", 2000)+`"`, 1))},
+		"rambling field":  {200, reply("completed", strings.Replace(goodAnswer, `"s"`, `"`+strings.Repeat("Good luck! ", 60)+`"`, 1))},
 		"broken response": {200, `<html>`},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

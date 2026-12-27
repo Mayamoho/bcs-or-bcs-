@@ -70,10 +70,14 @@ type Provider interface {
 // errBadOutput means a provider answered, but not in the shape we need.
 var errBadOutput = errors.New("the AI answer has missing or oversized fields")
 
+// maxText is the longest text of one field. Good answers need about half of it; longer
+// ones ramble, and then the built-in coach is the better choice.
+const maxText = 500
+
 // ok checks that a text is present and not too long to show on a phone.
 func ok(texts ...string) bool {
 	for _, t := range texts {
-		if strings.TrimSpace(t) == "" || utf8.RuneCountInString(t) > 1500 {
+		if strings.TrimSpace(t) == "" || utf8.RuneCountInString(t) > maxText {
 			return false
 		}
 	}

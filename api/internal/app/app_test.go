@@ -575,6 +575,13 @@ func TestExplainSimply(t *testing.T) {
 	if n := aiCalls.Load() - before; n != 1 {
 		t.Errorf("the provider was called %d times", n)
 	}
+	sql(t, `UPDATE ai_explanations SET version = 0`) // as if the instructions had changed since then
+	for range 2 {
+		c.want(200, "POST", "/ai/explain", ask(1, "en")) // asks again once and replaces the old answer
+	}
+	if n := aiCalls.Load() - before; n != 2 {
+		t.Errorf("the provider was called %d times, want 2 after new instructions", n)
+	}
 	for _, secret := range []string{"Test Learner", "@example.com", c.id} {
 		if strings.Contains(*aiBody.Load(), secret) {
 			t.Errorf("personal data %q was sent to the provider", secret)
