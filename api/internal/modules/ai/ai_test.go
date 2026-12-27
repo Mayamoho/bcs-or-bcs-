@@ -83,6 +83,40 @@ func TestGeminiRequestAndAnswer(t *testing.T) {
 	}
 }
 
+// The first live answers called the learner "তুমি", invented a book title and advised a
+// 200-mark mock exam that the app does not have. These instructions prevent that.
+func TestGeminiInstructions(t *testing.T) {
+	var body struct {
+		Rules string `json:"system_instruction"`
+		Input string `json:"input"`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = io.WriteString(w, reply("completed", goodAnswer)) // the plan call fails on it, which does not matter here
+	}))
+	defer srv.Close()
+	g, ctx := NewGemini(srv.URL, "k", "m"), context.Background()
+	expect := func(name, text string, parts ...string) {
+		t.Helper()
+		for _, part := range parts {
+			if !strings.Contains(text, part) {
+				t.Errorf("%s: %q is missing in %s", name, part, text)
+			}
+		}
+	}
+	_, _ = g.Explain(ctx, ExplainRequest{Question: question, Selected: "A", Language: "bn"})
+	expect("Bangla", body.Rules, `only as "আপনি"`, "Do not name books, people")
+	_, _ = g.Explain(ctx, ExplainRequest{Question: question, Selected: "A", Language: "en"})
+	expect("English", body.Rules, "Latin letters")
+	if strings.Contains(body.Rules, "আপনি") {
+		t.Error("the English instructions contain the Bangla rule")
+	}
+	_, _ = g.Strategy(ctx, StrategyRequest{Language: "en"})
+	expect("plan", body.Rules+body.Input, `"exercises"`, "Full Mock Exam", "Quick Commute Run")
+	_, _ = g.Strategy(ctx, StrategyRequest{Language: "bn"})
+	expect("Bangla plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার")
+}
+
 func TestGeminiRefusesBadAnswers(t *testing.T) {
 	for name, c := range map[string]struct {
 		status int
