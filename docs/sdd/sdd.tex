@@ -1,0 +1,670 @@
+% Software Design Document. Build: tectonic docs/sdd/sdd.tex
+\documentclass[11pt,a4paper,openany,oneside]{report}
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{fontspec,xcolor,titlesec,fancyhdr,booktabs,longtable,array,enumitem,graphicx,caption,tikz,ragged2e,amsmath,amssymb,listings,needspace,etoolbox,mdframed}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{blue1}{HTML}{2B62AE}\definecolor{green1}{HTML}{2C7A5B}\definecolor{red1}{HTML}{B5473C}\definecolor{ink}{HTML}{262B33}\definecolor{mint}{HTML}{E8F6EE}
+\titleformat{\chapter}[display]{\LARGE\bfseries\color{blue1}}{\chaptertitlename\ \thechapter}{10pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\Large\bfseries\color{blue1}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{green1}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{red1}}{}{0em}{}
+\pretocmd{\section}{\needspace{8\baselineskip}}{}{}\pretocmd{\subsection}{\needspace{7\baselineskip}}{}{}
+\fancypagestyle{plain}{\fancyhf{}\lhead{\small\bfseries\color{blue1}BCS or BCS}\rhead{\small\color{gray}SDD v1.0 --- Abu Kawser}\cfoot{\thepage}\rfoot{\small\color{gray}MARKORA Technical Assessment}\renewcommand{\footrulewidth}{0.4pt}}
+\pagestyle{plain}
+\setlist{itemsep=2pt,topsep=3pt}\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\LTcapwidth}{\textwidth}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\lstset{basicstyle=\ttfamily\footnotesize\color{white},backgroundcolor=\color{ink},keywordstyle=\color[HTML]{7FB7F0},commentstyle=\color[HTML]{9BB08B},stringstyle=\color[HTML]{E5B567},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=left,numberstyle=\tiny\color{gray},frame=single,rulecolor=\color{ink},framesep=6pt,xleftmargin=8pt,xrightmargin=8pt,captionpos=b,aboveskip=10pt}
+\lstdefinelanguage{Go}{morekeywords={func,type,struct,interface,return,if,for,range,error,string,int,int64,bool,context,var,const},morecomment=[l]{//},morestring=[b]"}
+\newenvironment{callout}{\begin{mdframed}[backgroundcolor=mint,linecolor=green1,linewidth=2pt,topline=false,bottomline=false,rightline=false,innertopmargin=7pt,innerbottommargin=7pt]}{\end{mdframed}}
+\tikzset{box/.style={draw=gray!70,rounded corners=3pt,align=center,font=\footnotesize,inner sep=5pt,minimum height=0.95cm},web/.style={box,fill=blue!8},app/.style={box,fill=green!9},data/.style={box,fill=yellow!22},ext/.style={box,fill=gray!10,dashed},ar/.style={-{Stealth[length=5pt]},gray!80!black},lab/.style={font=\scriptsize,fill=white,inner sep=1pt}}
+\newcommand{\repo}{\href{https://github.com/Mayamoho/bcs-or-bcs-}{\color{green1}Repository Link}}
+\newcommand{\flow}[1]{\textbf{Trigger:} #1}
+\begin{document}
+% ------------------------------------------------------------------ Cover
+\begin{titlepage}\centering\vspace*{1.2cm}{\large\bfseries\color{blue1}MARKORA SOLUTIONS\par}{Software Engineer Technical Assessment\par}
+\vspace{2.2cm}\rule{\textwidth}{0.5pt}\par\vspace{8pt}{\LARGE\bfseries\color{blue1}BCS or BCS\par}\vspace{4pt}{\color{blue1}AI-Powered BCS Preliminary Online Examination Platform\par}\vspace{6pt}{\Large Software Design Document (SDD)\par}\vspace{8pt}\rule{\textwidth}{0.5pt}\par
+\vspace{1cm}\begin{tabular}{L{3cm}L{8.5cm}}\textbf{Author:}&Abu Kawser\\[4pt]\textbf{Version:}&1.0\\[4pt]\textbf{Status:}&Baseline for implementation\\[4pt]\textbf{Date:}&26 December 2026\\[4pt]\textbf{Related SRS:}&Version 1.0 (26/12/2026)\\[4pt]\textbf{Stack:}&Next.js + Go + PostgreSQL + Redis (optional) + Docker Compose\\[4pt]\textbf{Repository:}&\repo\end{tabular}\vfill\end{titlepage}
+\tableofcontents
+% ------------------------------------------------------------------ 1
+\chapter{Team and Project Information}
+\begin{tabular}{L{4cm}L{10cm}}\toprule\textbf{Item}&\textbf{Detail}\\\midrule
+Project&BCS or BCS: AI-Powered BCS Preliminary Online Examination Platform\\\addlinespace
+Author&Abu Kawser (GitHub: Mayamoho). Individual assessment\\\addlinespace
+Client&MARKORA SOLUTIONS\\\addlinespace
+Deadline&2 January 2027, 11:59 PM Dhaka time\\\addlinespace
+Repository&\repo\\\addlinespace
+Requirements&SRS v1.0. Requirement IDs such as FR-BCS-018 refer to that document\\\bottomrule\end{tabular}
+
+This document explains how the platform is built and why. The SRS says \emph{what} the system does. Where a choice had real alternatives, the alternatives and the reason are recorded, so that a later reader can change the decision with full knowledge of its cost.
+% ------------------------------------------------------------------ 2
+\chapter{System Overview}
+\section{Problem Summary}
+BCS candidates study in short pieces of time, on phones, over connections that drop. They need timed practice that fits a journey, marking they can trust, and a clear next step after each exam. The preliminary deducts half a mark for each wrong answer, so they also need to learn when not to answer.
+\section{Target Users}
+\begin{itemize}
+\item \textbf{Learners}, on the Free or Pro plan, mostly on phones
+\item \textbf{Editors}, who maintain questions
+\item \textbf{Admins}, who control rules, users and revenue
+\item \textbf{Partners}, who share discount codes and do not log in
+\end{itemize}
+\section{Project Goals}
+\begin{itemize}
+\item Deliver all six feature groups of the brief, working end to end
+\item \textbf{Keep the exam correct under refresh, reconnect, double clicks and parallel tabs}
+\item \textbf{Stay useful without Redis and without an AI key}
+\item \textbf{Scale by adding API copies, with no code change}
+\item Run on free tiers and stay inside their budgets
+\item Leave clear seams for payment gateways, AI providers and new exam modes
+\end{itemize}
+\section{Out of Scope}
+Real payments, email and SMS, native apps, written and viva exams, public leaderboards, and model training. Section 4.3 of the SRS has the full list.
+% ------------------------------------------------------------------ 3
+\chapter{Architecture Design}
+\section{High-Level Architecture}
+\subsection{Main components/services}
+The system is a \textbf{modular monolith}: one Go program made of independent business modules, with a Next.js web app in front of it. It is not a set of microservices. One developer, one database and one deployment do not justify network calls between services, yet each module can be moved out later because it already talks to the others through interfaces.
+\begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.75cm and 0.9cm]
+\node[ext](u){\textbf{Phone or desktop browser}\\Answer outbox in local storage};
+\node[web,below=of u](n){\textbf{Next.js web app}\\Pages, CDN assets, \texttt{/api} proxy};
+\node[web,below=of n](lb){\textbf{Load balancer}\\Nginx (Compose) or host platform};
+\node[app,below left=0.9cm and 0.35cm of lb](a1){\textbf{Go API copy 1}\\stateless};
+\node[app,below right=0.9cm and 0.35cm of lb](a2){\textbf{Go API copy N}\\stateless};
+\node[data,below=1.15cm of a1](pg){\textbf{PostgreSQL}\\source of truth};
+\node[data,below=1.15cm of a2](rd){\textbf{Redis (optional)}\\cache, rate limits};
+\node[ext,right=1.5cm of a2](ai){\textbf{Gemini API}\\optional};
+\draw[ar](u)--node[lab]{HTTPS}(n);\draw[ar](n)--node[lab]{same-origin proxy}(lb);\draw[ar](lb)--(a1);\draw[ar](lb)--(a2);
+\draw[ar](a1)--(pg);\draw[ar](a2)--(pg);\draw[ar](a1)--(rd);\draw[ar](a2)--(rd);\draw[ar,dashed](a2)--(ai);
+\end{tikzpicture}\caption{High-level system architecture}\end{figure}
+\begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.35cm and 0.35cm]
+\node[app,minimum width=2.35cm](id){\textbf{identity}\\users, sessions};\node[app,minimum width=2.35cm,right=of id](bi){\textbf{billing}\\plans, payments};\node[app,minimum width=2.35cm,right=of bi](ca){\textbf{catalog}\\questions};\node[app,minimum width=2.35cm,right=of ca](ex){\textbf{exam}\\attempts, marking};
+\node[app,minimum width=2.35cm,below=of id](va){\textbf{vault}\\mistakes};\node[app,minimum width=2.35cm,right=of va](in){\textbf{insight}\\analytics};\node[app,minimum width=2.35cm,right=of in](aic){\textbf{ai}\\coach};\node[app,minimum width=2.35cm,right=of aic](ad){\textbf{admin}\\audit, revenue};
+\node[web,minimum width=10.5cm,above=0.75cm of $(bi.north)!0.5!(ca.north)$](app){\textbf{app}: wires modules together and owns the routes};
+\node[data,minimum width=10.5cm,below=0.75cm of $(in.south)!0.5!(aic.south)$](pl){\textbf{platform}: config, database, cache, HTTP helpers, auth middleware, logs, metrics};
+\draw[ar](app)--(app|-id.north);\draw[ar](app|-va.south)--(pl);
+\begin{scope}[on background layer]\node[draw=gray!50,dashed,rounded corners,fit=(id)(ad),inner sep=6pt]{};\end{scope}
+\end{tikzpicture}\caption{Modules inside the Go API. Modules never import each other}\end{figure}
+\subsection{Data Flow Summary}
+Every request follows the same path through four layers:
+\begin{enumerate}
+\item \textbf{Middleware} adds a request ID, recovers from panics, writes a log line, applies the rate limit and reads the session.
+\item \textbf{Handler} parses and validates JSON and turns errors into HTTP status codes. It has no business rules.
+\item \textbf{Service} applies business rules and controls transactions. It does not know about HTTP.
+\item \textbf{Repository} runs parameterised SQL and maps rows to Go values. It has no business rules.
+\end{enumerate}
+\subsection{External Integrations}
+\begin{itemize}
+\item \textbf{Google Gemini} writes explanations and strategies. It is optional, and the built-in coach replaces it on any failure.
+\item \textbf{Redis} shares cache entries and rate-limit counters between API copies. It is optional, and an in-memory store replaces it when there is a single copy.
+\item \textbf{Payment gateway} is simulated. A real provider needs one new type that implements the same interface.
+\end{itemize}
+\section{Component Breakdown}
+{\small\begin{longtable}{L{2.3cm}L{4.2cm}L{2.7cm}L{4.9cm}}\caption{Component Breakdown}\\\toprule\textbf{Component}&\textbf{Responsibility}&\textbf{Owns tables}&\textbf{Notes}\\\midrule\endfirsthead\toprule\textbf{Component}&\textbf{Responsibility}&\textbf{Owns tables}&\textbf{Notes}\\\midrule\endhead\bottomrule\endlastfoot
+Next.js web app&Screens, language switch, answer outbox, API proxy&None&The proxy makes the API same-origin, so session cookies stay first-party\\\addlinespace
+identity&Register, log in, refresh, log out, profile, user admin&users, refresh\_tokens&Hash work is limited to a few at a time to protect memory\\\addlinespace
+billing&Plans, partner codes, checkout, subscription state&plans, coupons, payments, subscriptions&Answers one question for others: is this learner Pro now?\\\addlinespace
+catalog&Subjects, topics, questions, CSV import, reports&subjects, topics, questions, question\_reports&Publishes a small cached index of question IDs for exam selection\\\addlinespace
+exam&Rules, selection, attempts, saving, marking, expiry&exam\_configs, attempts, attempt\_questions&One engine for all modes; a selector per mode\\\addlinespace
+vault&Capture and mastery of missed questions&vault\_items&Listens to finished attempts\\\addlinespace
+insight&Breakdowns, progress, Guess Coach, Marks at Stake&None (reads only)&Pure calculations are separate from SQL\\\addlinespace
+ai&Explanations and strategies&ai\_explanations, ai\_strategies, ai\_usage&Provider chain with a circuit breaker\\\addlinespace
+admin&Settings, audit log, revenue, funnel&app\_settings, audit\_log, product\_events&Admin screens for other modules live in those modules\\
+\end{longtable}}
+\section{Key Design Decisions}
+{\small\begin{longtable}{L{2.3cm}L{3.5cm}L{2.8cm}L{5.5cm}}\caption{Design Decisions}\\\toprule\textbf{Decision}&\textbf{Options Considered}&\textbf{Chosen}&\textbf{Reason}\\\midrule\endfirsthead\toprule\textbf{Decision}&\textbf{Options Considered}&\textbf{Chosen}&\textbf{Reason}\\\midrule\endhead\bottomrule\endlastfoot
+Architecture&Microservices, layered monolith, modular monolith&\textbf{Modular monolith}&One deployment and real transactions across modules, with boundaries checked by a test\\\addlinespace
+Backend&Node.js, Go&\textbf{Go}&Small memory use suits a 512 MB free host; simple concurrency; one binary to deploy\\\addlinespace
+Database&MongoDB, MySQL, PostgreSQL&\textbf{PostgreSQL}&Attempts, payments and vault items are relational; partial unique indexes enforce the hardest rules\\\addlinespace
+SQL access&ORM, query builder, hand-written SQL&\textbf{pgx with SQL}&Locks and upserts are explicit and easy to review\\\addlinespace
+Session transport&Token in local storage, cross-site cookie, same-origin cookie&\textbf{Same-origin cookie through the Next.js proxy}&Scripts cannot read it, and browsers that block third-party cookies still work\\\addlinespace
+Password hash&bcrypt, argon2id&\textbf{argon2id}&Memory-hard, and faster than bcrypt cost 12 on a slow shared CPU at a comparable strength\\\addlinespace
+Exam clock&Browser countdown, server ticks, stored end time&\textbf{Stored end time}&One value in the database; a refresh or a wrong phone clock cannot change it\\\addlinespace
+Expired exams&Poll every few seconds, external cron, aimed timer&\textbf{Aimed timer + check on read}&Sleeps until the next known end time, so the free database can sleep too\\\addlinespace
+Question choice&\texttt{ORDER BY random()}, cached index&\textbf{Cached index, shuffled in Go}&Random sorting reads the whole table; the index is a few bytes per question\\\addlinespace
+Marks&Floating point, decimals, integers&\textbf{Integers $\times$100}&Exact, quick and simple to test\\\addlinespace
+Cache&None, memory only, Redis only&\textbf{Redis with memory fallback}&Correct with many copies, and still runs with nothing installed\\\addlinespace
+AI&Gemini only, mock only, chain&\textbf{Chain with fallback}&The feature always answers\\\addlinespace
+Payment&SSLCommerz sandbox, simulated&\textbf{Simulated behind an interface}&Reviewers can test every outcome without an account\\\addlinespace
+Hosting&One host for all, split hosts&\textbf{Vercel + Render + Neon}&Each has a usable free tier for its part\\
+\end{longtable}}
+\begin{callout}\textbf{The biggest call:} the server owns time. The browser only draws a countdown from the stored end time. This one decision removes a whole group of bugs: refresh, sleep mode, changed clocks, multiple tabs and closed pages.\end{callout}
+\section{Design Patterns}
+{\small\begin{longtable}{L{3cm}L{5cm}L{6.2cm}}\caption{Patterns and where they are used}\\\toprule\textbf{Pattern}&\textbf{Where}&\textbf{What it buys}\\\midrule\endfirsthead\toprule\textbf{Pattern}&\textbf{Where}&\textbf{What it buys}\\\midrule\endhead\bottomrule\endlastfoot
+Repository&\texttt{repository.go} in each module&SQL stays in one place\\\addlinespace
+Dependency injection&\texttt{internal/app}&Modules get what they need as interfaces, so tests can replace anything\\\addlinespace
+Strategy&Question selectors, AI providers, payment gateways&New behaviour is a new type, not a longer \texttt{if}\\\addlinespace
+Observer&Finished attempt $\rightarrow$ vault&The exam module does not know the vault exists\\\addlinespace
+Chain of responsibility&Middleware; AI provider $\rightarrow$ built-in coach&Each step handles or passes on\\\addlinespace
+Circuit breaker&Gemini client&A failing provider is skipped for a minute instead of slowing every request\\\addlinespace
+Cache-aside&\texttt{cache.Remember}&One helper for hit, miss, load and store\\\addlinespace
+State machine&Attempt, payment, vault item&Illegal moves are rejected in code and by \texttt{CHECK}\\\addlinespace
+Outbox&Exam screen&Answers survive a lost connection\\
+\end{longtable}}
+\section{Scalability Design}
+\subsection{Load balancing}
+API copies hold no session or exam state, so any copy can answer any request. In Docker Compose, Nginx spreads traffic with the \emph{least connections} rule, because AI requests last far longer than answer saves and simple rotation would pile them up. Nginx stops using a copy that fails and retries safe requests on another. On a hosting platform, its own balancer does this job when more than one instance is configured. The free plan runs one instance.
+\subsection{Caching}
+Reads use cache-aside. Admin writes go to the database first and then delete the key, so the next read loads fresh data.
+{\small\begin{longtable}{L{3.4cm}L{2cm}L{4.2cm}L{4.4cm}}\caption{Cache entries}\\\toprule\textbf{Entry}&\textbf{Lifetime}&\textbf{Cleared when}&\textbf{Why it is safe}\\\midrule\endfirsthead\toprule\textbf{Entry}&\textbf{Lifetime}&\textbf{Cleared when}&\textbf{Why it is safe}\\\midrule\endhead\bottomrule\endlastfoot
+Question index&10 min&A question or topic changes&A deleted question is filtered again at insert\\\addlinespace
+Subjects and topics&10 min&A subject or topic changes&Display only\\\addlinespace
+Exam rules, settings&5 min&Rules are saved&Attempts store their own copy\\\addlinespace
+Plans&10 min&A plan is saved&Price is read again from the database at checkout\\\addlinespace
+Pro status&30 s&A payment succeeds or an admin changes it&Expiry time is stored with it and checked on each read\\\addlinespace
+AI explanation&Kept in the database&The question is edited&Same input gives the same meaning\\
+\end{longtable}}
+Known cache problems are handled as follows:
+\begin{itemize}
+\item \textbf{Thundering herd:} one loader runs per key while others wait, and lifetimes vary by up to 10\%.
+\item \textbf{Big key:} the question index holds IDs only. Question text is loaded for the chosen questions.
+\item \textbf{Pollution:} the memory store has a size limit and drops expired entries first.
+\item \textbf{Penetration:} IDs are validated before any lookup, and the rate limit bounds guessing.
+\end{itemize}
+\subsection{Consistency choices}
+\begin{itemize}
+\item \textbf{Consistency first} for starting and submitting exams, payments and subscriptions. If the database is unreachable the request fails and nothing is half done.
+\item \textbf{Availability first} for answering questions. The phone accepts answers while offline and the server merges them, with the newest change winning.
+\item \textbf{Speed over freshness} for subjects, plans and rules, within the lifetimes above.
+\end{itemize}
+\subsection{Capacity estimate}
+A learner in a Quick Commute Run answers about one question every 36 seconds. With 10,000 learners in an exam at once that is about 280 answer changes a second. Each is one short indexed update, and the app groups changes made close together. Selection, rules and plans are served from cache, so the database mainly sees answer saves, starts and submissions. This is an estimate, not a measurement.
+\subsection{Growth path}
+\begin{enumerate}
+\item \textbf{Today:} one API instance, memory cache, free database.
+\item \textbf{Thousands of daily learners:} two or more instances, Redis, pooled database connections.
+\item \textbf{Heavy reporting:} a read replica for admin and analytics queries.
+\item \textbf{Hundreds of millions of answers:} partition \texttt{attempt\_questions} by month and archive old parts.
+\item \textbf{Heavy AI use:} move the \texttt{ai} module to its own service behind a queue. Its interface already isolates it.
+\end{enumerate}
+% ------------------------------------------------------------------ 4
+\chapter{Data Design}
+\section{Core Entities}
+\begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.95cm and 1.1cm,e/.style={data,minimum width=2.5cm}]
+\node[e](us){users};\node[e,right=of us](at){attempts};\node[e,right=of at](aq){attempt\_questions};\node[e,below=of aq](qu){questions};\node[e,below=of qu](to){topics};\node[e,left=of to](su){subjects};
+\node[e,below=of us](pa){payments};\node[e,below=of pa](sb){subscriptions};\node[e,left=of pa](co){coupons};\node[e,left=of sb](pl){plans};\node[e,below=of at](vi){vault\_items};\node[e,left=of us](rt){refresh\_tokens};
+\draw[ar](us)--node[lab]{1:N}(at);\draw[ar](at)--node[lab]{1:N}(aq);\draw[ar](qu)--node[lab]{1:N}(aq);\draw[ar](to)--node[lab]{1:N}(qu);\draw[ar](su)--node[lab]{1:N}(to);\draw[ar](us)--node[lab]{1:N}(pa);\draw[ar](pa)--node[lab]{1:1}(sb);\draw[ar](co)--node[lab]{1:N}(pa);\draw[ar](pl)--node[lab]{1:N}(sb);\draw[ar](us)--node[lab]{1:N}(vi);\draw[ar](qu)--node[lab]{1:N}(vi);\draw[ar](us)--node[lab]{1:N}(rt);
+\end{tikzpicture}\caption{Main entities and relationships}\end{figure}
+{\small\begin{longtable}{L{2.8cm}L{4.8cm}L{6.4cm}}\caption{Core Database Entities}\\\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endfirsthead\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endhead\bottomrule\endlastfoot
+users&id, email, password\_hash, target\_bcs, role, status&UUID keys do not reveal how many users exist\\\addlinespace
+refresh\_tokens&token\_hash, family\_id, used\_at, revoked\_at&One family per login\\\addlinespace
+plans&code, price\_bdt, duration\_days&Whole taka; no fractions are sold\\\addlinespace
+coupons&percent\_off, commission\_percent, max\_redemptions&The partner is a name, not a user\\\addlinespace
+payments&amounts, duration\_days, status, idempotency\_key&Price and duration are frozen at checkout\\\addlinespace
+subscriptions&starts\_at, ends\_at, revoked\_at&Pro means a row that covers the current time\\\addlinespace
+subjects, topics&name, syllabus\_marks&Marks follow the 200-mark BPSC syllabus\\\addlinespace
+questions&body, options, correct\_option, explanation, simple\_example, source, deleted\_at&\texttt{external\_ref} makes seeding repeatable\\\addlinespace
+exam\_configs&mode, question\_count, duration, marks, limits&Exactly one row per mode\\\addlinespace
+attempts&mode, status, started\_at, expires\_at, result&Holds its own copy of the marking rules\\\addlinespace
+attempt\_questions&position, correct\_option, selected\_option, is\_marked, is\_guess, client\_seq&The correct option is frozen at the start\\\addlinespace
+vault\_items&status, correct\_streak, last\_seen\_at&Updated in the submit transaction\\\addlinespace
+ai\_explanations&question, option, language, content&Shared by all learners\\\addlinespace
+audit\_log&actor, action, entity&Append only\\
+\end{longtable}}
+\section{Key Relationships}
+\begin{itemize}
+\item A \texttt{user} has many \texttt{attempts}; each attempt has many \texttt{attempt\_questions}.
+\item A \texttt{question} belongs to one \texttt{topic}, and a topic to one \texttt{subject}. The subject is not stored on the question, so the two can never disagree.
+\item A successful \texttt{payment} creates exactly one \texttt{subscription}. A subscription without a payment was granted by an admin.
+\item A \texttt{vault\_item} joins one learner and one question.
+\end{itemize}
+\section{Constraints}
+Rules that must never break are enforced by the database, even if the Go code has a bug.
+\subsection{Uniqueness Constraints}
+{\small\begin{longtable}{L{3.1cm}L{5cm}L{6cm}}\caption{Uniqueness Constraints}\\\toprule\textbf{Table}&\textbf{Constraint}&\textbf{Why it exists}\\\midrule\endfirsthead\toprule\textbf{Table}&\textbf{Constraint}&\textbf{Why it exists}\\\midrule\endhead\bottomrule\endlastfoot
+attempts&(user\_id, mode) where in progress&Two taps on Start create one exam, not two\\\addlinespace
+attempt\_questions&(attempt\_id, question\_id)&A question cannot repeat inside an exam\\\addlinespace
+payments&(user\_id, idempotency\_key)&A repeated request cannot charge twice\\\addlinespace
+subscriptions&(payment\_id)&One payment cannot create two periods\\\addlinespace
+questions&hash of text and options, where not deleted&The same question cannot be imported twice\\\addlinespace
+vault\_items&(user\_id, question\_id)&A question appears once in a vault\\\addlinespace
+question\_reports&(question\_id, user\_id)&One learner cannot flood the queue\\
+\end{longtable}}
+\begin{lstlisting}[language=SQL,caption={The rule that keeps one running exam per mode}]
+-- Two requests at the same instant: one insert wins, the other gets a conflict
+-- and the service returns the exam that already exists.
+CREATE UNIQUE INDEX uq_attempts_running
+    ON attempts (user_id, mode) WHERE status = 'in_progress';
+\end{lstlisting}
+\subsection{Nullability Constraints}
+{\small\begin{longtable}{L{3.1cm}L{3.2cm}L{7.8cm}}\caption{Nullability Decisions}\\\toprule\textbf{Table}&\textbf{Column}&\textbf{Meaning of NULL}\\\midrule\endfirsthead\toprule\textbf{Table}&\textbf{Column}&\textbf{Meaning of NULL}\\\midrule\endhead\bottomrule\endlastfoot
+attempt\_questions&selected\_option&Not answered. An empty string would be ambiguous\\\addlinespace
+attempts&submitted\_at, score\_x100&The exam is still running\\\addlinespace
+exam\_configs&free\_daily\_limit&Unlimited. Zero means Pro only\\\addlinespace
+subscriptions&payment\_id&Granted by an admin\\\addlinespace
+coupons&max\_redemptions, expires\_at&No limit\\\addlinespace
+audit\_log&actor\_id&The system, or a user who was removed\\
+\end{longtable}}
+\subsection{Check Constraints}
+\begin{lstlisting}[language=SQL,caption={A finished attempt always has a complete and consistent result}]
+CHECK ((status = 'in_progress') = (submitted_at IS NULL)),
+CHECK (status = 'in_progress' OR (
+    score_x100 IS NOT NULL AND passed IS NOT NULL
+    AND correct_count + wrong_count + skipped_count = question_count))
+\end{lstlisting}
+Other checks: the four option texts are not empty, the correct option is A to D, \texttt{amount\_bdt} equals list price minus discount, coupon redemptions never pass their limit, and a subscription ends after it starts.
+\subsection{Referential Integrity (Foreign Key Constraints)}
+{\small\begin{longtable}{L{4.3cm}L{2.2cm}L{7.6cm}}\caption{Foreign Keys and Delete Behaviour}\\\toprule\textbf{Reference}&\textbf{On Delete}&\textbf{Reasoning}\\\midrule\endfirsthead\toprule\textbf{Reference}&\textbf{On Delete}&\textbf{Reasoning}\\\midrule\endhead\bottomrule\endlastfoot
+payments $\rightarrow$ users&\textbf{RESTRICT}&Money records must keep their owner\\\addlinespace
+topics $\rightarrow$ subjects&\textbf{RESTRICT}&A subject in use cannot vanish\\\addlinespace
+questions $\rightarrow$ topics&\textbf{RESTRICT}&Same reason\\\addlinespace
+attempt\_questions $\rightarrow$ questions&\textbf{RESTRICT}&Old results stay readable; used questions are soft deleted\\\addlinespace
+attempt\_questions $\rightarrow$ attempts&\textbf{CASCADE}&Rows have no meaning without the attempt\\\addlinespace
+refresh\_tokens $\rightarrow$ users&\textbf{CASCADE}&Sessions end with the account\\\addlinespace
+audit\_log $\rightarrow$ users&\textbf{SET NULL}&The record of the action survives\\
+\end{longtable}}
+\subsection{Enum Constraints}
+{\small\begin{longtable}{L{3.2cm}L{10.9cm}}\caption{PostgreSQL ENUM Types}\\\toprule\textbf{Type}&\textbf{Values}\\\midrule\endfirsthead\bottomrule\endlastfoot
+user\_role&learner, editor, admin\\\addlinespace
+exam\_mode&full\_mock, quick\_run, daily\_practice, vault\_retry\\\addlinespace
+attempt\_status&in\_progress, submitted, auto\_submitted\\\addlinespace
+payment\_status&pending, succeeded, failed, cancelled\\\addlinespace
+vault\_status&active, mastered\\\addlinespace
+question\_source&official (supplied dataset), sample (written for this project), admin\\
+\end{longtable}}
+\subsection{Validation Constraints}
+The API checks every field before it reaches SQL. The web form repeats the checks only to help the user.
+{\small\begin{longtable}{L{2.9cm}L{6cm}L{2cm}L{3cm}}\caption{Input Validation Rules}\\\toprule\textbf{Field}&\textbf{Rule}&\textbf{HTTP Error}&\textbf{Error code}\\\midrule\endfirsthead\toprule\textbf{Field}&\textbf{Rule}&\textbf{HTTP Error}&\textbf{Error code}\\\midrule\endhead\bottomrule\endlastfoot
+email&Valid address, at most 254 characters&422&VALIDATION\\\addlinespace
+password&8 to 72 characters with a letter and a digit&422&VALIDATION\\\addlinespace
+name&2 to 100 characters&422&VALIDATION\\\addlinespace
+selected&A, B, C, D or null&422&VALIDATION\\\addlinespace
+position&Exists in the attempt&422&VALIDATION\\\addlinespace
+question\_count&1 to 200&422&VALIDATION\\\addlinespace
+duration&60 to 14,400 seconds&422&VALIDATION\\\addlinespace
+request body&JSON, at most 1 MB, no unknown fields&400 / 413&BAD\_REQUEST\\
+\end{longtable}}
+\subsection{Application-Level Constraints}
+{\small\begin{longtable}{L{4cm}L{10.1cm}}\caption{Rules enforced in the service layer}\\\toprule\textbf{Rule}&\textbf{Description}\\\midrule\endfirsthead\toprule\textbf{Rule}&\textbf{Description}\\\midrule\endhead\bottomrule\endlastfoot
+Attempt states&in\_progress $\rightarrow$ submitted or auto\_submitted. There is no way back\\\addlinespace
+Late answers&Refused more than 5 seconds after the end time. The allowance covers network delay\\\addlinespace
+Daily limits&Counted from midnight in Dhaka, under a lock per learner so parallel starts cannot pass the limit\\\addlinespace
+Newest change wins&An answer change with a lower \texttt{client\_seq} than the stored one is ignored\\\addlinespace
+Subscription stacking&A renewal starts when the current period ends\\\addlinespace
+Last admin&An admin cannot remove their own admin role or suspend themselves\\
+\end{longtable}}
+\section{Critical Schema Snippets}
+\begin{lstlisting}[language=SQL,caption={Attempts and answers (from \texttt{api/migrations/00001\_init.sql})}]
+CREATE TABLE attempts (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id             UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    mode                exam_mode NOT NULL,
+    status              attempt_status NOT NULL DEFAULT 'in_progress',
+    question_count      SMALLINT NOT NULL CHECK (question_count > 0),
+    marks_correct_x100  INTEGER NOT NULL,   -- copied from the rules at the start
+    marks_wrong_x100    INTEGER NOT NULL,
+    started_at          TIMESTAMPTZ NOT NULL,
+    expires_at          TIMESTAMPTZ NOT NULL, -- the only clock that matters
+    score_x100          INTEGER
+);
+CREATE TABLE attempt_questions (
+    attempt_id       UUID NOT NULL REFERENCES attempts (id) ON DELETE CASCADE,
+    position         SMALLINT NOT NULL,
+    question_id      BIGINT NOT NULL REFERENCES questions (id) ON DELETE RESTRICT,
+    correct_option   CHAR(1) NOT NULL,      -- frozen
+    selected_option  CHAR(1),               -- NULL = not answered
+    is_marked        BOOLEAN NOT NULL DEFAULT false,
+    is_guess         BOOLEAN NOT NULL DEFAULT false,
+    client_seq       BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (attempt_id, position)
+);
+\end{lstlisting}
+\section{Data Lifecycle Notes}
+\begin{itemize}
+\item \textbf{Questions:} deleted for good if never used, otherwise hidden from new exams and kept for old results.
+\item \textbf{Attempts:} kept so that progress stays complete. Old parts can be archived later.
+\item \textbf{Vault items:} active $\rightarrow$ mastered. A new mistake makes the item active again.
+\item \textbf{Refresh tokens:} expired rows are removed when the same user logs in.
+\item \textbf{AI explanations:} removed when their question is edited.
+\item \textbf{Payments and audit log:} never deleted.
+\end{itemize}
+% ------------------------------------------------------------------ 5
+\chapter{Core Flow Design}
+\section{Flow 1: Register, Log In and Stay Logged In}
+\flow{A visitor submits the registration or login form.}
+\begin{enumerate}
+\item \texttt{POST /api/v1/auth/login} passes the rate limit for the address and the email.
+\item The service loads the user and compares the argon2id hash. For an unknown email it still runs one hash, so timing does not reveal which emails exist.
+\item It issues a 15-minute JWT and a 14-day random refresh token, stores only the hash of the refresh token, and sets both as HTTP-only cookies.
+\item When the JWT expires, the app calls \texttt{POST /auth/refresh}. The old refresh token is marked used and a new pair is issued.
+\end{enumerate}
+\textbf{Failure and edge cases:}
+\begin{itemize}
+\item \textbf{A used refresh token appears again:} the whole family is revoked, because two parties hold the same token.
+\item \textbf{Two tabs refresh together:} a 20-second allowance accepts the second call, so a normal user is not logged out.
+\item \textbf{Suspended user:} login and refresh are refused.
+\end{itemize}
+\section{Flow 2: Start an Exam}
+\flow{A learner taps Start.}
+\begin{enumerate}
+\item \texttt{POST /api/v1/attempts} with \texttt{\{mode, subject\_id?\}}.
+\item The service takes a lock for this learner and returns the running attempt if there is one.
+\item It counts today's attempts in this mode and compares them with the plan limit.
+\item The selector for the mode picks question IDs:
+\begin{enumerate}
+\item split the count over subjects by syllabus marks, using the largest remainder method;
+\item move any shortage to subjects that still have questions;
+\item inside a subject prefer questions this learner has seen least, in random order.
+\end{enumerate}
+\item It stores the attempt with \texttt{expires\_at}, a copy of the rules and the frozen answer key.
+\item It returns the questions \emph{without} answers or explanations, with \texttt{expires\_at} and the server time.
+\end{enumerate}
+\textbf{Failure and edge cases:}
+\begin{itemize}
+\item \textbf{Limit reached:} HTTP 402 with code \texttt{PLAN\_LIMIT}, which opens the upgrade prompt.
+\item \textbf{Too few questions:} the exam uses what exists and the time shrinks in proportion.
+\item \textbf{Parallel starts:} the lock and the partial unique index leave one attempt.
+\end{itemize}
+\section{Flow 3: Answer, Submit and Expire}
+\flow{The learner answers, submits, or runs out of time.}
+\begin{figure}[h!]\centering\begin{tikzpicture}[node distance=2.9cm]
+\node[app](p){in\_progress};\node[data,right=3.6cm of p](s){submitted};\node[data,below=1cm of s](a){auto\_submitted};
+\draw[ar](p)--node[lab]{learner confirms}(s);\draw[ar](p)|-node[lab,pos=0.75]{end time reached}(a);
+\end{tikzpicture}\caption{Attempt states}\end{figure}
+\begin{enumerate}
+\item Each tap updates the screen, goes into the outbox in local storage and is sent within about a second as a batch: \texttt{PATCH /attempts/\{id\}/answers}.
+\item The server applies a change only if its \texttt{client\_seq} is newer.
+\item Submit sends any remaining changes with \texttt{POST /attempts/\{id\}/submit}.
+\item In one transaction the server locks the attempt, marks it, stores the result and tells the observers. The vault observer saves missed questions.
+\item If the attempt is already final, the stored result is returned.
+\end{enumerate}
+\textbf{Expiry has three independent paths,} so no exam is left open:
+\begin{itemize}
+\item the browser submits at zero;
+\item a timer in the API wakes at the earliest known end time, using \texttt{FOR UPDATE SKIP LOCKED} so several copies share the work;
+\item any read of an expired attempt closes it first.
+\end{itemize}
+\begin{lstlisting}[language=Go,caption={Marking is a pure function with whole numbers}]
+// Score marks an attempt. Values are hundredths of a mark: 100 = +1, 50 = -0.5.
+func Score(answers []Answer, rules Rules) Result {
+    var r Result
+    for _, a := range answers {
+        switch {
+        case a.Selected == "":        r.Skipped++ // no answer, no change
+        case a.Selected == a.Correct: r.Correct++
+        default:                      r.Wrong++
+        }
+    }
+    r.ScoreX100 = r.Correct*rules.CorrectX100 - r.Wrong*rules.WrongX100
+    return r
+}
+\end{lstlisting}
+\section{Flow 4: Subscribe to Pro}
+\flow{A learner picks a plan and a payment method.}
+\begin{enumerate}
+\item \texttt{POST /api/v1/checkout} with plan, method, optional partner code and an idempotency key. The server reads the price; the browser never sends one.
+\item A \texttt{pending} payment is stored with its final amount.
+\item The test checkout page offers Pay, Fail and Cancel. It is labelled as a test and has no field for a card number, PIN or OTP.
+\item \texttt{POST /checkout/\{id\}/complete} locks the payment, sets the outcome, counts the code redemption and creates the subscription in one transaction.
+\item The cached Pro status is cleared.
+\end{enumerate}
+\textbf{Failure and edge cases:}
+\begin{itemize}
+\item \textbf{Double click:} the second call finds a finished payment and returns the same result.
+\item \textbf{Code runs out between checkout and payment:} the redemption update affects no row, the transaction is rolled back and the learner is told.
+\item \textbf{Early renewal:} the new period starts when the current one ends.
+\end{itemize}
+\section{Flow 5: Mistake Vault Retry}
+\flow{A Pro learner starts a retry.}
+\begin{figure}[h!]\centering\begin{tikzpicture}
+\node[app](a){active\\streak 0};\node[app,right=2.8cm of a](b){active\\streak 1};\node[data,right=2.8cm of b](m){mastered};
+\draw[ar](a)to[bend left=18]node[lab]{correct}(b);\draw[ar](b)to[bend left=18]node[lab]{wrong or skipped}(a);\draw[ar](b)--node[lab]{correct}(m);\draw[ar](m)to[bend left=38]node[lab]{missed again in any exam}(a);
+\end{tikzpicture}\caption{Vault item states with the default target of two}\end{figure}
+\begin{enumerate}
+\item The \texttt{vault\_retry} selector takes active items, those not seen for the longest time first.
+\item The attempt runs on the same engine as every other exam.
+\item On submission the observer updates each streak. Reaching the target marks the item mastered.
+\item Correct answers in other exams also count, because knowing the answer matters more than where it was given.
+\end{enumerate}
+\section{Flow 6: Explain Simply and Study Strategy}
+\flow{A Pro learner taps the AI button on a wrong or skipped question.}
+\begin{enumerate}
+\item The service checks Pro status, ownership, that the attempt is finished and that the answer was not correct.
+\item It looks for a stored explanation for (question, option, language).
+\item On a miss it takes one unit of the daily quota and calls the provider chain.
+\item The answer must be valid JSON with all fields and reasonable lengths. Otherwise the built-in coach answers.
+\item Valid AI answers are stored for everyone. Built-in answers are not stored, so a key added later takes effect at once.
+\end{enumerate}
+\textbf{Failure and edge cases:}
+\begin{itemize}
+\item \textbf{No key:} the chain contains only the built-in coach.
+\item \textbf{Timeout, quota or server error:} built-in answer. After three failures in a row the provider is skipped for a minute.
+\item \textbf{Strategy with little data:} fewer than 10 answered questions returns a request to take an exam first.
+\end{itemize}
+\section{Flow 7: Guess Coach and Marks at Stake}
+Let $c$ and $w$ be the numbers of correct and wrong guesses. Guessing earned
+\[ \text{net} = c \times 1 - w \times 0.5 \]
+A guess with success probability $p$ is worth $p - 0.5(1-p)$, which is positive only when $p > \tfrac{1}{3}$. With admin rules the break-even is $\frac{\text{wrong}}{\text{correct}+\text{wrong}}$. The coach compares this with the learner's own accuracy and gives one instruction: keep guessing, guess only between two options, or skip.
+
+Marks at Stake ranks subjects by $\text{syllabus marks} \times (1 - \text{accuracy})$, where skipped questions count as not known. A weak 10-mark subject therefore ranks below an average 30-mark subject.
+% ------------------------------------------------------------------ 6
+\chapter{Security and Access Design}
+\section{Authentication Approach}
+\begin{itemize}
+\item \textbf{Passwords:} argon2id with 19 MiB, 2 passes, 1 lane and a 16-byte salt
+\item \textbf{Access token:} JWT signed with HS256, 15 minutes, holds user ID and role only
+\item \textbf{Refresh token:} 32 random bytes, 14 days, stored as a SHA-256 hash, replaced on every use
+\item \textbf{Cookies:} HttpOnly, SameSite=Lax, and Secure in production
+\item \textbf{Cross-site requests:} SameSite cookies, plus a check that the \texttt{Origin} header belongs to the app on every request that changes data
+\item \textbf{Startup check:} the API refuses to start in production with a missing or short signing key
+\end{itemize}
+\section{Authorization Model (RBAC)}
+{\small\begin{longtable}{L{5.6cm}ccccc}\caption{Role-Based Access Control Matrix}\\\toprule\textbf{Permission}&\textbf{Visitor}&\textbf{Free}&\textbf{Pro}&\textbf{Editor}&\textbf{Admin}\\\midrule\endfirsthead\bottomrule\endlastfoot
+View plans&$\checkmark$&$\checkmark$&$\checkmark$&$\checkmark$&$\checkmark$\\
+Quick Commute Run, Daily Practice&$\times$&limited&$\checkmark$&limited&limited\\
+Full Mock, vault retry, AI&$\times$&$\times$&$\checkmark$&$\times$&$\times$\\
+Topic breakdown, progress, Guess Coach&$\times$&$\times$&$\checkmark$&$\times$&$\times$\\
+Manage questions, subjects, topics, reports&$\times$&$\times$&$\times$&$\checkmark$&$\checkmark$\\
+Manage users, rules, plans, codes; view revenue&$\times$&$\times$&$\times$&$\times$&$\checkmark$\\
+\end{longtable}}
+Two separate checks exist: a \textbf{role} decides what staff may manage, and a \textbf{subscription} decides what a learner may use. Staff routes read the role again from the database, so a removed admin loses access at once.
+\section{Sensitive Data Handling}
+\begin{itemize}
+\item While an exam runs, the API sends no answer key and no explanation. A test checks the raw response.
+\item Passwords, tokens and keys are never logged.
+\item Another learner's attempt returns 404, so IDs cannot be probed.
+\item Database errors are logged with the request ID and shown to the user as a general message.
+\end{itemize}
+\section{AI-Specific Security}
+\begin{itemize}
+\item The key is read from the environment, sent in a header and used only by the Go API.
+\item Prompts hold question text and performance numbers. They never hold a name, email or ID, because free-tier content may be used by the provider.
+\item Question text is marked as data in the prompt, and the output is accepted only in a fixed structure.
+\item Output is shown as plain text.
+\end{itemize}
+\section{Audit and Logging Plan}
+\begin{itemize}
+\item Each request writes one JSON log line: request ID, method, route, status, time taken and user ID.
+\item Each admin change writes one audit row: who, what, which record and when.
+\item \texttt{/healthz} says the process is alive and does not touch the database. \texttt{/readyz} also checks the database. \texttt{/metrics} exposes request counts, durations and errors, and needs a token in production.
+\end{itemize}
+% ------------------------------------------------------------------ 7
+\chapter{Implementation Plan}
+\section{Phase 1 --- Core Platform (planned days 1 to 3)}
+\begin{itemize}
+\item \textbf{Day 1:} requirements, design, schema, wireframes, repository and CI
+\item \textbf{Day 2:} API foundation, authentication, plans and checkout
+\item \textbf{Day 3:} question bank, seed command, exam screen and timer
+\item \textbf{Day 4 scope:} both exam modes and marking
+\item \textbf{Day 5 scope:} results, Mistake Vault and AI Coach
+\item \textbf{Day 6 scope:} admin dashboard, security review and tests
+\end{itemize}
+The brief suggests seven days. The order is kept, and the scope of days 4 to 6 is pulled forward where possible.
+\section{Phase 2 --- Launch and Growth}
+\begin{itemize}
+\item \textbf{Day 7 scope:} deployment, README and API reference
+\item Guess Coach, Marks at Stake, partner codes, reports and funnel
+\item After the assessment: a real payment gateway, password reset, a reviewed question bank and the 200-question mock
+\end{itemize}
+\section{Technical Risks and Mitigation}
+{\small\begin{longtable}{L{1cm}L{4.4cm}L{1.5cm}L{1.5cm}L{5.5cm}}\caption{Technical Risk Register}\\\toprule\textbf{ID}&\textbf{Risk}&\textbf{Prob.}&\textbf{Impact}&\textbf{Mitigation}\\\midrule\endfirsthead\toprule\textbf{ID}&\textbf{Risk}&\textbf{Prob.}&\textbf{Impact}&\textbf{Mitigation}\\\midrule\endhead\bottomrule\endlastfoot
+R-01&Cold start on the free host&High&High&Small binary, quick start, waking-up message, optional ping of \texttt{/healthz}\\\addlinespace
+R-02&Free database compute budget runs out&Medium&High&Aimed timer in place of polling; health check without a query\\\addlinespace
+R-03&Two copies close the same exam&Medium&High&Row locks and a safe-to-repeat submit\\\addlinespace
+R-04&Memory limit reached by password hashing&Medium&Medium&At most two hashes at a time in each copy\\\addlinespace
+R-05&AI model is renamed or removed&High&Low&Model name is a setting; built-in coach\\\addlinespace
+R-06&Clock differences between copies&Low&Medium&Database time is used for the start and end of an exam\\
+\end{longtable}}
+% ------------------------------------------------------------------ 8
+\chapter{Testing Plan}
+\section{Unit Testing Targets}
+\begin{tabular}{L{2.8cm}L{3cm}L{8.2cm}}\toprule\textbf{Component}&\textbf{Framework}&\textbf{What we test}\\\midrule
+Go API&\texttt{go test}&Marking, allocation by syllabus, vault rules, guess statistics, coupon pricing, token rotation, AI output checks, CSV parsing\\\addlinespace
+Web app&Vitest&Countdown from server time, answer outbox order and merge, number formatting, translations\\\bottomrule\end{tabular}
+\section{Integration Testing Targets}
+The real router runs against a real PostgreSQL database:
+\begin{itemize}
+\item register $\rightarrow$ login $\rightarrow$ refresh $\rightarrow$ reuse detection $\rightarrow$ logout
+\item free limits $\rightarrow$ checkout $\rightarrow$ Pro access $\rightarrow$ expiry
+\item start $\rightarrow$ save $\rightarrow$ submit $\rightarrow$ result $\rightarrow$ vault $\rightarrow$ retry $\rightarrow$ mastered
+\item no answer key in the running exam response
+\item 20 parallel starts, submits and payments give one result each
+\item every admin route with every role
+\end{itemize}
+\section{End-to-End Testing Targets}
+Playwright drives a phone-sized browser through registration, an exam with a refresh in the middle, offline answers, submission, review, checkout and an admin edit.
+\section{Known Hard-to-Test Areas}
+\begin{tabular}{L{4cm}L{10cm}}\toprule\textbf{Area}&\textbf{Why it is hard, and what we do instead}\\\midrule
+AI wording&It changes on every call. Tests check structure and the fallback; people check quality\\\addlinespace
+Bangla quality&Needs a native reader. Reviewed by hand\\\addlinespace
+Real mobile networks&Offline mode in the browser stands in for a lost signal\\\addlinespace
+High load on free hosting&Free limits would stop the test. Load is tested locally against Compose\\\bottomrule\end{tabular}
+% ------------------------------------------------------------------ 9
+\chapter{Docker Deployment Design}
+\section{Service Inventory}
+{\small\begin{longtable}{L{2cm}L{4.2cm}L{1.7cm}L{6.2cm}}\caption{Docker Services}\\\toprule\textbf{Service}&\textbf{Image / Build}&\textbf{Port}&\textbf{Purpose}\\\midrule\endfirsthead\bottomrule\endlastfoot
+proxy&nginx:alpine&8080&Single entry point and load balancer\\\addlinespace
+web&Build: \texttt{./web}&3000&Next.js app\\\addlinespace
+api&Build: \texttt{./api}, 2 copies&8000&Go API\\\addlinespace
+postgres&postgres:17-alpine&5432&Database\\\addlinespace
+redis&redis:8-alpine&6379&Shared cache and rate limits\\
+\end{longtable}}
+\section{Dockerfile Strategy}
+\begin{itemize}
+\item \textbf{API:} build a static binary, then copy it into a distroless image with no shell. It runs as a non-root user.
+\item \textbf{Web:} build with the standalone output, so the final image holds only what the server needs.
+\end{itemize}
+\section{Nginx Routing}
+\begin{lstlisting}[caption={Load balancing across API copies}]
+upstream api {
+    least_conn;                        # AI calls are long, so count connections
+    server api:8000 resolve max_fails=3 fail_timeout=10s;
+}
+location /api/ {
+    proxy_pass http://api;
+    proxy_next_upstream error timeout; # try another copy for safe requests
+}
+location / { proxy_pass http://web; }
+\end{lstlisting}
+\section{Environment Variables}
+Secrets live in \texttt{.env}, which is never committed. \texttt{.env.example} lists every variable with a safe placeholder: \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, \texttt{APP\_ORIGIN}, \texttt{REDIS\_URL} (optional), \texttt{GEMINI\_API\_KEY} (optional), \texttt{GEMINI\_MODEL} and \texttt{METRICS\_TOKEN}.
+\section{Cloud Deployment and CI/CD}
+\begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.6cm and 0.8cm]
+\node[ext](g){\textbf{git push}};\node[web,right=of g](c){\textbf{GitHub Actions}\\lint, test, build, scan};\node[app,above right=0.25cm and 1cm of c](v){\textbf{Vercel}\\web app};\node[app,below right=0.25cm and 1cm of c](r){\textbf{Render}\\Go API};\node[data,right=of r](n){\textbf{Neon}\\PostgreSQL};
+\draw[ar](g)--(c);\draw[ar](c)--node[lab]{passed}(v);\draw[ar](c)--node[lab]{passed}(r);\draw[ar](r)--(n);\draw[ar](v)--(r);
+\end{tikzpicture}\caption{Delivery pipeline}\end{figure}
+Render deploys only after the checks pass (\texttt{autoDeployTrigger: checksPass}). Database migrations run when the API starts, under a database lock, so two copies cannot run them together. Migrations only add to the schema, which lets the old version keep working during a deployment.
+% ------------------------------------------------------------------ 10
+\chapter{Exit Checklist}
+\begin{itemize}[label=$\square$]
+\item All must-have requirements in the SRS work on the live site
+\item Architecture and modules match this document
+\item At least two critical flows are covered by integration tests
+\item Access control is tested for every role
+\item The seed command imports the supplied dataset
+\item CI is green on the main branch
+\item README covers setup, seed, stack, environment, schema and API
+\item Free, Pro and Admin test logins work
+\item No secret is present in the repository
+\end{itemize}
+\appendix
+% ------------------------------------------------------------------ A
+\chapter{SRS Open Questions --- Resolution Status}
+{\small\begin{longtable}{cL{5cm}L{8.5cm}}\toprule\textbf{\#}&\textbf{Question}&\textbf{Decision in SDD}\\\midrule\endhead\bottomrule\endlastfoot
+1&Payment gateway&Simulated now, behind an interface. The business chooses a provider before launch\\\addlinespace
+2&Pass mark&50\% by default, set per mode by an admin\\\addlinespace
+3&Question reviewers&Open. Reports and the editor role support the process\\\addlinespace
+4&200-question mock&The admin can already set 200 questions and 120 minutes. The bank needs to grow first\\\addlinespace
+5&Refund policy&Open. A subscription can be revoked and the payment stays on record\\\addlinespace
+6&Password reset&Needs an email or SMS provider. Planned after the assessment\\\addlinespace
+7&Data retention&Kept in full for now. Partitioning by month makes archiving simple\\
+\end{longtable}}
+% ------------------------------------------------------------------ B
+\chapter{AI Provider Reference}
+{\small\begin{longtable}{L{4cm}L{10cm}}\toprule\textbf{Item}&\textbf{Detail}\\\midrule\endhead\bottomrule\endlastfoot
+Provider&Google Gemini API, free tier\\\addlinespace
+Default model&\texttt{gemini-3.5-flash-lite}, changed with \texttt{GEMINI\_MODEL}\\\addlinespace
+Key&\texttt{GEMINI\_API\_KEY}, sent in the \texttt{x-goog-api-key} header\\\addlinespace
+Data use&Google states that free-tier content is used to improve its products. The design sends no personal data\\\addlinespace
+Limits&They differ by model and change often. The code relies on the fallback, not on a number\\\addlinespace
+Fallback&Built-in coach: curated examples from the question bank for explanations, and rules over the learner's statistics for strategies\\
+\end{longtable}}
+% ------------------------------------------------------------------ C
+\chapter{Repository Structure}
+\begin{lstlisting}[caption={Repository layout}]
+bcs-or-bcs-/
+|-- api/                       # Go modular monolith
+|   |-- cmd/server/            # starts the API
+|   |-- cmd/seed/              # imports the datasets and test accounts
+|   |-- cmd/devdb/             # local PostgreSQL without Docker
+|   |-- internal/app/          # wires modules and routes
+|   |-- internal/platform/     # config, database, cache, http, auth, logs
+|   |-- internal/modules/      # identity billing catalog exam vault insight ai admin
+|   |-- migrations/            # SQL schema
+|   |-- seed/                  # CSV files
+|   `-- Dockerfile
+|-- web/                       # Next.js app
+|   |-- src/app/               # pages
+|   |-- src/components/        # shared UI
+|   |-- src/lib/               # API client, timer, outbox, translations
+|   `-- Dockerfile
+|-- docs/                      # SRS, SDD, API reference, wireframes
+|-- infra/nginx/               # load balancer configuration
+|-- .github/workflows/         # CI
+|-- docker-compose.yml
+|-- render.yaml
+`-- README.md
+\end{lstlisting}
+% ------------------------------------------------------------------ D
+\chapter{Business Model}
+\section{Market}
+For the 50th BCS, 290,951 people applied and 12,385 passed the preliminary. The same candidates often sit bank, primary teacher and NTRCA exams, which use a similar format.
+{\small\begin{longtable}{L{2.6cm}L{5.7cm}L{5.7cm}}\caption{Competing products, from their public pages on 26 December 2026}\\\toprule\textbf{Product}&\textbf{Strength}&\textbf{Listed price}\\\midrule\endfirsthead\toprule\textbf{Product}&\textbf{Strength}&\textbf{Listed price}\\\midrule\endhead\bottomrule\endlastfoot
+Live MCQ&Large archive, live exams, wide platform support&BDT 1,499 a year; 999 for six months\\\addlinespace
+BCS Mate&Study plan from the exam date, AI tutor&BDT 199 a month; 1,199 a year (middle plan)\\\addlinespace
+Medha&Topic depth, retake of mistakes&BDT 99 a month; 990 a year\\\addlinespace
+Prochesta&Battles, AI chat&BDT 99 a month; 799 a year\\\addlinespace
+BCS Prostuti&Courses, model tests, negative-mark analysis&Not read\\\addlinespace
+Chorcha Jobs&Model tests, AI explanations&Not shown\\
+\end{longtable}}
+These products compete on the number of questions and on rankings. BCS or BCS competes on \textbf{marks gained per minute} for people with little time: a run that fits a journey, a vault that empties, a study order based on syllabus marks, and advice on when to skip. BCS Prostuti already analyses negative marking from error rates. Guess Coach differs because the learner declares the guess at the moment of answering, so the effect of guessing can be separated from the effect of not knowing.
+\section{Revenue Streams}
+\begin{enumerate}
+\item \textbf{Subscriptions} (built). Commuter Week BDT 39, Pro Month 129, Prelim Season 449 for 150 days, Pro Year 899.
+\item \textbf{Partner sales} (built). Coaching centres and educators share a code and earn a commission recorded on each payment.
+\item \textbf{Group licences} (next). A coaching centre buys seats and sees its batch's weak topics.
+\item \textbf{Sponsored open mocks} (later). A publisher or bank funds a free national mock, without selling learner data.
+\end{enumerate}
+The week plan lowers the first decision to the price of a snack. The season plan is highlighted because it matches how candidates think: until the preliminary.
+\section{Conversion Design}
+\begin{itemize}
+\item The free plan gives the full exam experience once a day, so value is clear before payment.
+\item Mistakes are saved for free learners too. The vault count grows, and retrying them is the natural reason to upgrade.
+\item Limits are explained at the moment they matter, with the time they reset.
+\item The server records five steps: sign-up, first exam, upgrade prompt, checkout and payment. The admin page shows where learners stop.
+\end{itemize}
+\section{Cost Control}
+\begin{itemize}
+\item One stored explanation serves every learner who made the same mistake, so AI cost follows the number of questions, not the number of users.
+\item A strategy is generated again only when results change.
+\item The daily AI limit is an admin setting.
+\item Hosting starts at zero. Vercel's free plan is for non-commercial use, so the web app must move to a paid plan before real sales begin.
+\end{itemize}
+\section{Measures of Success}
+\begin{tabular}{L{5cm}L{9cm}}\toprule\textbf{Measure}&\textbf{Why it matters}\\\midrule
+First exam within a day of sign-up&Shows that starting is easy\\
+Learners active in week 2&Shows a habit\\
+Vault questions mastered per learner&Shows learning, and predicts renewal\\
+Upgrade prompt to payment rate&Shows whether the offer is clear\\
+Revenue by partner code&Shows which partners to support\\\bottomrule\end{tabular}
+\end{document}

@@ -1,0 +1,573 @@
+% Software Requirements Specification. Build: tectonic docs/srs/srs.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{fontspec,xcolor,titlesec,fancyhdr,booktabs,longtable,array,enumitem,graphicx,caption,tikz,ragged2e,amsmath,needspace,etoolbox}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\newfontfamily\bn[Path=../fonts/,Script=Bengali,BoldFont=HindSiliguri-Bold.ttf]{HindSiliguri-Regular.ttf}
+\definecolor{navy}{HTML}{1F3F73}\definecolor{sky}{HTML}{3F7FC4}\definecolor{link}{HTML}{1A1AB8}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{1em}{}[{\titlerule[0.3pt]}]
+\titleformat{\subsection}{\large\bfseries\color{sky}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{sky}}{\thesubsubsection}{1em}{}
+% Keep a heading together with the first rows of the table below it
+\pretocmd{\subsection}{\needspace{8\baselineskip}}{}{}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\bfseries\color{navy}BCS or BCS}\cfoot{\thepage}
+\setlist{itemsep=2pt,topsep=3pt}\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\captionsetup{labelfont=normalfont,skip=5pt}\setlength{\LTcapwidth}{\textwidth}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcommand{\repo}{\href{https://github.com/Mayamoho/bcs-or-bcs-}{\color{link}Repository Link}}
+% A requirement row: ID, feature, statement, priority, acceptance bullets
+\newenvironment{reqtable}{\small\begin{longtable}{L{2.1cm}L{2.1cm}L{4.35cm}cL{4.75cm}}\toprule
+\textbf{Req ID}&\textbf{Feature}&\textbf{Requirement Statement}&\textbf{Pri.}&\textbf{Acceptance Criteria}\\\midrule\endhead
+\midrule\multicolumn{5}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot}{\end{longtable}}
+\makeatletter\newcommand{\ac}[1]{\@minipagetrue\begin{itemize}[leftmargin=9pt,topsep=0pt,itemsep=1pt,parsep=0pt,partopsep=0pt]#1\end{itemize}}\makeatother
+\newcommand{\fr}[5]{#1&#2&#3&#4&\ac{#5}\\\addlinespace}
+\newenvironment{nfrtable}{\small\begin{longtable}{L{2.3cm}L{2.1cm}L{4.9cm}L{4.9cm}}\toprule
+\textbf{NFR ID}&\textbf{Category}&\textbf{Requirement}&\textbf{Target / Metric}\\\midrule\endhead\bottomrule\endlastfoot}{\end{longtable}}
+\newcommand{\uc}[1]{\par\medskip\textbf{#1}\par}
+\begin{document}
+% ------------------------------------------------------------------ Cover
+\begin{titlepage}\centering\vspace*{4.2cm}
+{\LARGE\bfseries\color{navy}BCS or BCS\par}\vspace{4pt}{\large\color{navy}AI-Powered BCS Preliminary Online Examination Platform\par}\vspace{14pt}
+{\large Software Requirements Specification\par}\vspace{12pt}\rule{\textwidth}{0.9pt}\vspace{10pt}
+\begin{tabular}{ll}\textbf{Author:}&Abu Kawser\\[3pt]\textbf{Version:}&1.0\\[3pt]\textbf{Status:}&Baseline for implementation\\[3pt]
+\textbf{Date:}&26/12/2026\\[3pt]\textbf{Repository:}&\repo\end{tabular}
+\vfill Prepared for MARKORA SOLUTIONS, Software Engineer Technical Assessment\vspace{1cm}\end{titlepage}
+\tableofcontents\newpage
+% ------------------------------------------------------------------ 1
+\section{Document Control}
+\subsection{Metadata}
+\begin{table}[h!]\centering\begin{tabular}{L{4cm}L{8cm}}\toprule\textbf{Field}&\textbf{Value}\\\midrule
+Project Name&BCS or BCS: AI-Powered BCS Preliminary Online Examination Platform\\Repository URL&\repo\\Version&1.0\\Status&Baseline for implementation\\Date&26/12/2026\\Companion document&Software Design Document v1.0 (\texttt{docs/sdd})\\\bottomrule\end{tabular}\caption{Document Metadata}\end{table}
+\subsection{Authors and Reviewers}
+\begin{center}\begin{tabular}{|L{3cm}|L{4cm}|L{4.2cm}|L{2.3cm}|}\hline\textbf{Role}&\textbf{Name}&\textbf{Contact}&\textbf{Date}\\\hline
+Author&Abu Kawser&GitHub: Mayamoho&2026-12-26\\\hline
+Reviewer&MARKORA SOLUTIONS&Technical Assessment Team&Pending\\\hline\end{tabular}\end{center}
+\subsection{Revision History}
+\begin{table}[h!]\centering\begin{tabular}{llll}\toprule\textbf{Version}&\textbf{Date}&\textbf{Author}&\textbf{Changes}\\\midrule
+1.0&26/12/2026&Abu Kawser&First complete version\\\bottomrule\end{tabular}\caption{Revision History}\end{table}
+\newpage
+% ------------------------------------------------------------------ 2
+\section{Executive Summary}
+BCS or BCS is a mobile-first web platform for candidates of the Bangladesh Civil Service (BCS) preliminary examination. A learner can sit a timed exam on a phone, see exactly where marks were lost, and practise those questions again until they are mastered.
+
+The preliminary test is a screening exam with a steep drop. For the 50th BCS, 290,951 people applied and 12,385 passed the preliminary, which is about one in 23. Every wrong answer costs half a mark, so the exam rewards two skills: knowing the syllabus and knowing when not to answer. Most preparation products train only the first.
+
+The platform delivers six core capabilities:
+\begin{itemize}
+\item Secure accounts with Free and Pro plans and a simulated checkout
+\item A bilingual question bank seeded from the supplied 50-question dataset
+\item Two exam modes, the 100-question \textbf{Full Mock Exam} and the 50-question \textbf{Quick Commute Run}, with a timer that survives a refresh
+\item Results with subject and topic breakdown, and a \textbf{Mistake Vault} that keeps every missed question until it is mastered
+\item AI weakness analysis, a study strategy and an ``Explain Simply'' button, all of which keep working without an API key
+\item An admin dashboard for content, users, results and exam rules
+\end{itemize}
+It then adds a small set of original features chosen for their effect on marks and on revenue: Guess Coach, Marks at Stake, commute-safe answer saving, and partner codes.
+\newpage
+% ------------------------------------------------------------------ 3
+\section{Problem Definition}
+\subsection{Problem Statement}
+\textbf{What problem are you solving?}
+
+BCS candidates often prepare alongside a job or a degree. Their study time comes in short pieces, often on a bus, on a phone, with an unreliable connection. Today they face these problems:
+\begin{itemize}
+\item Full-length practice does not fit into a 30-minute journey
+\item A dropped connection or an accidental refresh can lose answers or reset a timer
+\item A score alone does not say what to study next
+\item Missed questions are forgotten because nothing brings them back
+\item Negative marking is explained but not trained, so candidates do not know whether their guesses help or hurt
+\end{itemize}
+\textbf{Why does it matter?}
+\begin{itemize}
+\item The preliminary carries 200 marks across ten subjects with fixed weights, so an hour spent on the wrong subject has a measurable cost
+\item At $-0.5$ per wrong answer, a blind guess among four options loses $0.125$ marks on average, while a guess between two options gains $0.25$
+\item A platform that shows a candidate their own numbers can change both what they study and how they answer
+\end{itemize}
+\subsection{Target Users}
+\begin{table}[h!]\centering\small\begin{tabular}{L{3cm}L{4cm}L{7cm}}\toprule\textbf{User Group}&\textbf{Description}&\textbf{Main Needs}\\\midrule
+Working candidates&Employed graduates preparing in spare hours&Short timed runs, one-hand use, answers that survive a lost signal, a clear next step\\\addlinespace
+Full-time candidates&Graduates and final-year students&Full mocks, topic-level analysis, repeated practice of mistakes, a study plan\\\addlinespace
+First-time candidates&New to the BCS syllabus&Simple explanations with examples in Bangla or English, a free way to start\\\addlinespace
+Content editors&Staff who maintain questions&Fast add, edit, delete and import; a queue of reported errors\\\addlinespace
+Administrators&Platform operators&Control of exam rules and plan limits; view of users, subscriptions, results and revenue\\\addlinespace
+Partners&Coaching centres and educators&A discount code for their learners and a record of the commission earned\\\bottomrule\end{tabular}\caption{Target User Groups}\end{table}
+\subsection{Goals and Non-Goals}
+\textbf{Goals:}
+\begin{itemize}
+\item Deliver every feature in the assessment brief, working end to end on free hosting
+\item Make the exam screen comfortable to use with one thumb
+\item Keep marking exact and the timer honest under refresh, reconnect and multiple tabs
+\item Turn each result into a specific next action
+\item Keep AI features useful when no AI provider is configured or reachable
+\item Run as several identical API copies behind a load balancer without code changes
+\item Give the business the levers it needs: plans, limits, partner codes and a view of conversion
+\end{itemize}
+\textbf{Non-goals:}
+\begin{itemize}
+\item Real payment collection in this version
+\item Written or viva examination preparation
+\item Live video classes, chat rooms or social feeds
+\item Native Android or iOS applications (the web app can be added to the home screen)
+\item Copying a large question bank from other providers
+\end{itemize}
+\newpage
+% ------------------------------------------------------------------ 4
+\section{Scope and Context}
+\subsection{Project Overview}
+The platform consists of a learner web app, an admin dashboard and one backend API:
+\begin{enumerate}
+\item \textbf{Accounts and Plans.} Registration, login, profile, Free and Pro limits, simulated checkout.
+\item \textbf{Question Bank.} Subjects, topics and bilingual multiple-choice questions with explanations.
+\item \textbf{Examination Engine.} One engine that runs all exam modes, marks them and enforces time.
+\item \textbf{Results and Mistake Vault.} Breakdown of each attempt and repeated practice of missed questions.
+\item \textbf{AI Coach.} Weakness analysis, study strategy and simple explanations, with an offline fallback.
+\item \textbf{Administration.} Content, users, results, exam rules, partner codes and revenue.
+\end{enumerate}
+\subsection{In Scope}
+\subsubsection{Accounts and Subscription}
+\begin{itemize}
+\item Registration and login with argon2id password hashing and JWT sessions in HTTP-only cookies
+\item Profile with name, email, target BCS batch and subscription status
+\item Free plan with daily limits, and Pro plan with full access
+\item Simulated checkout (bKash, Nagad or card style) that records subscription start and expiry
+\end{itemize}
+\subsubsection{Question Bank}
+\begin{itemize}
+\item Import of \texttt{MARKORA\_BCS\_50\_MCQ\_Dataset.csv} with one command that is safe to repeat
+\item Original sample questions, labelled as samples, so the 100-question mock is complete
+\item Bangla and English text, four options, a correct answer, an explanation, a subject and a topic
+\end{itemize}
+\subsubsection{Examination Engine}
+\begin{itemize}
+\item Full Mock Exam: 100 questions, 100 marks, 60 minutes
+\item Quick Commute Run: 50 questions, 50 marks, 30 minutes
+\item Daily Practice: 10 questions, optionally from one subject
+\item Marking of $+1$, $-0.5$ and $0$, all configurable by an admin
+\item Previous and Next, a question palette, Mark for Review, a submit confirmation and automatic submission
+\end{itemize}
+\subsubsection{Results, Analytics and Mistake Vault}
+\begin{itemize}
+\item Score, percentage, pass or fail, and correct, wrong and skipped counts
+\item Subject-wise and topic-wise performance, and progress over time
+\item Automatic capture of wrong and skipped questions, with retry until mastered
+\end{itemize}
+\subsubsection{AI Coach}
+\begin{itemize}
+\item Weakness analysis and a personal study strategy
+\item ``Explain Simply with AI'' for wrong and skipped questions, with an everyday example
+\item Google Gemini on the backend when a key is present, and a built-in rule-based coach when it is not
+\end{itemize}
+\subsubsection{Administration}
+\begin{itemize}
+\item Role-based access for administrators and content editors
+\item Add, edit and delete questions, subjects and topics; import from CSV
+\item View users, subscriptions, payments and exam results
+\item Configure question count, duration, marking, pass mark and Free/Pro limits
+\end{itemize}
+\subsubsection{Growth Features}
+\begin{itemize}
+\item \textbf{Guess Coach.} The learner marks an answer as a guess; the result shows what guessing earned or cost
+\item \textbf{Marks at Stake.} Weak subjects ranked by the marks they carry in the official 200-mark syllabus
+\item \textbf{Commute-safe saving.} Answers are kept on the phone while offline and sent when the signal returns
+\item \textbf{Partner codes.} Discount codes for coaching centres, with commission recorded on each sale
+\item \textbf{Question reports.} Learners flag a faulty question, and editors work through the queue
+\end{itemize}
+\subsection{Out of Scope}
+\begin{itemize}
+\item Real money movement and refunds; the gateway interface is ready for a real provider
+\item Email or SMS delivery, including email verification and password reset by email
+\item Written, viva and non-BCS examinations
+\item Public leaderboards and head-to-head battles, which competing products already offer
+\item Training or fine-tuning of AI models
+\end{itemize}
+\subsection{Key Deliverables}
+\begin{table}[h!]\centering\small\begin{tabular}{L{4.5cm}L{9.5cm}}\toprule\textbf{Deliverable}&\textbf{Description}\\\midrule
+Learner web app&Mobile-first Next.js application in Bangla and English\\
+Admin dashboard&Role-protected area for content, users, results, rules and revenue\\
+Backend API&Go modular monolith with documented REST endpoints\\
+Database and seed command&PostgreSQL schema, migrations and an importer for the supplied dataset\\
+Automated tests and CI/CD&Unit, integration and end-to-end tests run on every push; deployment after they pass\\
+Documentation&README, this SRS, the SDD, API reference and wireframes\\
+Test accounts&Ready-to-use Free, Pro and Admin logins\\\bottomrule\end{tabular}\caption{Key Project Deliverables}\end{table}
+\subsection{Assumptions and Constraints}
+\begin{itemize}
+\item \textbf{Technical -- hosting.} Everything runs on free tiers. The API host sleeps after 15 idle minutes, so the first request after a quiet period can take up to about a minute.
+\item \textbf{Technical -- database.} The free database allows 1 GB and 100 compute hours a month, so nothing may query it in a constant loop.
+\item \textbf{Technical -- AI quota.} Free AI quotas are small and change without much notice. The product must work with none.
+\item \textbf{Technical -- AI privacy.} Google may use free-tier content to improve its products, so no personal data is ever sent.
+\item \textbf{Business -- pass mark.} BPSC does not publish a fixed preliminary pass mark. The default is 50\% and an admin can change it.
+\item \textbf{Business -- selection.} Mock questions are spread by the official subject weights of the 50th BCS syllabus.
+\item \textbf{Business -- small pool.} If the bank holds fewer questions than an exam asks for, the exam shrinks and its time shrinks in proportion.
+\item \textbf{Business -- percentage.} A negative score is shown as it is, while the percentage never goes below zero.
+\item \textbf{Business -- day.} Daily limits reset at midnight in Dhaka.
+\item \textbf{Timeline.} The deadline is 2 January 2027. Core features are planned for the first three days.
+\end{itemize}
+\newpage
+% ------------------------------------------------------------------ 5
+\section{Stakeholders and Roles}
+\subsection{Stakeholders}
+\begin{table}[h!]\centering\small\begin{tabular}{L{4cm}L{8cm}L{2cm}}\toprule\textbf{Stakeholder}&\textbf{Interest}&\textbf{Priority}\\\midrule
+MARKORA SOLUTIONS&A complete, secure and well-reasoned delivery of the brief&High\\
+Learners&Fair marking, reliable exams, useful feedback, a fair price&High\\
+Content editors&Quick correction of questions&High\\
+Administrators&Control over rules, limits and users&High\\
+Coaching partners&Traceable commission and a benefit for their learners&Medium\\
+Operations&Simple deployment, clear logs, low running cost&High\\\bottomrule\end{tabular}\caption{Stakeholder Register}\end{table}
+\subsection{User Roles and Permissions}
+\begin{table}[h!]\centering\small\begin{tabular}{L{2.4cm}L{3.6cm}L{8cm}}\toprule\textbf{Role}&\textbf{Description}&\textbf{Permissions}\\\midrule
+Visitor&Not logged in&View the landing page and plans; register; log in\\\addlinespace
+Free learner&Logged in, no active subscription&Limited Quick Commute Runs and Daily Practice; basic results with subject scores; answer review; view the vault count\\\addlinespace
+Pro learner&Active subscription&Full mocks, unlimited runs and practice, vault retry, topic breakdown, progress, Guess Coach and all AI features\\\addlinespace
+Editor&Content staff&Manage questions, subjects, topics and reports. No access to users, money or rules\\\addlinespace
+Admin&Platform operator&Everything an editor can do, plus users, subscriptions, results, exam rules, plans, partner codes and revenue\\\bottomrule\end{tabular}\caption{User Roles and Permissions}\end{table}
+\newpage
+% ------------------------------------------------------------------ 6
+\section{Functional Requirements}
+\textit{Requirement ID format: \texttt{FR-BCS-\#\#\#} (Core Platform), \texttt{FR-AI-\#\#\#} (AI Coach), \texttt{FR-BIZ-\#\#\#} (Growth)}
+\subsection{Core Platform Requirements}
+\begin{reqtable}
+\fr{FR-BCS-001}{Registration}{The system shall let a visitor create an account with name, email and password.}{M}{\item Password has at least 8 characters with a letter and a digit\item A used email returns HTTP 409\item Password is stored only as an argon2id hash\item New accounts are always learners}
+\fr{FR-BCS-002}{Login}{The system shall log in a user with email and password.}{M}{\item Wrong email and wrong password give the same message\item Repeated attempts are rate limited (HTTP 429)\item Suspended users are refused}
+\fr{FR-BCS-003}{Session}{The system shall keep a user logged in with JWT sessions.}{M}{\item Access token lasts 15 minutes, refresh token 14 days\item Tokens live in HTTP-only cookies\item Reuse of an old refresh token ends that login\item Logout ends the session on the server}
+\fr{FR-BCS-004}{Profile}{The system shall show and update the learner's profile.}{M}{\item Shows name, email, target BCS batch and subscription status\item Name and batch can be edited}
+\fr{FR-BCS-005}{Role-based access}{The system shall check the role on every protected request.}{M}{\item No session returns HTTP 401\item Missing permission returns HTTP 403\item The API enforces this, not the screen}
+\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 1 Quick Commute Run and 2 Daily Practice sets a day\item Full mock, vault retry and AI are refused with a clear reason}
+\fr{FR-BCS-007}{Pro plan}{The system shall unlock all learner features during an active subscription.}{M}{\item Full mocks, unlimited runs, vault retry and AI work\item Access ends at the expiry time without a manual step}
+\fr{FR-BCS-008}{Simulated checkout}{The system shall provide a checkout that takes no real payment.}{M}{\item Screen is clearly labelled as a test\item No card number, PIN or OTP is requested\item Success, failure and cancel can each be tried\item A double click creates one payment}
+\fr{FR-BCS-009}{Subscription period}{The system shall record a start and an expiry date for each subscription.}{M}{\item Both dates are visible to the learner and the admin\item Renewing early adds time after the current expiry}
+\fr{FR-BCS-010}{Dataset import}{The system shall import the supplied CSV with a seed command.}{M}{\item All 50 questions, 10 subjects and their topics are created\item Running it twice adds nothing\item A bad row is reported with its line number}
+\fr{FR-BCS-011}{Bilingual content}{The system shall store and show Bangla and English questions.}{M}{\item Bangla conjuncts display correctly\item Search works in both languages}
+\fr{FR-BCS-012}{Changing answers}{The system shall let a learner change or clear an answer before submission.}{M}{\item The last choice is the one marked\item No change is accepted after submission}
+\fr{FR-BCS-013}{100-question coverage}{The system shall supply a complete 100-question mock.}{M}{\item Labelled sample questions fill the gap\item With a smaller pool the exam shrinks in proportion}
+\fr{FR-BCS-014}{Syllabus weighting}{The system shall spread exam questions by official subject marks.}{S}{\item A 100-question mock follows the 200-mark weights to within one question when the pool allows\item No question repeats inside an exam}
+\fr{FR-BCS-015}{Full Mock Exam}{The system shall run a 100-question, 100-mark, 60-minute exam.}{M}{\item Question count, time and marks come from the admin rules\item Pro only by default}
+\fr{FR-BCS-016}{Quick Commute Run}{The system shall run a 50-question, 50-mark, 30-minute exam for phones.}{M}{\item Answers and navigation sit in the lower part of the screen\item Touch targets are at least 44 px high}
+\fr{FR-BCS-017}{Daily Practice}{The system shall offer a short practice set.}{M}{\item 10 questions by default\item Can be limited to one subject}
+\fr{FR-BCS-018}{Marking}{The system shall mark $+1$ correct, $-0.5$ wrong, $0$ unanswered.}{M}{\item 36 correct, 9 wrong, 5 skipped gives 31.5\item Arithmetic is exact\item A rule change does not affect a running exam}
+\fr{FR-BCS-019}{Navigation}{The system shall provide Previous, Next, a status palette and Mark for Review.}{M}{\item Palette separates answered, unanswered, marked and current\item Tapping a number opens that question}
+\fr{FR-BCS-020}{Submit confirmation}{The system shall ask before a manual submission.}{M}{\item Shows how many questions are unanswered and marked\item Cancel returns to the exam}
+\fr{FR-BCS-021}{Automatic submission}{The system shall submit the exam when time ends.}{M}{\item Works while the page is open\item Works on the server when the page is closed\item Saved answers are kept}
+\fr{FR-BCS-022}{Accurate timer}{The system shall keep the countdown correct across refreshes.}{M}{\item The server stores the end time\item Changing the phone clock has no effect\item Refresh changes the remaining time by less than 2 seconds}
+\fr{FR-BCS-023}{Resume}{The system shall return a learner to a running exam.}{M}{\item Answers, marks and position are restored\item Only one running exam per mode}
+\fr{FR-BCS-024}{Weak connection}{The system shall keep answers safe while the phone is offline.}{S}{\item Unsent answers are stored on the device\item They are sent in order when the signal returns\item The learner can see the saving state}
+\fr{FR-BCS-025}{Result summary}{The system shall show the result right after submission.}{M}{\item Score, percentage, pass or fail\item Correct, wrong and skipped counts}
+\fr{FR-BCS-026}{Performance breakdown}{The system shall report performance by subject and topic.}{M}{\item Subject scores for all learners\item Topic breakdown for Pro learners}
+\fr{FR-BCS-027}{Answer review}{The system shall show each question with the chosen answer, correct answer and explanation.}{M}{\item Available only after submission\item Can be filtered to wrong and skipped}
+\fr{FR-BCS-028}{Vault capture}{The system shall save every wrong or skipped question to the Mistake Vault.}{M}{\item Happens in the same transaction as the result\item A mastered question returns if it is missed again}
+\fr{FR-BCS-029}{Vault retry}{The system shall let Pro learners retry vault questions until mastered.}{M}{\item Two correct answers in a row master a question by default\item A wrong or skipped answer resets the count}
+\fr{FR-BCS-030}{History and progress}{The system shall list past attempts and show progress over time.}{S}{\item Each entry opens its result\item Progress chart for Pro learners}
+\fr{FR-BCS-031}{Admin access}{The system shall protect the dashboard by role.}{M}{\item Learners receive HTTP 403\item Role is read again from the database for admin requests}
+\fr{FR-BCS-032}{Manage questions}{The system shall let staff add, edit, delete and import questions.}{M}{\item All fields are validated\item Deleting a used question keeps old results readable\item Import reports each bad row}
+\fr{FR-BCS-033}{Manage subjects and topics}{The system shall let staff add, edit and delete subjects and topics.}{M}{\item A subject or topic in use cannot be deleted, and the message says why}
+\fr{FR-BCS-034}{View records}{The system shall let admins view users, subscriptions and exam results.}{M}{\item Search and paging\item A user can be suspended or restored}
+\fr{FR-BCS-035}{Configure rules}{The system shall let admins set count, duration, marking, pass mark and Free/Pro limits.}{M}{\item Values are validated\item New exams use the new rules at once}
+\fr{FR-BCS-036}{Audit log}{The system shall record admin changes.}{S}{\item Stores who, what and when}
+\end{reqtable}
+\subsection{AI Coach Requirements}
+\begin{reqtable}
+\fr{FR-AI-001}{Weakness analysis}{The AI Coach shall describe the learner's weak subjects and topics from their own results.}{M}{\item Uses only submitted attempts\item Names specific topics\item Asks for more practice when there is too little data}
+\fr{FR-AI-002}{Study strategy}{The AI Coach shall produce a personal study strategy.}{M}{\item A 7-day plan with a task for each day\item Priorities follow the marks at stake}
+\fr{FR-AI-003}{Explain Simply}{The AI Coach shall explain a wrong or skipped question in simple words.}{M}{\item Button appears on wrong and skipped questions\item Covers why the answer is right and why the chosen one is wrong}
+\fr{FR-AI-004}{Simple examples}{Each explanation shall include an everyday example.}{M}{\item Present in both AI and offline modes}
+\fr{FR-AI-005}{Provider}{The system shall call Google Gemini from the backend when a key is set.}{M}{\item Model name is configurable\item Request times out within 12 seconds}
+\fr{FR-AI-006}{Fallback mode}{The system shall answer without an external AI service.}{M}{\item Works with no key, on timeout, on quota errors and on malformed output\item Has the same fields as the AI answer}
+\fr{FR-AI-007}{Key protection}{API keys shall stay on the backend.}{M}{\item No key in the browser bundle, responses or logs}
+\fr{FR-AI-008}{Pro only}{AI features shall require an active subscription.}{M}{\item Free learners receive HTTP 402 and an upgrade prompt}
+\fr{FR-AI-009}{Daily quota}{The system shall limit AI requests per learner per day.}{S}{\item Limit is set by the admin\item Cached answers do not count}
+\fr{FR-AI-010}{Shared cache}{The system shall reuse an explanation for the same question, choice and language.}{S}{\item The provider is called once for each combination}
+\fr{FR-AI-011}{No personal data}{The system shall not send personal data to the provider.}{M}{\item Prompts contain question text and performance numbers only}
+\fr{FR-AI-012}{Language}{The AI Coach shall answer in Bangla or English.}{S}{\item Follows the learner's language setting}
+\fr{FR-AI-013}{Output checks}{The system shall check AI output before showing it.}{M}{\item Must match the expected structure\item Shown as plain text, never as HTML}
+\fr{FR-AI-014}{Clear origin}{The system shall say whether an answer came from AI or the built-in coach.}{S}{\item A label is shown on every answer}
+\end{reqtable}
+\subsection{Growth Requirements}
+\begin{reqtable}
+\fr{FR-BIZ-001}{Guess Coach}{The system shall let a learner flag an answer as a guess and report what guesses earned or cost.}{S}{\item Shows accuracy of sure answers and guesses separately\item Shows the score without the guesses\item States the break-even accuracy of one in three}
+\fr{FR-BIZ-002}{Marks at Stake}{The system shall rank subjects by likely marks lost in the 200-mark syllabus.}{S}{\item Marks at stake = subject marks $\times$ (1 $-$ accuracy)\item Updates after every attempt}
+\fr{FR-BIZ-003}{Partner codes}{The system shall accept partner discount codes at checkout.}{S}{\item Expired, exhausted and inactive codes are refused\item Commission is stored on the payment}
+\fr{FR-BIZ-004}{Revenue view}{The system shall show admins revenue, active subscribers and partner sales.}{S}{\item Counts successful payments only}
+\fr{FR-BIZ-005}{Conversion funnel}{The system shall record the steps from sign-up to payment.}{S}{\item Sign-up, first exam, upgrade prompt, checkout, payment}
+\fr{FR-BIZ-006}{Question reports}{The system shall let learners report a faulty question.}{S}{\item One report per learner per question\item Editors can resolve or reject it}
+\fr{FR-BIZ-007}{Upgrade prompt}{The system shall explain the benefit of Pro when a limit is reached.}{S}{\item Names the limit and when it resets}
+\fr{FR-BIZ-008}{Plan control}{The system shall let admins change plan price and availability.}{C}{\item Past payments keep their original price}
+\end{reqtable}
+\textbf{Priority Legend:} M = Must have, S = Should have, C = Could have, W = Won't have (this iteration)
+\newpage
+% ------------------------------------------------------------------ 7
+\section{User Stories and Use Cases}
+\subsection{User Stories}
+{\small\begin{longtable}{L{1.9cm}L{1.8cm}L{3.3cm}L{3.2cm}L{3.5cm}}\toprule\textbf{Story ID}&\textbf{As a...}&\textbf{I want...}&\textbf{So that...}&\textbf{Acceptance Criteria}\\\midrule\endhead\bottomrule\endlastfoot
+US-BCS-001&Visitor&to register in under a minute&I can try an exam today.&Three fields and a batch; lands on Home.\\\addlinespace
+US-BCS-002&Working candidate&a 30-minute exam on my phone&I can practise on the way to work.&50 questions, one-thumb layout.\\\addlinespace
+US-BCS-003&Candidate&my answers kept when the signal drops&I do not lose work in a tunnel.&Answers sync after reconnecting.\\\addlinespace
+US-BCS-004&Candidate&the timer to stay right after a refresh&I can trust my practice time.&Remaining time matches the server.\\\addlinespace
+US-BCS-005&Candidate&to mark questions for review&I can return to them before submitting.&Marked questions stand out in the palette.\\\addlinespace
+US-BCS-006&Candidate&a warning before I submit&I do not submit by accident.&Dialog lists unanswered questions.\\\addlinespace
+US-BCS-007&Candidate&to see subject scores&I know where I am weak.&Breakdown on the result page.\\\addlinespace
+US-BCS-008&Pro learner&to retry only my mistakes&I stop repeating them.&Retry uses vault questions only.\\\addlinespace
+US-BCS-009&Pro learner&to see a question leave the vault&I feel progress.&Mastered after two correct in a row.\\\addlinespace
+US-BCS-010&Free learner&to know what Pro adds&I can decide whether to pay.&Prompt names the limit and the benefit.\\\addlinespace
+US-BCS-011&Learner&to see when my subscription ends&I can renew in time.&Start and expiry on the profile.\\\addlinespace
+US-BCS-012&Editor&to fix a wrong answer key&learners are not misled.&Edit is live for new exams.\\\addlinespace
+US-BCS-013&Admin&to change exam length and marks&we can match a new circular.&New rules apply to new exams.\\\addlinespace
+US-BCS-014&Admin&to see who paid and until when&I can support learners.&Subscription list with dates.\\\addlinespace
+US-AI-001&Pro learner&a simple explanation with an example&I understand instead of memorising.&Example shown for each wrong answer.\\\addlinespace
+US-AI-002&Pro learner&a plan for the coming week&I know what to study tonight.&Seven days, each with a task.\\\addlinespace
+US-AI-003&Pro learner&explanations in Bangla&I follow them easily.&Language follows my setting.\\\addlinespace
+US-BIZ-001&Pro learner&to know if guessing helps me&I decide when to skip.&Guess Coach shows net marks.\\\addlinespace
+US-BIZ-002&Partner&a code for my students&I earn from referrals.&Commission recorded per sale.\\
+\end{longtable}}
+\begin{center}Table: User Stories\end{center}
+\subsection{Critical Use Cases}
+\uc{Use Case 1: Complete a Quick Commute Run}
+\textbf{Preconditions:}\begin{itemize}\item Learner is logged in.\item Learner has a run left today or an active subscription.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Learner taps Start run.\item System checks the plan limit, picks 50 questions and stores the end time.\item Learner answers, skips, marks or flags guesses.\item System saves each change.\item Learner opens the palette and taps Submit exam.\item System shows how many are unanswered and asks to confirm.\item System marks the exam, fills the vault and shows the result.\end{enumerate}
+\textbf{Alternate Flow:}\begin{itemize}\item Limit reached: system explains the limit and shows the plans.\item Time ends: system submits the saved answers.\item A run is already open: system resumes it.\end{itemize}
+\textbf{Postconditions:}\begin{itemize}\item Attempt is final. Wrong and skipped questions are in the vault.\end{itemize}
+\uc{Use Case 2: Lose Connection During an Exam}
+\textbf{Preconditions:}\begin{itemize}\item An exam is running and the phone goes offline.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Learner keeps answering.\item App stores each change on the phone and shows ``Saved on this phone''.\item Connection returns.\item App sends the stored changes in order.\item System keeps the newest change for each question.\end{enumerate}
+\textbf{Alternate Flow:}\begin{itemize}\item Time ends while offline: the server submits what it has received, and the app shows that result on reconnecting.\end{itemize}
+\textbf{Postconditions:}\begin{itemize}\item Every change that reached the server before the end time is marked.\end{itemize}
+\uc{Use Case 3: Master a Mistake}
+\textbf{Preconditions:}\begin{itemize}\item Pro learner with at least one active vault question.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Learner opens the vault and starts a retry.\item System picks the questions not seen for the longest time.\item Learner answers and submits.\item Correct answers add one to the streak; wrong or skipped ones reset it.\item Questions that reach the target become mastered.\end{enumerate}
+\textbf{Postconditions:}\begin{itemize}\item Vault counts are updated.\end{itemize}
+\uc{Use Case 4: Subscribe to Pro}
+\textbf{Preconditions:}\begin{itemize}\item Learner is logged in.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Learner picks a plan and a payment method, with an optional partner code.\item System creates a pending payment at the final price.\item Learner chooses Pay on the test checkout.\item System marks the payment successful and creates the subscription in one transaction.\item Learner sees the start and expiry dates.\end{enumerate}
+\textbf{Alternate Flow:}\begin{itemize}\item Payment fails or is cancelled: no subscription is created and the learner can retry.\item The same request arrives twice: the second returns the first result.\end{itemize}
+\textbf{Postconditions:}\begin{itemize}\item Pro features are available at once.\end{itemize}
+\uc{Use Case 5: Explain a Wrong Answer}
+\textbf{Preconditions:}\begin{itemize}\item Pro learner has submitted an exam containing the wrong or skipped question.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Learner taps Explain simply with AI.\item System looks for a stored explanation.\item If there is none, system asks the provider and checks the answer.\item System shows the explanation with an example and its origin.\end{enumerate}
+\textbf{Alternate Flow:}\begin{itemize}\item No key, timeout, quota error or invalid output: the built-in coach answers.\end{itemize}
+\textbf{Postconditions:}\begin{itemize}\item A valid AI answer is stored for all learners.\end{itemize}
+\uc{Use Case 6: Change Exam Rules}
+\textbf{Preconditions:}\begin{itemize}\item Admin is logged in.\end{itemize}
+\textbf{Main Flow:}\begin{enumerate}\item Admin edits count, duration, marks, pass mark or limits.\item System validates and saves the values, writes the audit log and clears the cached rules.\end{enumerate}
+\textbf{Postconditions:}\begin{itemize}\item New exams follow the new rules. Running exams keep the old ones.\end{itemize}
+\newpage
+% ------------------------------------------------------------------ 8
+\section{Data Requirements}
+\subsection{Core Entities}
+{\small\begin{longtable}{L{2.4cm}L{3.3cm}L{4.6cm}L{3.7cm}}\toprule\textbf{Entity}&\textbf{Description}&\textbf{Key Fields}&\textbf{Constraints}\\\midrule\endhead\bottomrule\endlastfoot
+User&A person with an account&id, name, email, password\_hash, target\_bcs, role, status&Email is unique and lower case.\\\addlinespace
+Refresh token&One step of a login session&token\_hash, family\_id, expires\_at, used\_at&Only the hash is stored.\\\addlinespace
+Plan&A Pro offer&code, name, price\_bdt, duration\_days&Price is never negative.\\\addlinespace
+Coupon&A partner code&code, partner\_name, percent\_off, commission\_percent&Redemptions never pass the limit.\\\addlinespace
+Payment&A checkout attempt&plan, amounts, method, status, idempotency\_key&Amount = list price $-$ discount.\\\addlinespace
+Subscription&A period of Pro access&user, plan, starts\_at, ends\_at&Ends after it starts; one per payment.\\\addlinespace
+Subject / Topic&The syllabus tree&name, name\_bn, syllabus\_marks&Topic names are unique in a subject.\\\addlinespace
+Question&One multiple-choice item&body, four options, correct\_option, explanation, language, source&Correct option is A, B, C or D.\\\addlinespace
+Exam config&Rules for one mode&question\_count, duration, marks, pass mark, limits&One row for each mode.\\\addlinespace
+Attempt&One sitting of an exam&user, mode, status, started\_at, expires\_at, result&One running attempt per mode.\\\addlinespace
+Attempt question&One question in an attempt&position, selected\_option, is\_marked, is\_guess&No repeats inside an attempt.\\\addlinespace
+Vault item&A missed question&status, correct\_streak, wrong\_count&One per learner and question.\\\addlinespace
+AI explanation&A stored explanation&question, option, language, content&One per combination.\\\addlinespace
+Audit log&An admin action&actor, action, entity, time&Never edited.\\
+\end{longtable}}
+\subsection{Data Dictionary}
+{\small\begin{longtable}{L{2.8cm}L{1.7cm}L{1.5cm}L{4.6cm}L{3.0cm}}\toprule\textbf{Field}&\textbf{Type}&\textbf{Required}&\textbf{Validation / Constraint}&\textbf{Example}\\\midrule\endhead\bottomrule\endlastfoot
+email&Text&Yes&Valid address, at most 254 characters, lower case&learner@example.com\\\addlinespace
+target\_bcs&Integer&Yes&40 to 99&52\\\addlinespace
+correct\_option&Char&Yes&A, B, C or D&C\\\addlinespace
+body&Text&Yes&3 to 2000 characters, UTF-8&{\bn বাংলাদেশের জাতীয় ফুল কোনটি?}\\\addlinespace
+marks\_wrong\_x100&Integer&Yes&0 to 1000; 50 means half a mark&50\\\addlinespace
+score\_x100&Integer&After submit&Can be negative&3150\\\addlinespace
+expires\_at&Timestamp&Yes&After started\_at; set by the server&2026-12-27 08:30 UTC\\\addlinespace
+client\_seq&Integer&Yes&Higher value wins for the same question&14\\\addlinespace
+free\_daily\_limit&Integer&No&Empty = unlimited, 0 = Pro only&1\\\addlinespace
+idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
+\end{longtable}}
+\subsection{Data Model and Relationships}
+\begin{itemize}
+\item A User has many Attempts, Payments, Subscriptions and Vault Items (1 : N).
+\item A Subject has many Topics, and a Topic has many Questions (1 : N).
+\item An Attempt contains many Questions through Attempt Questions (N : M).
+\item A successful Payment creates one Subscription (1 : 1).
+\item A Coupon can be used by many Payments (1 : N).
+\item A Question can sit in many learners' vaults (N : M).
+\item A Question has one stored explanation for each wrong option and language (1 : N).
+\end{itemize}
+\subsection{AI Input and Output Structure}
+\begin{enumerate}
+\item \textbf{Explanation input.} Question text, four options, correct option, chosen option, bank explanation, language.
+\item \textbf{Explanation output.} \texttt{summary}, \texttt{why\_correct}, \texttt{why\_wrong}, \texttt{example}, \texttt{memory\_tip}.
+\item \textbf{Strategy input.} Accuracy and counts by subject and topic, syllabus marks and guess statistics. No name, email or ID.
+\item \textbf{Strategy output.} \texttt{headline}, \texttt{weaknesses[]}, \texttt{strengths[]}, \texttt{daily\_plan[7]}, \texttt{exam\_tactic}.
+\end{enumerate}
+\newpage
+% ------------------------------------------------------------------ 9
+\section{UI and UX Requirements}
+\subsection{Wireframes and Layout}
+\begin{figure}[h!]\centering\includegraphics[width=\textwidth]{../wireframes/wireframes.png}\caption{Low-fidelity wireframes for mobile (W1--W6) and desktop (W7--W8)}\end{figure}
+\begin{itemize}
+\item \textbf{Home:} the Quick Commute Run is the main action. Remaining runs, the vault count and the last result sit below it.
+\item \textbf{Exam screen:} time and progress at the top, the question in the middle, options and navigation at the bottom.
+\item \textbf{Question palette:} a sheet that rises from the bottom, with the submit button.
+\item \textbf{Result:} score first, then counts, subjects, Guess Coach and the link to the answer review.
+\item \textbf{Mistake Vault:} waiting and mastered counts, questions grouped by subject, one retry button.
+\item \textbf{Coach:} Marks at Stake, weakness analysis and the 7-day plan.
+\item \textbf{Admin:} a side menu on desktop, tables with search and paging, forms with inline errors.
+\end{itemize}
+\subsection{UX and Accessibility Baseline}
+\begin{itemize}
+\item Learner screens are available in Bangla and English through a visible switch.
+\item Everything can be operated with a keyboard, and focus is always visible.
+\item Text contrast meets WCAG 2.1 AA. Colour is never the only signal.
+\item On phones navigation is a bottom bar; on wide screens it is a side bar.
+\item Every wait has a loading state, every list has an empty state, and every error says what to do next.
+\item Motion is reduced when the device asks for it.
+\end{itemize}
+\subsection{AI Coach Interface Design}
+\begin{itemize}
+\item The explanation opens below the question it belongs to, so the learner keeps the context.
+\item The answer has fixed parts: in simple words, an example, and a way to remember it.
+\item A label shows whether Gemini or the built-in coach wrote the answer.
+\item Free learners see the button with a Pro mark, and tapping it explains the benefit.
+\end{itemize}
+\newpage
+% ------------------------------------------------------------------ 10
+\section{Non-Functional Requirements}
+\textit{NFR ID format: \texttt{NFR-BCS-\#\#\#}}
+\subsection{Performance Requirements}
+\begin{nfrtable}
+NFR-BCS-001&Performance&Saving an answer must feel instant.&Screen responds at once; API p95 under 300 ms with a warm server.\\\addlinespace
+NFR-BCS-002&Performance&Starting an exam must be quick.&p95 under 800 ms for 100 questions with a warm server.\\\addlinespace
+NFR-BCS-003&Performance&Submitting must return the result.&p95 under 1 s for 100 questions with a warm server.\\\addlinespace
+NFR-BCS-004&Performance&AI answers must be bounded.&12 s limit, then the built-in coach answers.\\\addlinespace
+NFR-BCS-005&Performance&Pages must load quickly on 4G.&Largest Contentful Paint under 2.5 s on the landing page.\\
+\end{nfrtable}
+\subsection{Capacity and Scalability Requirements}
+\begin{nfrtable}
+NFR-BCS-006&Scalability&The API must be stateless.&Any request can be served by any copy.\\\addlinespace
+NFR-BCS-007&Scalability&Traffic must be spread by a load balancer.&Two or more API copies run behind Nginx in Docker Compose.\\\addlinespace
+NFR-BCS-008&Scalability&Repeated reads must be cached.&Question pool, rules and plans are served from cache; admin changes clear it.\\\addlinespace
+NFR-BCS-009&Capacity&The design must suit a growing bank.&Exam selection does not sort the question table at random.\\\addlinespace
+NFR-BCS-010&Capacity&The free database budget must last.&No constant polling; idle time lets the database sleep.\\
+\end{nfrtable}
+\subsection{Security and Access Control Requirements}
+\begin{nfrtable}
+NFR-BCS-011&Security&Passwords must be hashed.&argon2id, 19 MiB, 2 passes, random salt.\\\addlinespace
+NFR-BCS-012&Security&Sessions must resist theft.&HTTP-only, SameSite cookies; rotating refresh tokens with reuse detection.\\\addlinespace
+NFR-BCS-013&Security&Correct answers must not leak.&No answer key or explanation is sent while an exam is running.\\\addlinespace
+NFR-BCS-014&Security&Users must see only their own data.&Another learner's attempt returns HTTP 404.\\\addlinespace
+NFR-BCS-015&Security&Abuse must be limited.&Rate limits on login, registration and general traffic.\\\addlinespace
+NFR-BCS-016&Security&Input must be validated on the server.&Parameterised SQL only; body size limit; strict JSON.\\\addlinespace
+NFR-BCS-017&Security&Secrets must stay out of the repository.&\texttt{.env} is ignored; \texttt{.env.example} has no real values.\\\addlinespace
+NFR-BCS-018&Security&Dependencies must be checked.&\texttt{govulncheck} and \texttt{npm audit} run in CI.\\
+\end{nfrtable}
+\subsection{Reliability and Availability Requirements}
+\begin{nfrtable}
+NFR-BCS-019&Reliability&Submission must be safe to repeat.&Submitting twice returns the same result.\\\addlinespace
+NFR-BCS-020&Reliability&Results and vault must agree.&Both are written in one transaction.\\\addlinespace
+NFR-BCS-021&Reliability&The product must survive the loss of optional services.&Works without Redis and without an AI key.\\\addlinespace
+NFR-BCS-022&Reliability&Deployments must not cut requests.&Graceful shutdown finishes requests in progress.\\\addlinespace
+NFR-BCS-023&Reliability&Problems must be visible.&Structured logs with a request ID; health, readiness and metrics endpoints.\\
+\end{nfrtable}
+\subsection{Usability and Accessibility Requirements}
+\begin{nfrtable}
+NFR-BCS-024&Usability&The app must work on small phones.&No sideways scrolling at 360 px width.\\\addlinespace
+NFR-BCS-025&Usability&Main actions must be in reach of the thumb.&Exam controls sit in the lower half; targets at least 44 px.\\\addlinespace
+NFR-BCS-026&Accessibility&The app must meet WCAG 2.1 AA for contrast and labels.&Checked with an automated audit on key pages.\\\addlinespace
+NFR-BCS-027&Usability&The interface must be bilingual.&Learner screens in Bangla and English.\\
+\end{nfrtable}
+\subsection{Quality and Correctness Requirements}
+\begin{nfrtable}
+NFR-BCS-028&Quality&Marking must be exact.&Whole-number arithmetic in hundredths of a mark.\\\addlinespace
+NFR-BCS-029&Quality&Critical rules must be tested.&Unit tests for marking, timing, selection, vault and limits.\\\addlinespace
+NFR-BCS-030&Quality&Every push must be checked.&Lint, tests and builds in GitHub Actions; deployment only after they pass.\\\addlinespace
+NFR-BCS-031&Maintainability&Modules must stay independent.&A test fails if one business module imports another.\\
+\end{nfrtable}
+\newpage
+% ------------------------------------------------------------------ 11
+\section{Risks and Open Questions}
+\subsection{Risk Register}
+{\small\begin{longtable}{L{1.0cm}L{4.4cm}L{1.6cm}L{1.4cm}L{5.0cm}}\toprule\textbf{ID}&\textbf{Risk}&\textbf{Prob.}&\textbf{Impact}&\textbf{Mitigation}\\\midrule\endhead\bottomrule\endlastfoot
+R-01&Free API host is asleep during the evaluation&High&High&Tell evaluators to expect it; show a waking-up message; optional scheduled ping of a health check that does not touch the database\\\addlinespace
+R-02&AI quota runs out or the provider changes&High&Medium&Built-in coach, shared cache, configurable model\\\addlinespace
+R-03&A sample question contains a factual error&Medium&High&Samples are labelled; learners can report; editors can fix at once\\\addlinespace
+R-04&Small question pool feels repetitive&High&Medium&Prefer questions the learner has seen least; CSV import for growth\\\addlinespace
+R-05&Learners share accounts&Medium&Medium&Low entry price now; session limit later\\\addlinespace
+R-06&Database budget is used up&Low&High&No polling; caching; short queries with indexes\\\addlinespace
+R-07&Free hosting terms do not allow commercial use&Certain at launch&Medium&Vercel Hobby is for non-commercial use, so move to a paid plan before charging real money\\\addlinespace
+R-08&Question copyright&Medium&High&Use the supplied dataset and original samples only\\
+\end{longtable}}
+\subsection{Open Questions and Decisions Pending}
+\begin{enumerate}
+\item Which payment gateway will be used for real sales, and who holds the merchant account?
+\item What pass mark should each exam mode use?
+\item Who will review questions in each subject before launch?
+\item Should the Full Mock grow to the real 200 questions and 120 minutes?
+\item What is the refund policy for the Prelim Season plan?
+\item Should password reset use email or SMS?
+\item How long should attempts be kept for inactive learners?
+\end{enumerate}
+\newpage
+% ------------------------------------------------------------------ 12
+\section{Testability and Traceability}
+\subsection{Requirement Traceability Matrix}
+{\small\begin{longtable}{L{3.6cm}L{4.2cm}L{2.9cm}L{3.2cm}}\toprule\textbf{Brief Section}&\textbf{Requirements}&\textbf{Design (SDD)}&\textbf{Tests}\\\midrule\endhead\bottomrule\endlastfoot
+1. Authentication and subscription&FR-BCS-001 to 009&5.1, 5.4, 6.1&TC-01 to TC-08\\\addlinespace
+2. Question bank and dataset&FR-BCS-010 to 014&4.1, 5.2&TC-09 to TC-12\\\addlinespace
+3. Examination system&FR-BCS-015 to 024&5.2, 5.3&TC-13 to TC-21\\\addlinespace
+4. Results and analytics&FR-BCS-025 to 030&5.3, 5.5&TC-22 to TC-26\\\addlinespace
+5. AI features&FR-AI-001 to 014&5.6, 6.4&TC-27 to TC-31\\\addlinespace
+6. Admin dashboard&FR-BCS-031 to 036&6.2&TC-32 to TC-36\\\addlinespace
+Growth additions&FR-BIZ-001 to 008&5.7, Appendix D&TC-37 to TC-40\\
+\end{longtable}}
+\subsection{Comprehensive Manual Test Plan}
+{\small\begin{longtable}{L{1.3cm}L{6.6cm}L{6.6cm}}\toprule\textbf{ID}&\textbf{Steps}&\textbf{Expected Result}\\\midrule\endhead\bottomrule\endlastfoot
+TC-01&Register with a new email&Account opens on the Free plan\\
+TC-02&Register again with the same email&Clear message, no second account\\
+TC-03&Log in with a wrong password many times&Same message each time, then a wait notice\\
+TC-04&Log out and press the browser back button&Private pages ask for login\\
+TC-05&Edit name and target batch&Profile shows the new values after a refresh\\
+TC-06&Start two Quick Commute Runs on Free in one day&The second is refused with an upgrade prompt\\
+TC-07&Pay for a plan in the test checkout&Pro is active; start and expiry dates are shown\\
+TC-08&Choose Fail, then Cancel, in the test checkout&No subscription is created\\
+TC-09&Run the seed command twice&50 official questions both times\\
+TC-10&Open a Bangla question on a phone&Text and conjuncts are correct\\
+TC-11&Start a full mock and read the subjects&Spread follows the syllabus weights\\
+TC-12&Set the mock to 200 questions with a smaller bank&Exam uses all questions and a shorter time\\
+TC-13&Answer, change, then clear an answer&Only the last state is marked\\
+TC-14&Refresh during an exam&Answers, position and time are kept\\
+TC-15&Change the device clock during an exam&Remaining time is still right\\
+TC-16&Mark questions and open the palette&States are easy to tell apart\\
+TC-17&Submit with unanswered questions&Dialog shows the count; cancel returns\\
+TC-18&Let the time run out with the page open&Exam is submitted and the result opens\\
+TC-19&Close the page and return after the end time&Result is ready with the saved answers\\
+TC-20&Turn on airplane mode, answer five questions, reconnect&All five are saved\\
+TC-21&Open the same exam in two tabs and submit in both&One result\\
+TC-22&36 correct, 9 wrong, 5 skipped&31.5 marks, 63\%, passed\\
+TC-23&Answer everything wrong&Negative score, 0\%, failed\\
+TC-24&Compare subject totals with the summary&They add up\\
+TC-25&Miss a question and open the vault&It is there\\
+TC-26&Answer it correctly in two retries&It becomes mastered\\
+TC-27&Explain a wrong answer without an API key&Built-in explanation with an example\\
+TC-28&Explain a wrong answer with a valid key&AI explanation, stored for next time\\
+TC-29&Open the strategy with no attempts&Asks for a first exam\\
+TC-30&Use AI on the Free plan&HTTP 402 and an upgrade prompt\\
+TC-31&Search the browser bundle for the API key&Not found\\
+TC-32&Open the admin area as a learner&Refused\\
+TC-33&Add, edit and delete a question&Changes appear; old results are unchanged\\
+TC-34&Delete a subject that has questions&Refused with the reason\\
+TC-35&Change the marks for a wrong answer&New exams use the new value\\
+TC-36&Log in as an editor and open Users&Refused\\
+TC-37&Flag five answers as guesses&Guess Coach totals match a hand count\\
+TC-38&Use a valid, then an expired, partner code&Discount applied, then refused\\
+TC-39&Report a question and resolve it as an editor&It leaves the queue\\
+TC-40&Pay with a partner code and open revenue&Sale and commission are listed\\
+\end{longtable}}
+\subsection{Automated Testing Strategy}
+\begin{itemize}
+\item \textbf{Unit tests (white box):} marking, question allocation, vault rules, guess statistics, token handling, coupon pricing, AI output checks and the timer.
+\item \textbf{Integration tests (black box):} the real API against a real PostgreSQL database, covering each flow in section 7.2 and each error status.
+\item \textbf{Concurrency tests:} parallel start, submit and payment requests must produce one result.
+\item \textbf{End-to-end tests:} a browser at phone size registers, sits an exam, refreshes, submits and reviews.
+\item \textbf{Architecture test:} business modules must not import each other.
+\item \textbf{Sanity test:} a short check of health, login and exam start after each deployment.
+\item \textbf{Regression:} the full suite runs on every push.
+\end{itemize}
+\end{document}
