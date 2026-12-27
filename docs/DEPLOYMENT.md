@@ -23,7 +23,7 @@ Everything below uses free plans.
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | the Neon address |
-| `APP_ORIGIN` | the address of the web app. Enter `https://example.com` now and correct it in step 3 |
+| `APP_ORIGIN` | the address of the web app. If you know it already, for example `https://bcs-or-bcs.vercel.app`, enter it. Otherwise enter `https://example.com` and correct it in step 3 |
 | `SEED_DEMO_PASSWORD` | your own password for the three test accounts. Not the one from the README |
 | `GEMINI_API_KEY` | optional, from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `REDIS_URL` | leave empty for one copy of the API |
@@ -46,8 +46,8 @@ Everything below uses free plans.
 **Set the number of proxies.** Limits per address need the real address of the visitor. Each proxy on the way adds one entry to a list, and Render does not document how many there are.
 
 1. Open the live site, then open the Render log.
-2. Find a line with `"route":"/api/v1/plans"` and read its `"proxies"` value, for example `"proxies":3`.
-3. Set `TRUSTED_PROXY_HOPS` to this number.
+2. Find a line with `"route":"/api/v1/plans"` and read its `"proxies"` value. On 27 December 2026 we saw `4` for visitors who came through Vercel, and `3` for calls straight to the API.
+3. Set `TRUSTED_PROXY_HOPS` to the number for visitors who come through Vercel. `render.yaml` already says `4`.
 
 Too low, and many visitors look like one, so registration may stop after ten people an hour. Too high, and somebody who calls the API directly could pretend to be many addresses. The limit per account works in both cases.
 

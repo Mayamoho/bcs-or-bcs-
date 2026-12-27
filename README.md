@@ -8,9 +8,11 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 
 | | |
 |---|---|
-| **Live app** | _add the Vercel address after deployment_ |
-| **Live API** | _add the Render address after deployment_ (`/healthz` answers `ok`) |
+| **Live app** | <https://bcs-or-bcs.vercel.app> |
+| **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
 | **Documents** | [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
+
+> The free API server sleeps after 15 quiet minutes. The first page that needs data can then take about a minute; after that it is fast.
 
 ## Test logins
 
