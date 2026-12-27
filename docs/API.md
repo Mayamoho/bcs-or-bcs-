@@ -77,14 +77,14 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | POST | `/demo/check` (public) | `{answers: [{id, selected_option}]}` | marks 1 to 10 of them with explanations. Nothing is stored |
 | GET | `/subjects` | | subjects with topics and question counts |
 | GET | `/exams` | | every mode with rules, `remaining_today`, `pro_only`, `running_attempt_id` |
-| POST | `/attempts` | `{mode, subject_id?}` | 201 `{id}`, or 200 with the exam that runs already |
+| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?}` | 201 `{id}`, or 200 with the exam that runs already |
 | GET | `/attempts/{id}` | | questions, saved answers and `remaining_ms` |
 | PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
 | POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
 | GET | `/attempts` | | finished exams |
 | GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
 
-`mode` is `full_mock`, `quick_run`, `daily_practice` or `vault_retry`. `subject_id` works with `daily_practice`.
+`mode` is `full_mock`, `quick_run`, `daily_practice` or `vault_retry`. `subject_id` and `topic_id` work with `daily_practice` and `vault_retry`. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
 
 While an exam runs, the API sends **no** correct answers and no explanations.
 
@@ -104,15 +104,19 @@ A change describes the whole state of one question. `client_seq` grows with each
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/analytics/overview` | average, best, streak, last exams. Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), subjects with `marks_at_stake`, topics, Guess Coach |
-| GET | `/vault?status=active` or `mastered` | counts, target and questions with `correct_streak` |
+| GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, Guess Coach |
+| GET | `/vault/shelves` | the vault per subject and topic, and the size of each set |
+| GET | `/vault?status=active&subject_id=&topic_id=&set=` | questions with answer, sources and `correct_streak`. `status` may be `mastered` |
+| DELETE | `/vault/saved/{question_id}` | removes a mark |
 | POST | `/questions/{id}/report` | send `{reason, note}`. `reason` is `wrong_answer`, `typo`, `outdated` or `unclear` |
+
+Sets of the vault: `stubborn` (missed three times or more), `almost` (one right answer missing), `skipped` (never answered), `old` (not seen for a week), `saved` (marked for review in an exam).
 
 ## AI (Pro)
 
 | Method | Path | Body |
 |---|---|---|
-| POST | `/ai/explain` | `{attempt_id, position, language}` |
+| POST | `/ai/explain` | `{attempt_id, position, language}`. The answer has `sources`: pages from our question bank, not links from the AI |
 | POST | `/ai/study-strategy` | `{language}` |
 
 `language` is `en` or `bn`. `origin` tells who wrote the answer: `gemini` or `coach` (the built-in fallback).

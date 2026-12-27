@@ -64,6 +64,18 @@ func (a *App) Seed(ctx context.Context, cfg config.Config) error {
 	if err := a.catalog.AddExamples(ctx, examples); err != nil {
 		return err
 	}
+	// 3. Pages where learners can check and deepen the answers.
+	rows, err = csv.NewReader(bytes.NewReader(seed.Sources)).ReadAll()
+	if err != nil {
+		return fmt.Errorf("read sources: %w", err)
+	}
+	sources := map[string][]contracts.Source{}
+	for _, row := range rows[1:] {
+		sources[row[0]] = append(sources[row[0]], contracts.Source{Title: row[1], Publisher: row[2], URL: row[3]})
+	}
+	if err := a.catalog.AddSources(ctx, sources); err != nil {
+		return err
+	}
 	return a.seedAccounts(ctx, cfg)
 }
 
@@ -111,7 +123,7 @@ func (a *App) seedAccounts(ctx context.Context, cfg config.Config) error {
 			slog.Info("created demo account", "email", u.email)
 		}
 	}
-	// 3. A partner code, so the discount can be tried. Only added when it is missing.
+	// A partner code, so the discount can be tried. Only added when it is missing.
 	codes, err := a.billing.Coupons(ctx)
 	if err != nil || len(codes) > 0 {
 		return err
@@ -159,7 +171,7 @@ func (a *App) seedHistory(ctx context.Context, userID uuid.UUID) error {
 			if rand.Float64() > skill {
 				choice = string("ABCD"[(int(correct[0]-'A')+1+rand.IntN(3))%4]) // one of the three wrong options
 			}
-			changes = append(changes, exam.Change{Position: position, Selected: &choice, Guess: guess, Seq: 1})
+			changes = append(changes, exam.Change{Position: position, Selected: &choice, Guess: guess, Marked: rand.Float64() < 0.04, Seq: 1})
 		}
 		if err := rows.Err(); err != nil {
 			return err

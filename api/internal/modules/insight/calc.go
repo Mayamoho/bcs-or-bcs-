@@ -58,6 +58,59 @@ func RollUp(topics []contracts.Tally) (subjects, sorted []contracts.Tally) {
 	return subjects, sorted
 }
 
+// compare writes into now how good the learner was in earlier exams. Topics and subjects
+// that did not appear earlier stay without a comparison.
+func compare(now, earlier []contracts.Tally) {
+	type place struct{ subject, topic int }
+	was := map[place]float64{}
+	for _, t := range earlier {
+		was[place{t.SubjectID, t.TopicID}] = t.Accuracy
+	}
+	for i, t := range now {
+		if share, ok := was[place{t.SubjectID, t.TopicID}]; ok {
+			now[i].Before = &share
+		}
+	}
+}
+
+// Projection estimates the score in the real 200-mark exam.
+type Projection struct {
+	Score    float64 `json:"score"`
+	Low      float64 `json:"low"` // in 8 of 10 cases the score is between low and high
+	High     float64 `json:"high"`
+	Subjects int     `json:"subjects"` // how many subjects the estimate knows
+	Marks    int     `json:"marks"`    // their marks; the rest of the 200 counts as zero
+}
+
+// eightOfTen is the width of a range that holds 80% of a normal distribution.
+const eightOfTen = 1.28
+
+// Project expects in every subject the same result per question as in the practice so far.
+// The range has two reasons: few practice answers say little, and the real exam has its own
+// good and bad luck. penalty is what a wrong answer costs compared with a right one.
+func Project(subjects []contracts.Tally, penalty float64) Projection {
+	var out Projection
+	var score, variance float64
+	for _, s := range subjects {
+		if s.Total == 0 || s.SyllabusMarks == 0 {
+			continue
+		}
+		out.Subjects, out.Marks = out.Subjects+1, out.Marks+s.SyllabusMarks
+		n, marks := float64(s.Total), float64(s.SyllabusMarks)
+		score += marks * (float64(s.Correct) - penalty*float64(s.Wrong)) / n
+		// Half an extra answer of each kind: three right answers out of three do not prove
+		// that every further answer will be right.
+		right, wrong := (float64(s.Correct)+0.5)/(n+1.5), (float64(s.Wrong)+0.5)/(n+1.5)
+		mean := right - penalty*wrong
+		spread := right + penalty*penalty*wrong - mean*mean
+		variance += marks*marks*spread/n + marks*spread
+	}
+	width := eightOfTen * math.Sqrt(variance)
+	limit := func(v float64) float64 { return math.Round(min(max(v, 0), float64(out.Marks))*10) / 10 }
+	out.Score, out.Low, out.High = limit(score), limit(score-width), limit(score+width)
+	return out
+}
+
 // guessCounts are the raw numbers behind the Guess Coach.
 type guessCounts struct {
 	Guesses, GuessCorrect int

@@ -137,7 +137,9 @@ func (c Config) checkLimit(pro bool, used int) error {
 // StartInput is what the learner chose.
 type StartInput struct {
 	Mode      string `json:"mode"`
-	SubjectID int    `json:"subject_id"` // only for daily practice; 0 = all subjects
+	SubjectID int    `json:"subject_id"` // daily practice and vault only; 0 = all subjects
+	TopicID   int    `json:"topic_id"`   // the same for one topic
+	Set       string `json:"set"`        // vault only: one of the contracts.Set names
 }
 
 // Start returns the running exam of this mode or creates a new one.
@@ -146,15 +148,18 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	if in.SubjectID != 0 && in.Mode != contracts.ModeDailyPractice {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "Only Daily Practice can be limited to one subject."})
+	if (in.SubjectID != 0 || in.TopicID != 0) && in.Mode != contracts.ModeDailyPractice && in.Mode != contracts.ModeVaultRetry {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "Only Daily Practice and the Mistake Vault can be limited to one subject or topic."})
+	}
+	if in.Set != "" && in.Mode != contracts.ModeVaultRetry {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"set": "Only the Mistake Vault has sets."})
 	}
 	pro, err := s.plan.IsPro(ctx, userID)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
 	// Everything slow happens before the transaction, to keep the lock short.
-	selector, err := s.selector(ctx, userID, cfg, in.SubjectID)
+	selector, err := s.selector(ctx, userID, cfg, in)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
@@ -220,9 +225,9 @@ func emptyError(mode string) error {
 }
 
 // selector chooses the picking strategy for a mode.
-func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, subjectID int) (Selector, error) {
+func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in StartInput) (Selector, error) {
 	if cfg.Mode == contracts.ModeVaultRetry {
-		ids, err := s.vault.DueQuestions(ctx, userID, cfg.QuestionCount)
+		ids, err := s.vault.DueQuestions(ctx, userID, contracts.VaultScope{SubjectID: in.SubjectID, TopicID: in.TopicID, Set: in.Set}, cfg.QuestionCount)
 		return fixedSelector(ids), err
 	}
 	index, err := s.bank.Index(ctx)
@@ -233,8 +238,16 @@ func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, su
 	if err != nil {
 		return nil, err
 	}
+	only := in.SubjectID
+	if in.TopicID != 0 { // the topic decides the subject
+		i := slices.IndexFunc(index, func(q contracts.QuestionRef) bool { return q.TopicID == in.TopicID })
+		if i < 0 {
+			return fixedSelector(nil), nil // no questions, so Start explains it
+		}
+		only = index[i].SubjectID
+	}
 	seen, err := seenCounts(ctx, s.db, userID)
-	return bankSelector{index: index, subjects: subjects, seen: seen, only: subjectID}, err
+	return bankSelector{index: index, subjects: subjects, seen: seen, only: only, topic: in.TopicID}, err
 }
 
 // QuestionView is a question while the exam runs. It has no answer key.
@@ -428,7 +441,8 @@ func (s *Service) finish(ctx context.Context, tx pgx.Tx, a Attempt) error {
 	}
 	event := contracts.FinishedAttempt{AttemptID: a.ID, UserID: a.UserID, Mode: a.Mode}
 	for _, x := range answers {
-		event.Items = append(event.Items, contracts.FinishedItem{QuestionID: x.QuestionID, Skipped: x.Selected == nil, Correct: x.Selected != nil && *x.Selected == x.Correct})
+		event.Items = append(event.Items, contracts.FinishedItem{QuestionID: x.QuestionID, Marked: x.Marked,
+			Skipped: x.Selected == nil, Correct: x.Selected != nil && *x.Selected == x.Correct})
 	}
 	for _, o := range s.observers { // same transaction: result and vault are saved together
 		if err := o.OnAttemptFinished(ctx, tx, event); err != nil {

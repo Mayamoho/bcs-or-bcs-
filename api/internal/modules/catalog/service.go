@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -21,9 +22,9 @@ import (
 )
 
 const (
-	indexKey    = "catalog:index"
-	officialKey = "catalog:official"
-	treeKey     = "catalog:tree"
+	indexKey    = "catalog:index:2" // 2: with topics
+	officialKey = "catalog:official:2"
+	treeKey     = "catalog:tree:2"
 )
 
 // subjectInfo is what we know about an official subject.
@@ -45,6 +46,20 @@ var officialSubjects = map[string]subjectInfo{
 	"Mathematical Reasoning":            {"গাণিতিক যুক্তি", 20, 8},
 	"Mental Ability":                    {"মানসিক দক্ষতা", 15, 9},
 	"Ethics & Good Governance":          {"নৈতিকতা, মূল্যবোধ ও সুশাসন", 15, 10},
+}
+
+// topicsBn holds the Bangla names of the topics in our question files.
+var topicsBn = map[string]string{
+	"Literature": "সাহিত্য", "Grammar": "ব্যাকরণ", "Vocabulary": "শব্দভান্ডার",
+	"History": "ইতিহাস", "Constitution": "সংবিধান", "Culture": "সংস্কৃতি", "Heritage": "ঐতিহ্য", "Geography": "ভূগোল",
+	"Organisations": "আন্তর্জাতিক সংস্থা", "World": "বিশ্ব পরিচিতি", "Environment": "পরিবেশ", "Disaster": "দুর্যোগ ব্যবস্থাপনা",
+	"Chemistry": "রসায়ন", "Biology": "জীববিজ্ঞান", "Physics": "পদার্থবিজ্ঞান",
+	"Hardware": "হার্ডওয়্যার", "Basics": "প্রাথমিক ধারণা", "Internet": "ইন্টারনেট", "Memory": "মেমোরি", "Logic": "লজিক গেট", "Numbers": "সংখ্যা",
+	"Percentage": "শতকরা", "Algebra": "বীজগণিত", "Average": "গড়", "Geometry": "জ্যামিতি", "Speed": "গতিবেগ", "Profit": "লাভ-ক্ষতি",
+	"Interest": "সুদকষা", "Ratio": "অনুপাত", "Probability": "সম্ভাব্যতা", "Work": "কাজ ও সময়",
+	"Series": "ধারা", "Analogy": "সাদৃশ্য", "Odd one": "ভিন্নটি বাছাই", "Direction": "দিক নির্ণয়", "Coding": "কোডিং", "Calendar": "দিন ও তারিখ",
+	"Clock": "ঘড়ি", "Relations": "সম্পর্ক নির্ণয়", "Position": "অবস্থান নির্ণয়",
+	"Governance": "সুশাসন", "Ethics": "নৈতিকতা",
 }
 
 // Service holds the question bank rules.
@@ -96,6 +111,18 @@ func (s *Service) Subjects(ctx context.Context) ([]contracts.Subject, error) {
 	return out, err
 }
 
+// Topics returns the topics of all subjects.
+func (s *Service) Topics(ctx context.Context) ([]contracts.Topic, error) {
+	tree, err := s.Tree(ctx)
+	var out []contracts.Topic
+	for _, subject := range tree {
+		for _, t := range subject.Topics {
+			out = append(out, contracts.Topic{ID: t.ID, SubjectID: t.SubjectID, Name: t.Name, NameBn: t.NameBn})
+		}
+	}
+	return out, err
+}
+
 // changed clears the cache after an edit and writes the audit log.
 func (s *Service) changed(ctx context.Context, actor uuid.UUID, action, entity, id string) {
 	s.cache.Delete(ctx, indexKey, officialKey, treeKey)
@@ -121,8 +148,8 @@ func (s *Service) SaveSubject(ctx context.Context, actor uuid.UUID, in SubjectTr
 
 // SaveTopic adds or changes a topic.
 func (s *Service) SaveTopic(ctx context.Context, actor uuid.UUID, in Topic) (int, error) {
-	in.Name = strings.TrimSpace(in.Name)
-	if !between(in.Name, 2, 120) {
+	in.Name, in.NameBn = strings.TrimSpace(in.Name), strings.TrimSpace(in.NameBn)
+	if !between(in.Name, 2, 120) || !between(in.NameBn, 0, 120) {
 		return 0, apperr.Validation(map[string]string{"name": "Enter a name with 2 to 120 characters."})
 	}
 	id, err := saveTopic(ctx, s.db, in)
@@ -205,6 +232,9 @@ func (s *Service) SaveQuestion(ctx context.Context, actor uuid.UUID, in AdminQue
 	}
 	if in.TopicID == 0 {
 		fields["topic_id"] = "Choose a topic."
+	}
+	if msg := checkSources(in.Sources); msg != "" {
+		fields["sources"] = msg
 	}
 	if len(fields) > 0 {
 		return in, apperr.Validation(fields)
@@ -303,6 +333,49 @@ func (s *Service) AddExamples(ctx context.Context, examples map[string]string) e
 		}
 		return nil
 	})
+}
+
+// AddSources stores the checked pages of our question files. Questions that have sources
+// already, or that an admin edited, are left alone.
+func (s *Service) AddSources(ctx context.Context, byRef map[string][]contracts.Source) error {
+	return database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id, external_ref FROM questions q WHERE external_ref IS NOT NULL
+			AND updated_at = created_at AND NOT EXISTS (SELECT 1 FROM question_sources x WHERE x.question_id = q.id)`)
+		if err != nil {
+			return err
+		}
+		type question struct {
+			ID  int64
+			Ref string
+		}
+		missing, err := pgx.CollectRows(rows, pgx.RowToStructByPos[question])
+		if err != nil {
+			return err
+		}
+		for _, q := range missing {
+			if err := saveSources(ctx, tx, q.ID, byRef[q.Ref]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// checkSources allows up to three web pages with a title.
+func checkSources(sources []contracts.Source) string {
+	if len(sources) > 3 {
+		return "Enter at most three sources."
+	}
+	for _, x := range sources {
+		u, err := url.Parse(x.URL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || len(x.URL) > 1000 {
+			return "Each line needs a full web address, for example: Rule of law | https://www.un.org/ruleoflaw/"
+		}
+		if !between(x.Title, 1, 200) || !between(x.Publisher, 0, 100) {
+			return "Each line needs a title with 1 to 200 characters."
+		}
+	}
+	return ""
 }
 
 // Report saves a learner's note about a question.

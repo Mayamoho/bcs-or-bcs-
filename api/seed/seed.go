@@ -17,3 +17,9 @@ var Sample []byte
 //
 //go:embed official_examples.csv
 var Examples []byte
+
+// Sources holds web pages that confirm the answers. A script opened every page and looked
+// for the answer in its text (28 December 2026).
+//
+//go:embed sources.csv
+var Sources []byte

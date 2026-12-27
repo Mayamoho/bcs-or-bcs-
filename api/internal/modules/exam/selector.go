@@ -20,14 +20,17 @@ type bankSelector struct {
 	subjects []contracts.Subject     // in syllabus order
 	seen     map[int64]int           // how often this learner saw a question lately
 	only     int                     // one subject ID, or 0 for all
+	topic    int                     // questions of this topic come first; the rest of the subject fills the exam
 }
 
 // Pick returns question IDs grouped by subject in syllabus order.
 func (s bankSelector) Pick(count int) []int64 {
-	pool := map[int][]int64{} // subject ID -> its questions
+	pool := map[int][]int64{}  // subject ID -> its questions
+	wanted := map[int64]bool{} // questions of the chosen topic
 	for _, q := range s.index {
 		if s.only == 0 || q.SubjectID == s.only {
 			pool[q.SubjectID] = append(pool[q.SubjectID], q.ID)
+			wanted[q.ID] = s.topic != 0 && q.TopicID == s.topic
 		}
 	}
 	weights, available := make([]int, len(s.subjects)), make([]int, len(s.subjects))
@@ -43,7 +46,15 @@ func (s bankSelector) Pick(count int) []int64 {
 		ids := pool[s.subjects[i].ID]
 		rand.Shuffle(len(ids), func(a, b int) { ids[a], ids[b] = ids[b], ids[a] })
 		// A stable sort keeps the random order between questions seen equally often.
-		slices.SortStableFunc(ids, func(a, b int64) int { return cmp.Compare(s.seen[a], s.seen[b]) })
+		slices.SortStableFunc(ids, func(a, b int64) int {
+			if wanted[a] != wanted[b] { // the chosen topic goes first
+				if wanted[a] {
+					return -1
+				}
+				return 1
+			}
+			return cmp.Compare(s.seen[a], s.seen[b])
+		})
 		chosen := ids[:n]
 		rand.Shuffle(n, func(a, b int) { chosen[a], chosen[b] = chosen[b], chosen[a] }) // hide which ones are new
 		picked = append(picked, chosen...)

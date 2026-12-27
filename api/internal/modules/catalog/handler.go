@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/httpx"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/session"
@@ -117,22 +118,23 @@ func (h *Handler) saveQuestion(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Only the editable fields are accepted from the form.
 	var in struct {
-		TopicID       int    `json:"topic_id"`
-		Body          string `json:"body"`
-		OptionA       string `json:"option_a"`
-		OptionB       string `json:"option_b"`
-		OptionC       string `json:"option_c"`
-		OptionD       string `json:"option_d"`
-		Correct       string `json:"correct_option"`
-		Explanation   string `json:"explanation"`
-		SimpleExample string `json:"simple_example"`
+		TopicID       int                `json:"topic_id"`
+		Body          string             `json:"body"`
+		OptionA       string             `json:"option_a"`
+		OptionB       string             `json:"option_b"`
+		OptionC       string             `json:"option_c"`
+		OptionD       string             `json:"option_d"`
+		Correct       string             `json:"correct_option"`
+		Explanation   string             `json:"explanation"`
+		SimpleExample string             `json:"simple_example"`
+		Sources       []contracts.Source `json:"sources"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		return err
 	}
 	q, err := h.svc.SaveQuestion(r.Context(), session.From(r.Context()).UserID, AdminQuestion{ID: id, TopicID: in.TopicID, Body: in.Body,
 		OptionA: in.OptionA, OptionB: in.OptionB, OptionC: in.OptionC, OptionD: in.OptionD, Correct: in.Correct,
-		Explanation: in.Explanation, SimpleExample: in.SimpleExample})
+		Explanation: in.Explanation, SimpleExample: in.SimpleExample, Sources: in.Sources})
 	if err != nil {
 		return err
 	}
@@ -193,11 +195,12 @@ func (h *Handler) saveTopic(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		SubjectID int    `json:"subject_id"`
 		Name      string `json:"name"`
+		NameBn    string `json:"name_bn"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
 		return err
 	}
-	newID, err := h.svc.SaveTopic(r.Context(), session.From(r.Context()).UserID, Topic{ID: int(id), SubjectID: in.SubjectID, Name: in.Name})
+	newID, err := h.svc.SaveTopic(r.Context(), session.From(r.Context()).UserID, Topic{ID: int(id), SubjectID: in.SubjectID, Name: in.Name, NameBn: in.NameBn})
 	if err != nil {
 		return err
 	}

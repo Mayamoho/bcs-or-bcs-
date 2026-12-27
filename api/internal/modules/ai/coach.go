@@ -113,7 +113,11 @@ func (Coach) Strategy(_ context.Context, r StrategyRequest) (Strategy, error) {
 		var names []string
 		for _, t := range st.Topics {
 			if t.SubjectID == subject && t.Accuracy < 0.8 && len(names) < 2 {
-				names = append(names, t.Topic)
+				if l == "bn" && t.TopicBn != "" {
+					names = append(names, t.TopicBn)
+				} else {
+					names = append(names, t.Topic)
+				}
 			}
 		}
 		if len(names) == 0 {
@@ -135,7 +139,7 @@ func (Coach) Strategy(_ context.Context, r StrategyRequest) (Strategy, error) {
 		return out, errBadOutput // the service asks for more practice before it comes here
 	}
 	for _, s := range focus {
-		out.Weaknesses = append(out.Weaknesses, Point{Title: name(s), Detail: fmt.Sprintf(
+		out.Weaknesses = append(out.Weaknesses, Point{Title: name(s), SubjectID: s.SubjectID, Accuracy: s.Accuracy, AtStake: s.MarksAtStake, Detail: fmt.Sprintf(
 			words{"You got %.0f%% right. About %.0f marks are at stake here in the real exam. Start with: %s.", "আপনি %.0f%% ঠিক করেছেন। আসল পরীক্ষায় এখানে প্রায় %.0f নম্বর ঝুঁকিতে। শুরু করুন: %s।"}.in(l),
 			s.Accuracy*100, s.MarksAtStake, weakTopics(s.SubjectID))})
 	}
@@ -144,13 +148,13 @@ func (Coach) Strategy(_ context.Context, r StrategyRequest) (Strategy, error) {
 	again := words{"Write down the rules you missed in %s, then practise again without notes.", "%s-এ যে নিয়মগুলো ভুল হয়েছে সেগুলো লিখুন, তারপর না দেখে আবার অনুশীলন করুন।"}.in(l)
 	out.Headline = fmt.Sprintf(words{"Put your first hours into %s. It can win you the most marks.", "প্রথম সময়টুকু %s-এ দিন। এখান থেকেই সবচেয়ে বেশি নম্বর বাড়তে পারে।"}.in(l), name(focus[0]))
 	out.DailyPlan = []DayPlan{
-		{1, name(at(0)), fmt.Sprintf(study, weakTopics(at(0).SubjectID))},
-		{2, name(at(0)), fmt.Sprintf(again, weakTopics(at(0).SubjectID))},
-		{3, name(at(1)), fmt.Sprintf(study, weakTopics(at(1).SubjectID))},
-		{4, words{"Mistake Vault", "ভুলের ভাণ্ডার"}.in(l), words{"Retry 20 vault questions. Read the explanation of each one you miss again.", "ভাণ্ডারের ২০টি প্রশ্ন আবার দিন। আবার ভুল হলে ব্যাখ্যা পড়ুন।"}.in(l)},
-		{5, name(at(2)), fmt.Sprintf(study, weakTopics(at(2).SubjectID))},
-		{6, words{"Speed", "গতি"}.in(l), words{"Do one Quick Commute Run. Aim for about 35 seconds per question.", "একটি কুইক কমিউট রান দিন। প্রতি প্রশ্নে প্রায় ৩৫ সেকেন্ড লক্ষ্য রাখুন।"}.in(l)},
-		{7, words{"Full Mock Exam", "পূর্ণাঙ্গ মডেল টেস্ট"}.in(l), words{"Take a full mock in one sitting, then review every wrong answer the same day.", "একটানা একটি পূর্ণাঙ্গ মডেল টেস্ট দিন এবং সেদিনই সব ভুল উত্তর দেখুন।"}.in(l)},
+		{1, name(at(0)), fmt.Sprintf(study, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},
+		{2, name(at(0)), fmt.Sprintf(again, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},
+		{3, name(at(1)), fmt.Sprintf(study, weakTopics(at(1).SubjectID)), contracts.ModeDailyPractice, at(1).SubjectID},
+		{4, words{"Mistake Vault", "ভুলের ভাণ্ডার"}.in(l), words{"Retry 20 vault questions. Read the explanation of each one you miss again.", "ভাণ্ডারের ২০টি প্রশ্ন আবার দিন। আবার ভুল হলে ব্যাখ্যা পড়ুন।"}.in(l), contracts.ModeVaultRetry, 0},
+		{5, name(at(2)), fmt.Sprintf(study, weakTopics(at(2).SubjectID)), contracts.ModeDailyPractice, at(2).SubjectID},
+		{6, words{"Speed", "গতি"}.in(l), words{"Do one Quick Commute Run. Aim for about 35 seconds per question.", "একটি কুইক কমিউট রান দিন। প্রতি প্রশ্নে প্রায় ৩৫ সেকেন্ড লক্ষ্য রাখুন।"}.in(l), contracts.ModeQuickRun, 0},
+		{7, words{"Full Mock Exam", "পূর্ণাঙ্গ মডেল টেস্ট"}.in(l), words{"Take a full mock in one sitting, then review every wrong answer the same day.", "একটানা একটি পূর্ণাঙ্গ মডেল টেস্ট দিন এবং সেদিনই সব ভুল উত্তর দেখুন।"}.in(l), contracts.ModeFullMock, 0},
 	}
 	out.ExamTactic = tactic(st.Guess).in(l)
 	return out, nil

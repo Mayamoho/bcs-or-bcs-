@@ -17,6 +17,7 @@ type Topic struct {
 	ID        int    `json:"id"`
 	SubjectID int    `json:"subject_id"`
 	Name      string `json:"name"`
+	NameBn    string `json:"name_bn"`
 	Questions int    `json:"questions"`
 }
 
@@ -30,22 +31,23 @@ type SubjectTree struct {
 
 // AdminQuestion is a full question for staff.
 type AdminQuestion struct {
-	ID            int64     `json:"id"`
-	SubjectID     int       `json:"subject_id"`
-	Subject       string    `json:"subject"`
-	TopicID       int       `json:"topic_id"`
-	Topic         string    `json:"topic"`
-	Body          string    `json:"body"`
-	OptionA       string    `json:"option_a"`
-	OptionB       string    `json:"option_b"`
-	OptionC       string    `json:"option_c"`
-	OptionD       string    `json:"option_d"`
-	Correct       string    `json:"correct_option"`
-	Explanation   string    `json:"explanation"`
-	SimpleExample string    `json:"simple_example"`
-	Language      string    `json:"language"`
-	Source        string    `json:"source"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            int64              `json:"id"`
+	SubjectID     int                `json:"subject_id"`
+	Subject       string             `json:"subject"`
+	TopicID       int                `json:"topic_id"`
+	Topic         string             `json:"topic"`
+	Body          string             `json:"body"`
+	OptionA       string             `json:"option_a"`
+	OptionB       string             `json:"option_b"`
+	OptionC       string             `json:"option_c"`
+	OptionD       string             `json:"option_d"`
+	Correct       string             `json:"correct_option"`
+	Explanation   string             `json:"explanation"`
+	SimpleExample string             `json:"simple_example"`
+	Language      string             `json:"language"`
+	Source        string             `json:"source"`
+	UpdatedAt     time.Time          `json:"updated_at"`
+	Sources       []contracts.Source `json:"sources"`
 }
 
 // Report is a learner's note about a faulty question.
@@ -59,10 +61,10 @@ type Report struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-// questionIndex reads only the ID and the subject of each question, enough to choose
+// questionIndex reads only the ID, the subject and the topic of each question, enough to choose
 // from. An empty source means "all questions".
 func questionIndex(ctx context.Context, q database.Querier, source string) ([]contracts.QuestionRef, error) {
-	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id FROM questions q JOIN topics t ON t.id = q.topic_id
+	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id, t.id FROM questions q JOIN topics t ON t.id = q.topic_id
 		WHERE q.deleted_at IS NULL AND ($1 = '' OR q.source::text = $1) ORDER BY q.id`, source)
 	if err != nil {
 		return nil, err
@@ -70,11 +72,15 @@ func questionIndex(ctx context.Context, q database.Querier, source string) ([]co
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[contracts.QuestionRef])
 }
 
+// sourceList reads the sources of a question as one JSON list.
+const sourceList = `COALESCE((SELECT json_agg(json_build_object('title', x.title, 'publisher', x.publisher, 'url', x.url) ORDER BY x.position)
+	FROM question_sources x WHERE x.question_id = q.id), '[]')`
+
 // loadQuestions returns full questions, also deleted ones, because old results
 // still need to show them.
 func loadQuestions(ctx context.Context, q database.Querier, ids []int64) (map[int64]contracts.Question, error) {
-	rows, err := q.Query(ctx, `SELECT q.id, s.id, s.name, s.name_bn, t.name, q.body, q.option_a, q.option_b, q.option_c, q.option_d,
-			q.correct_option, q.explanation, q.simple_example, q.language, q.source::text
+	rows, err := q.Query(ctx, `SELECT q.id, s.id, s.name, s.name_bn, t.id, t.name, t.name_bn, q.body, q.option_a, q.option_b, q.option_c, q.option_d,
+			q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, `+sourceList+`
 		FROM questions q JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id
 		WHERE q.id = ANY($1)`, ids)
 	if err != nil {
@@ -106,7 +112,7 @@ func subjectTree(ctx context.Context, q database.Querier) ([]SubjectTree, error)
 	for i, s := range tree {
 		at[s.ID] = i
 	}
-	rows, err = q.Query(ctx, `SELECT t.id, t.subject_id, t.name, count(q.id) FROM topics t
+	rows, err = q.Query(ctx, `SELECT t.id, t.subject_id, t.name, t.name_bn, count(q.id) FROM topics t
 		LEFT JOIN questions q ON q.topic_id = t.id AND q.deleted_at IS NULL GROUP BY t.id ORDER BY t.name`)
 	if err != nil {
 		return nil, err
@@ -135,10 +141,10 @@ func saveSubject(ctx context.Context, q database.Querier, s SubjectTree) (int, e
 // saveTopic adds a topic (ID 0) or changes one, and returns its ID.
 func saveTopic(ctx context.Context, q database.Querier, t Topic) (int, error) {
 	if t.ID == 0 { // new topic
-		err := q.QueryRow(ctx, `INSERT INTO topics (subject_id, name) VALUES ($1, $2) RETURNING id`, t.SubjectID, t.Name).Scan(&t.ID)
+		err := q.QueryRow(ctx, `INSERT INTO topics (subject_id, name, name_bn) VALUES ($1, $2, $3) RETURNING id`, t.SubjectID, t.Name, t.NameBn).Scan(&t.ID)
 		return t.ID, err
 	}
-	err := q.QueryRow(ctx, `UPDATE topics SET subject_id = $2, name = $3 WHERE id = $1 RETURNING id`, t.ID, t.SubjectID, t.Name).Scan(&t.ID)
+	err := q.QueryRow(ctx, `UPDATE topics SET subject_id = $2, name = $3, name_bn = $4 WHERE id = $1 RETURNING id`, t.ID, t.SubjectID, t.Name, t.NameBn).Scan(&t.ID)
 	return t.ID, err
 }
 
@@ -162,8 +168,10 @@ func ensureTopic(ctx context.Context, q database.Querier, subject, topic string)
 	if err != nil {
 		return 0, err
 	}
-	err = q.QueryRow(ctx, `INSERT INTO topics (subject_id, name) VALUES ($1, $2)
-		ON CONFLICT (subject_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, subjectID, topic).Scan(&topicID)
+	// An empty Bangla name is filled, a name that an admin wrote stays.
+	err = q.QueryRow(ctx, `INSERT INTO topics (subject_id, name, name_bn) VALUES ($1, $2, $3)
+		ON CONFLICT (subject_id, name) DO UPDATE SET name_bn = CASE WHEN topics.name_bn = '' THEN EXCLUDED.name_bn ELSE topics.name_bn END
+		RETURNING id`, subjectID, topic, topicsBn[topic]).Scan(&topicID)
 	return topicID, err
 }
 
@@ -178,7 +186,7 @@ func importQuestion(ctx context.Context, q database.Querier, topicID int, r Row,
 }
 
 const adminQuestionSelect = `SELECT q.id, s.id, s.name, t.id, t.name, q.body, q.option_a, q.option_b, q.option_c, q.option_d,
-	q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, q.updated_at
+	q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, q.updated_at, ` + sourceList + `
 	FROM questions q JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id `
 
 // Filter narrows the admin question list. Zero values mean "any".
@@ -223,7 +231,10 @@ func saveQuestion(ctx context.Context, q database.Querier, x AdminQuestion) (int
 	if x.ID == 0 { // new question
 		err := q.QueryRow(ctx, `INSERT INTO questions (topic_id, body, option_a, option_b, option_c, option_d, correct_option, explanation, simple_example, language)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`, args...).Scan(&x.ID)
-		return x.ID, err
+		if err != nil {
+			return 0, err
+		}
+		return x.ID, saveSources(ctx, q, x.ID, x.Sources)
 	}
 	err := q.QueryRow(ctx, `UPDATE questions SET topic_id = $1, body = $2, option_a = $3, option_b = $4, option_c = $5, option_d = $6,
 			correct_option = $7, explanation = $8, simple_example = $9, language = $10, updated_at = now()
@@ -232,8 +243,28 @@ func saveQuestion(ctx context.Context, q database.Querier, x AdminQuestion) (int
 		return 0, err
 	}
 	// Stored AI explanations describe the old text, so remove them.
-	_, err = q.Exec(ctx, `DELETE FROM ai_explanations WHERE question_id = $1`, x.ID)
-	return x.ID, err
+	if _, err = q.Exec(ctx, `DELETE FROM ai_explanations WHERE question_id = $1`, x.ID); err != nil {
+		return 0, err
+	}
+	return x.ID, saveSources(ctx, q, x.ID, x.Sources)
+}
+
+// saveSources replaces the sources of a question. nil means that the form did not send any,
+// so the old ones stay. An empty list removes them.
+func saveSources(ctx context.Context, q database.Querier, id int64, sources []contracts.Source) error {
+	if sources == nil {
+		return nil
+	}
+	if _, err := q.Exec(ctx, `DELETE FROM question_sources WHERE question_id = $1`, id); err != nil {
+		return err
+	}
+	for i, s := range sources {
+		if _, err := q.Exec(ctx, `INSERT INTO question_sources (question_id, position, title, publisher, url) VALUES ($1, $2, $3, $4, $5)`,
+			id, i+1, s.Title, s.Publisher, s.URL); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // removeQuestion deletes an unused question for good and hides a used one.

@@ -77,3 +77,35 @@ func TestStreak(t *testing.T) {
 		}
 	}
 }
+
+func TestProject(t *testing.T) {
+	// 60 of 100 right and 30 wrong: per question 0.6 - 0.5 x 0.3 = 0.45 marks. 0.45 x 100 marks = 45.
+	big := []contracts.Tally{{SubjectID: 1, SyllabusMarks: 100, Total: 100, Correct: 60, Wrong: 30, Skipped: 10}}
+	p := Project(big, 0.5)
+	if p.Score != 45 || p.Marks != 100 || p.Subjects != 1 || p.Low >= 45 || p.High <= 45 {
+		t.Errorf("projection = %+v", p)
+	}
+	// The same results from only ten questions leave more doubt.
+	small := Project([]contracts.Tally{{SubjectID: 1, SyllabusMarks: 100, Total: 10, Correct: 6, Wrong: 3, Skipped: 1}}, 0.5)
+	if small.Score != 45 || small.High-small.Low <= p.High-p.Low {
+		t.Errorf("few answers must give a wider range: %+v and %+v", small, p)
+	}
+	// A bad result never goes below zero, and a perfect short one still has a range.
+	if bad := Project([]contracts.Tally{{SyllabusMarks: 30, Total: 5, Wrong: 5}}, 0.5); bad.Score != 0 || bad.Low != 0 {
+		t.Errorf("all wrong = %+v", bad)
+	}
+	if good := Project([]contracts.Tally{{SyllabusMarks: 30, Total: 3, Correct: 3}}, 0.5); good.Score != 30 || good.High != 30 || good.Low > 25 {
+		t.Errorf("three right answers = %+v", good)
+	}
+	if none := Project(nil, 0.5); none != (Projection{}) {
+		t.Errorf("no exams = %+v", none)
+	}
+}
+
+func TestCompareWithEarlierExams(t *testing.T) {
+	now := []contracts.Tally{{SubjectID: 1, TopicID: 5, Accuracy: 0.8}, {SubjectID: 1, TopicID: 6, Accuracy: 0.4}}
+	compare(now, []contracts.Tally{{SubjectID: 1, TopicID: 5, Accuracy: 0.5}})
+	if now[0].Before == nil || *now[0].Before != 0.5 || now[1].Before != nil {
+		t.Errorf("compared = %+v", now)
+	}
+}

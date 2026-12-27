@@ -30,6 +30,22 @@ type Subject struct {
 type QuestionRef struct {
 	ID        int64 `json:"i"`
 	SubjectID int   `json:"s"`
+	TopicID   int   `json:"t"`
+}
+
+// Topic is a part of a subject, for example Grammar.
+type Topic struct {
+	ID        int    `json:"id"`
+	SubjectID int    `json:"subject_id"`
+	Name      string `json:"name"`
+	NameBn    string `json:"name_bn"`
+}
+
+// Source is a page that confirms the answer of a question.
+type Source struct {
+	Title     string `json:"title"`
+	Publisher string `json:"publisher"`
+	URL       string `json:"url"`
 }
 
 // Question is a full question including its answer. Never send it to a learner
@@ -39,7 +55,9 @@ type Question struct {
 	SubjectID     int
 	SubjectName   string
 	SubjectNameBn string
+	TopicID       int
 	Topic         string
+	TopicBn       string
 	Body          string
 	OptionA       string
 	OptionB       string
@@ -50,6 +68,7 @@ type Question struct {
 	SimpleExample string
 	Language      string
 	Source        string
+	Sources       []Source
 }
 
 // Option returns the text for a letter.
@@ -65,6 +84,7 @@ type QuestionBank interface {
 	// LoadAll also returns deleted questions, because old papers still show them.
 	LoadAll(ctx context.Context, ids []int64) (map[int64]Question, error)
 	Subjects(ctx context.Context) ([]Subject, error)
+	Topics(ctx context.Context) ([]Topic, error)
 }
 
 // Entitlements is provided by billing.
@@ -88,6 +108,7 @@ type FinishedItem struct {
 	QuestionID int64
 	Correct    bool
 	Skipped    bool
+	Marked     bool // Mark for Review
 }
 
 // FinishedAttempt is announced when an exam ends.
@@ -104,9 +125,25 @@ type AttemptObserver interface {
 	OnAttemptFinished(ctx context.Context, tx pgx.Tx, a FinishedAttempt) error
 }
 
+// Sets of the vault: small groups of questions that belong together.
+const (
+	SetStubborn = "stubborn" // missed three times or more
+	SetAlmost   = "almost"   // one right answer is missing
+	SetSkipped  = "skipped"  // left empty, never answered wrong
+	SetOld      = "old"      // not seen for a week
+	SetSaved    = "saved"    // marked for review
+)
+
+// VaultScope is the part of the vault a learner wants to see or to retry. Zero values mean "any".
+type VaultScope struct {
+	SubjectID int
+	TopicID   int
+	Set       string
+}
+
 // VaultSource is provided by vault.
 type VaultSource interface {
-	DueQuestions(ctx context.Context, userID uuid.UUID, limit int) ([]int64, error)
+	DueQuestions(ctx context.Context, userID uuid.UUID, scope VaultScope, limit int) ([]int64, error)
 }
 
 // AttemptCloser is provided by exam. It ends an attempt whose time is over.
@@ -119,7 +156,9 @@ type Tally struct {
 	SubjectID     int     `json:"subject_id"`
 	Subject       string  `json:"subject"`
 	SubjectBn     string  `json:"subject_bn"`
+	TopicID       int     `json:"topic_id,omitempty"`
 	Topic         string  `json:"topic,omitempty"`
+	TopicBn       string  `json:"topic_bn,omitempty"`
 	SyllabusMarks int     `json:"syllabus_marks,omitempty"`
 	Total         int     `json:"total"`
 	Correct       int     `json:"correct"`
@@ -127,6 +166,8 @@ type Tally struct {
 	Skipped       int     `json:"skipped"`
 	Accuracy      float64 `json:"accuracy"`                 // correct / total, 0 to 1
 	MarksAtStake  float64 `json:"marks_at_stake,omitempty"` // syllabus marks x (1 - accuracy)
+	// Before is the accuracy in earlier exams, to see progress. It is null without earlier exams.
+	Before *float64 `json:"before"`
 }
 
 // GuessReport says what guessing earned or cost.

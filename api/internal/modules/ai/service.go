@@ -43,10 +43,13 @@ func NewService(db *pgxpool.Pool, chain *Chain, stats contracts.StatsSource, ban
 	return &Service{db: db, chain: chain, stats: stats, bank: bank, plan: plan, settings: settings, recorder: rec}
 }
 
-// Answer adds the origin to an answer: "gemini" or "coach".
+// Answer adds the origin to an answer: "gemini" or "coach". Sources are pages where a learner
+// can read more. They come from the question bank, where people chose and checked them. We do
+// not ask the AI for links, because models often invent addresses that do not exist.
 type Answer[T any] struct {
-	Origin  string `json:"origin"`
-	Content T      `json:"content"`
+	Origin  string             `json:"origin"`
+	Content T                  `json:"content"`
+	Sources []contracts.Source `json:"sources,omitempty"`
 }
 
 // requirePro refuses Free learners with a reason.
@@ -94,16 +97,17 @@ func (s *Service) Explain(ctx context.Context, userID, attemptID uuid.UUID, posi
 func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int64, selected, lang string) (Answer[Explanation], error) {
 	var out Answer[Explanation]
 	var raw []byte
-	err := s.db.QueryRow(ctx, `SELECT provider, content FROM ai_explanations WHERE question_id = $1 AND selected_option = $2 AND language = $3 AND version = $4`,
+	questions, err := s.bank.LoadAll(ctx, []int64{questionID})
+	if err != nil {
+		return out, err
+	}
+	out.Sources = questions[questionID].Sources
+	err = s.db.QueryRow(ctx, `SELECT provider, content FROM ai_explanations WHERE question_id = $1 AND selected_option = $2 AND language = $3 AND version = $4`,
 		questionID, selected, lang, rulesVersion).Scan(&out.Origin, &raw)
 	if err == nil && json.Unmarshal(raw, &out.Content) == nil {
 		return out, nil // another learner made the same mistake before: free and instant
 	}
 	if err != nil && !database.IsNoRows(err) {
-		return out, err
-	}
-	questions, err := s.bank.LoadAll(ctx, []int64{questionID})
-	if err != nil {
 		return out, err
 	}
 	allowed, err := s.takeQuota(ctx, userID)

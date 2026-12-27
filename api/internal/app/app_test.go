@@ -427,6 +427,14 @@ func TestOneSubjectPractice(t *testing.T) {
 		}
 	}
 	c.want(422, "POST", "/attempts", m{"mode": "quick_run", "subject_id": subject["id"]})
+	// One topic: its questions, filled up with the same subject.
+	topic := subject["topics"].([]any)[0].(m)
+	other := learner(t)
+	id = other.want(201, "POST", "/attempts", m{"mode": "daily_practice", "topic_id": topic["id"]})["id"].(string)
+	if n := number(t, `SELECT count(*) FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = $1 AND q.topic_id = $2`, id, topic["id"]); float64(n) != topic["questions"] {
+		t.Errorf("%d questions of the topic, want %v", n, topic["questions"])
+	}
+	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "topic_id": 99999})
 	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": 99999})
 }
 
@@ -512,6 +520,74 @@ func TestVaultMastery(t *testing.T) {
 	if a, _ := retry("www"); a != 3.0 {
 		t.Errorf("%v active after new mistakes", a)
 	}
+}
+
+func TestVaultShelves(t *testing.T) {
+	c := proLearner(t)
+	id := c.start("daily_practice")
+	changes := c.answer(id, "wwc") // two wrong, one right, seven left empty
+	changes[0]["is_marked"], changes[2]["is_marked"] = true, true
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": changes})
+
+	shelves := c.want(200, "GET", "/vault/shelves", nil)
+	if shelves["active"] != 9.0 || shelves["wrong"] != 2.0 || shelves["skipped"] != 7.0 || shelves["saved"] != 2.0 {
+		t.Errorf("shelves = %.300v", shelves)
+	}
+	if sets := shelves["sets"].(m); sets["skipped"] != 7.0 || sets["saved"] != 2.0 || sets["stubborn"] != nil {
+		t.Errorf("sets = %v", sets)
+	}
+	// The topics of a subject add up to the subject, and the subjects to the vault.
+	total := 0.0
+	var topic m
+	for _, s := range shelves["subjects"].([]any) {
+		sum := 0.0
+		for _, x := range s.(m)["topics"].([]any) {
+			sum += x.(m)["active"].(float64)
+			if topic == nil && x.(m)["active"].(float64) > 0 {
+				topic = x.(m)
+			}
+		}
+		if sum != s.(m)["active"] {
+			t.Errorf("%v: topics have %v questions, the subject %v", s.(m)["name"], sum, s.(m)["active"])
+		}
+		total += sum
+	}
+	if total != 9 || topic["name_bn"] == "" {
+		t.Errorf("%v questions on the shelves, first topic %v", total, topic)
+	}
+	// One topic: the list and the retry hold only its questions, with answer and sources to study.
+	only := fmt.Sprintf("?topic_id=%v", topic["id"])
+	list := c.want(200, "GET", "/vault"+only, nil)["list"].(m)
+	if list["total"] != topic["active"] {
+		t.Errorf("list has %v questions, the shelf %v", list["total"], topic["active"])
+	}
+	for _, x := range list["items"].([]any) {
+		if x.(m)["topic"] != topic["name"] || x.(m)["answer"] == "" || x.(m)["sources"] == nil {
+			t.Errorf("item = %v", x)
+		}
+	}
+	retry := c.want(201, "POST", "/attempts", m{"mode": "vault_retry", "topic_id": topic["id"]})["id"].(string)
+	if n := len(c.want(200, "GET", "/attempts/"+retry, nil)["questions"].([]any)); float64(n) != topic["active"] {
+		t.Errorf("the retry has %d questions, want %v", n, topic["active"])
+	}
+	c.want(200, "POST", "/attempts/"+retry+"/submit", m{"changes": c.answer(retry, strings.Repeat("c", 20))})
+	if sets := c.want(200, "GET", "/vault/shelves", nil)["sets"].(m); sets["almost"] != topic["active"] {
+		t.Errorf("after one right answer: %v", sets)
+	}
+
+	// Marked questions stay, also the one that was right, until the learner removes them.
+	marked := c.want(200, "GET", "/vault?set=saved", nil)["list"].(m)["items"].([]any)
+	if len(marked) != 2 {
+		t.Fatalf("%d marked questions, want 2", len(marked))
+	}
+	learner(t).want(200, "DELETE", fmt.Sprintf("/vault/saved/%v", marked[0].(m)["question_id"]), nil) // somebody else's mark
+	c.want(200, "DELETE", fmt.Sprintf("/vault/saved/%v", marked[1].(m)["question_id"]), nil)
+	if n := number(t, `SELECT count(*) FROM saved_questions WHERE user_id = $1`, c.id); n != 1 {
+		t.Errorf("%d marked questions left, want 1", n)
+	}
+	c.want(201, "POST", "/attempts", m{"mode": "vault_retry", "set": "saved"})
+	c.want(422, "GET", "/vault?set=nonsense", nil)
+	c.want(422, "POST", "/attempts", m{"mode": "quick_run", "set": "saved"})
 }
 
 // ------------------------------------------------------------- billing
@@ -650,7 +726,9 @@ func TestExplainSimply(t *testing.T) {
 	if first["origin"] != "gemini" || first["content"].(m)["example"] != "AI example" {
 		t.Errorf("answer = %v", first)
 	}
-	c.want(200, "POST", "/ai/explain", ask(1, "en")) // the second request uses the stored answer
+	if again := c.want(200, "POST", "/ai/explain", ask(1, "en")); fmt.Sprint(again) != fmt.Sprint(first) { // the second request uses the stored answer
+		t.Errorf("the stored answer differs: %v", again)
+	}
 	if n := aiCalls.Load() - before; n != 1 {
 		t.Errorf("the provider was called %d times", n)
 	}
@@ -743,6 +821,26 @@ func TestQuestionLifecycle(t *testing.T) {
 	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": subject}) // not in new exams
 }
 
+func TestSourcesOfAQuestion(t *testing.T) {
+	admin := staff(t, "admin")
+	topic := number(t, `SELECT id FROM topics WHERE name = 'Governance'`)
+	question := m{"topic_id": topic, "body": "Which source is good?", "option_a": "a", "option_b": "b", "option_c": "c", "option_d": "d", "correct_option": "A", "explanation": "", "simple_example": "",
+		"sources": []m{{"title": "Rule of law", "publisher": "UN", "url": "https://www.un.org/ruleoflaw/"}}}
+	saved := admin.want(200, "POST", "/admin/questions", question)
+	if s := saved["sources"].([]any); len(s) != 1 || s[0].(m)["title"] != "Rule of law" {
+		t.Errorf("sources = %v", s)
+	}
+	for _, bad := range []string{"javascript:alert(1)", "www.un.org", "", "ftp://un.org/x"} {
+		question["sources"] = []m{{"title": "Bad", "publisher": "", "url": bad}}
+		admin.want(422, "PUT", fmt.Sprintf("/admin/questions/%v", saved["id"]), question)
+	}
+	question["sources"] = []m{}
+	if s := admin.want(200, "PUT", fmt.Sprintf("/admin/questions/%v", saved["id"]), question)["sources"].([]any); len(s) != 0 {
+		t.Errorf("sources after removing them = %v", s)
+	}
+	admin.want(200, "DELETE", fmt.Sprintf("/admin/questions/%v", saved["id"]), nil)
+}
+
 func TestCSVImport(t *testing.T) {
 	admin := staff(t, "admin")
 	file := "subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation\n" +
@@ -833,13 +931,42 @@ func TestProProgressPage(t *testing.T) {
 	if o["exams"].(float64) < 6 || o["streak_days"].(float64) < 6 || len(o["subjects"].([]any)) < 10 || o["guess"].(m)["guesses"].(float64) < 5 {
 		t.Errorf("overview = %.600v", o)
 	}
+	real := o["projection"].(m)
+	if real["marks"] != 200.0 || real["low"].(float64) >= real["score"].(float64) || real["high"].(float64) <= real["score"].(float64) {
+		t.Errorf("projection = %v", real)
+	}
+	if len(o["days"].([]any)) < 6 || o["totals"].(m)["lost_marks"].(float64) <= 0 || o["subjects"].([]any)[0].(m)["before"] == nil {
+		t.Errorf("days, totals or comparison are missing: %.900v", o)
+	}
 	free := learner(t).want(200, "GET", "/analytics/overview", nil)
+	if free["projection"] != nil {
+		t.Error("the projection is part of Pro")
+	}
 	if free["topics"] != nil || free["guess"] != nil || free["exams"] != 0.0 {
 		t.Errorf("free overview = %v", free)
 	}
 }
 
 // ------------------------------------------------------------- operations
+
+// Every link of our source file belongs to a question, and the AI answer carries it.
+func TestSourcesReachTheLearner(t *testing.T) {
+	if n := number(t, `SELECT count(DISTINCT question_id) FROM question_sources`); n < 190 {
+		t.Errorf("only %d questions have sources", n)
+	}
+	if n := number(t, `SELECT count(DISTINCT t.id) FROM topics t JOIN questions q ON q.topic_id = t.id WHERE t.name_bn = '' AND q.source <> 'admin'`); n != 0 {
+		t.Errorf("%d topics have no Bangla name", n)
+	}
+	c := proLearner(t)
+	id := c.start("daily_practice")
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": []m{}})
+	position := number(t, `SELECT min(aq.position) FROM attempt_questions aq JOIN question_sources s USING (question_id) WHERE aq.attempt_id = $1`, id)
+	aiAnswer.Store(nil)
+	sources := c.want(200, "POST", "/ai/explain", m{"attempt_id": id, "position": position, "language": "bn"})["sources"].([]any)
+	if link := sources[0].(m); !strings.HasPrefix(link["url"].(string), "http") || link["title"] == "" || link["publisher"] == "" {
+		t.Errorf("source = %v", link)
+	}
+}
 
 func TestSeedIsRepeatable(t *testing.T) {
 	before := number(t, `SELECT (SELECT count(*) FROM questions) + (SELECT count(*) FROM users) + (SELECT count(*) FROM coupons)`)

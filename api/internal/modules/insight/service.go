@@ -2,7 +2,9 @@ package insight
 
 import (
 	"context"
+	"math"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -58,7 +60,10 @@ type ReviewItem struct {
 	QuestionID  int64             `json:"question_id"`
 	Subject     string            `json:"subject"`
 	SubjectBn   string            `json:"subject_bn"`
+	SubjectID   int               `json:"subject_id"`
 	Topic       string            `json:"topic"`
+	TopicBn     string            `json:"topic_bn"`
+	TopicID     int               `json:"topic_id"`
 	Body        string            `json:"body"`
 	Options     map[string]string `json:"options"`
 	Selected    *string           `json:"selected_option"`
@@ -121,6 +126,13 @@ func (s *Service) build(ctx context.Context, sum Summary, pro bool) (Result, err
 	subjects, topics := RollUp(tallies)
 	out.Subjects = subjects
 	if pro { // the server decides what a plan includes, not the screen
+		earlier, err := s.tallies(ctx, sum.UserID, sum.StartedAt)
+		if err != nil {
+			return out, err
+		}
+		earlierSubjects, earlierTopics := RollUp(earlier)
+		compare(subjects, earlierSubjects)
+		compare(topics, earlierTopics)
 		out.Topics = topics
 		g, err := countGuesses(ctx, s.db, only)
 		if err != nil {
@@ -143,7 +155,8 @@ func (s *Service) build(ctx context.Context, sum Summary, pro bool) (Result, err
 	}
 	for _, a := range answers {
 		q := questions[a.QuestionID]
-		out.Review = append(out.Review, ReviewItem{Position: a.Position, QuestionID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, Topic: q.Topic,
+		out.Review = append(out.Review, ReviewItem{Position: a.Position, QuestionID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, SubjectID: q.SubjectID,
+			Topic: q.Topic, TopicBn: q.TopicBn, TopicID: q.TopicID,
 			Body: q.Body, Options: map[string]string{"A": q.OptionA, "B": q.OptionB, "C": q.OptionC, "D": q.OptionD},
 			Selected: a.Selected, Correct: a.Correct, Marked: a.Marked, Guess: a.Guess, Explanation: q.Explanation, Source: q.Source})
 	}
@@ -162,6 +175,9 @@ type Overview struct {
 	Subjects []contracts.Tally      `json:"subjects"`
 	Topics   []contracts.Tally      `json:"topics"`
 	Guess    *contracts.GuessReport `json:"guess"`
+	Totals   Totals                 `json:"totals"`
+	Days     []Day                  `json:"days"`       // the last twelve weeks
+	Real     *Projection            `json:"projection"` // the real exam, only for Pro
 }
 
 // Overview returns progress over time.
@@ -191,12 +207,20 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 		return out, err
 	}
 	out.Streak = Streak(days, today)
+	if out.Totals, err = sumTotals(ctx, s.db, userID); err != nil {
+		return out, err
+	}
+	if out.Days, err = listDays(ctx, s.db, userID); err != nil {
+		return out, err
+	}
 	if pro {
 		stats, err := s.Learner(ctx, userID)
 		if err != nil {
 			return out, err
 		}
 		out.Subjects, out.Topics, out.Guess = stats.Subjects, stats.Topics, &stats.Guess
+		real := Project(stats.Subjects, penalty(stats.Guess.BreakEven))
+		out.Real = &real
 		if out.Trend, err = listTrend(ctx, s.db, userID, recentLimit); err != nil {
 			return out, err
 		}
@@ -204,10 +228,25 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 	return out, nil
 }
 
+// penalty turns the break-even point back into the cost of a wrong answer: one in three means 0.5.
+func penalty(breakEven float64) float64 { return math.Round(100*breakEven/(1-breakEven)) / 100 }
+
+// tallies counts the answers of the recent exams before a moment.
+func (s *Service) tallies(ctx context.Context, userID uuid.UUID, before time.Time) ([]contracts.Tally, error) {
+	ids, err := recentAttempts(ctx, s.db, userID, before, recentLimit)
+	if err != nil {
+		return nil, err
+	}
+	return topicTallies(ctx, s.db, ids)
+}
+
+// newest is how many exams count as "now" when the progress page compares with earlier ones.
+const newest = 3
+
 // Learner returns anonymous numbers for the AI coach. It implements contracts.StatsSource.
 func (s *Service) Learner(ctx context.Context, userID uuid.UUID) (contracts.LearnerStats, error) {
 	var out contracts.LearnerStats
-	ids, err := recentAttempts(ctx, s.db, userID, recentLimit)
+	ids, err := recentAttempts(ctx, s.db, userID, time.Now().Add(time.Minute), recentLimit)
 	if err != nil {
 		return out, err
 	}
@@ -221,6 +260,15 @@ func (s *Service) Learner(ctx context.Context, userID uuid.UUID) (contracts.Lear
 	}
 	out.Attempts, out.Guess = len(ids), g.report()
 	out.Subjects, out.Topics = RollUp(tallies)
+	if len(ids) > newest { // compare with the exams before the newest three
+		earlier, err := topicTallies(ctx, s.db, ids[newest:])
+		if err != nil {
+			return out, err
+		}
+		subjects, topics := RollUp(earlier)
+		compare(out.Subjects, subjects)
+		compare(out.Topics, topics)
+	}
 	for _, t := range out.Subjects {
 		out.Total += t.Total
 		out.Answered += t.Correct + t.Wrong

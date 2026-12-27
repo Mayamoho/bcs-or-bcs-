@@ -71,7 +71,7 @@ var (
 
 // rulesVersion is stored with each answer. Raise it after changing the rules or the data
 // below: older answers are then written again when a learner asks.
-const rulesVersion = 4
+const rulesVersion = 5
 
 // The question text comes from our own bank, but it is still treated as data. That
 // way a strange question cannot give the model new orders.

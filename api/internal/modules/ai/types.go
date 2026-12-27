@@ -38,10 +38,13 @@ type StrategyRequest struct {
 	Language string
 }
 
-// Point is a title with one or two sentences.
+// Point is a weak subject: its name, one or two sentences, and the numbers behind them.
 type Point struct {
-	Title  string `json:"title"`
-	Detail string `json:"detail"`
+	Title     string  `json:"title"`
+	Detail    string  `json:"detail"`
+	SubjectID int     `json:"subject_id"`
+	Accuracy  float64 `json:"accuracy"`
+	AtStake   float64 `json:"marks_at_stake"`
 }
 
 // DayPlan is one day of the study plan.
@@ -49,6 +52,9 @@ type DayPlan struct {
 	Day   int    `json:"day"`
 	Focus string `json:"focus"`
 	Task  string `json:"task"`
+	// The exercise of the day, so the app can start it with one tap.
+	Mode      string `json:"mode"`
+	SubjectID int    `json:"subject_id"` // 0 = all subjects
 }
 
 // Strategy is a personal study plan for seven days.

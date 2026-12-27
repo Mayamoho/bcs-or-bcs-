@@ -24,6 +24,8 @@ type Summary struct {
 	Skipped       int       `json:"skipped"`
 	Score         float64   `json:"score"`
 	FullMarks     float64   `json:"full_marks"`
+	MarksRight    float64   `json:"marks_right"` // for one right answer
+	MarksWrong    float64   `json:"marks_wrong"` // lost by one wrong answer
 	Percentage    float64   `json:"percentage"`
 	PassPercent   int       `json:"pass_percent"`
 	Passed        bool      `json:"passed"`
@@ -39,12 +41,12 @@ type AdminAttempt struct {
 }
 
 const summaryColumns = `a.id, a.user_id, a.mode::text, a.status::text, a.question_count, a.correct_count, a.wrong_count, a.skipped_count,
-	a.score_x100 / 100.0::float8, (a.question_count * a.marks_correct_x100) / 100.0::float8, a.percentage::float8, a.pass_percent, a.passed, a.started_at, a.submitted_at`
+	a.score_x100 / 100.0::float8, (a.question_count * a.marks_correct_x100) / 100.0::float8, a.marks_correct_x100 / 100.0::float8, a.marks_wrong_x100 / 100.0::float8, a.percentage::float8, a.pass_percent, a.passed, a.started_at, a.submitted_at`
 
 // summaryTargets lists the fields in the order of summaryColumns.
 func summaryTargets(s *Summary) []any {
 	return []any{&s.ID, &s.UserID, &s.Mode, &s.Status, &s.QuestionCount, &s.Correct, &s.Wrong, &s.Skipped,
-		&s.Score, &s.FullMarks, &s.Percentage, &s.PassPercent, &s.Passed, &s.StartedAt, &s.SubmittedAt}
+		&s.Score, &s.FullMarks, &s.MarksRight, &s.MarksWrong, &s.Percentage, &s.PassPercent, &s.Passed, &s.StartedAt, &s.SubmittedAt}
 }
 
 // getSummary reads the headline of one finished exam.
@@ -127,7 +129,7 @@ func adminAttempts(ctx context.Context, q database.Querier, search string, p htt
 
 // topicTallies counts answers per topic for the given attempts.
 func topicTallies(ctx context.Context, q database.Querier, attempts []uuid.UUID) ([]contracts.Tally, error) {
-	rows, err := q.Query(ctx, `SELECT s.id, s.name, s.name_bn, t.name, s.syllabus_marks, count(*),
+	rows, err := q.Query(ctx, `SELECT s.id, s.name, s.name_bn, t.id, t.name, t.name_bn, s.syllabus_marks, count(*),
 			count(*) FILTER (WHERE aq.selected_option = aq.correct_option),
 			count(*) FILTER (WHERE aq.selected_option <> aq.correct_option),
 			count(*) FILTER (WHERE aq.selected_option IS NULL)
@@ -137,7 +139,7 @@ func topicTallies(ctx context.Context, q database.Querier, attempts []uuid.UUID)
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (t contracts.Tally, err error) {
-		err = row.Scan(&t.SubjectID, &t.Subject, &t.SubjectBn, &t.Topic, &t.SyllabusMarks, &t.Total, &t.Correct, &t.Wrong, &t.Skipped)
+		err = row.Scan(&t.SubjectID, &t.Subject, &t.SubjectBn, &t.TopicID, &t.Topic, &t.TopicBn, &t.SyllabusMarks, &t.Total, &t.Correct, &t.Wrong, &t.Skipped)
 		return t, err
 	})
 }
@@ -155,10 +157,11 @@ func countGuesses(ctx context.Context, q database.Querier, attempts []uuid.UUID)
 	return g, err
 }
 
-// recentAttempts returns the newest finished exams. Advice uses only these, so
-// old mistakes stop counting when a learner improves.
-func recentAttempts(ctx context.Context, q database.Querier, userID uuid.UUID, limit int) ([]uuid.UUID, error) {
-	rows, err := q.Query(ctx, `SELECT id FROM attempts WHERE user_id = $1 AND status <> 'in_progress' ORDER BY started_at DESC LIMIT $2`, userID, limit)
+// recentAttempts returns the newest finished exams that started before a moment. Advice uses
+// only these, so old mistakes stop counting when a learner improves. Vault retries are left
+// out like in the averages, because their questions were chosen for being difficult.
+func recentAttempts(ctx context.Context, q database.Querier, userID uuid.UUID, before time.Time, limit int) ([]uuid.UUID, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM attempts WHERE user_id = $1 AND status <> 'in_progress' AND started_at < $2`+scored+` ORDER BY started_at DESC LIMIT $3`, userID, before, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -177,6 +180,48 @@ func activeDays(ctx context.Context, q database.Querier, userID uuid.UUID) (days
 	}
 	days, err = pgx.CollectRows(rows, pgx.RowTo[time.Time])
 	return days, today, err
+}
+
+// Day is the work of one day in Dhaka time.
+type Day struct {
+	Date      string `json:"date"` // 2026-12-28
+	Exams     int    `json:"exams"`
+	Questions int    `json:"questions"` // answered ones
+	Minutes   int    `json:"minutes"`
+}
+
+// calendarDays is how far the activity calendar looks back: twelve weeks.
+const calendarDays = 84
+
+// listDays returns the days with at least one finished exam, oldest first.
+func listDays(ctx context.Context, q database.Querier, userID uuid.UUID) ([]Day, error) {
+	rows, err := q.Query(ctx, `SELECT to_char((submitted_at AT TIME ZONE 'Asia/Dhaka')::date, 'YYYY-MM-DD') AS d, count(*), sum(correct_count + wrong_count),
+			ceil(sum(extract(epoch FROM submitted_at - started_at)) / 60)::int
+		FROM attempts WHERE user_id = $1 AND status <> 'in_progress' AND (submitted_at AT TIME ZONE 'Asia/Dhaka')::date > (now() AT TIME ZONE 'Asia/Dhaka')::date - $2::int
+		GROUP BY d ORDER BY d`, userID, calendarDays)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Day])
+}
+
+// Totals are the sums over all finished exams.
+type Totals struct {
+	Questions int     `json:"questions"`     // answered ones
+	Minutes   int     `json:"minutes"`       // time spent in exams
+	LostMarks float64 `json:"lost_marks"`    // taken away for wrong answers
+	Pace      float64 `json:"pace_seconds"`  // for one question, without vault retries
+	Mistakes  int     `json:"wrong_answers"` // number of wrong answers
+}
+
+// sumTotals adds up everything a learner did.
+func sumTotals(ctx context.Context, q database.Querier, userID uuid.UUID) (t Totals, err error) {
+	err = q.QueryRow(ctx, `SELECT COALESCE(sum(correct_count + wrong_count), 0), COALESCE(ceil(sum(extract(epoch FROM submitted_at - started_at)) / 60), 0)::int,
+			COALESCE(sum(wrong_count * marks_wrong_x100), 0) / 100.0::float8,
+			COALESCE(sum(extract(epoch FROM submitted_at - started_at)) FILTER (WHERE mode <> 'vault_retry') / NULLIF(sum(question_count) FILTER (WHERE mode <> 'vault_retry'), 0), 0)::float8,
+			COALESCE(sum(wrong_count), 0)
+		FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`, userID).Scan(&t.Questions, &t.Minutes, &t.LostMarks, &t.Pace, &t.Mistakes)
+	return t, err
 }
 
 // answerRow is one answered question of a finished exam.

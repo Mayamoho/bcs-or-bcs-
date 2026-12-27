@@ -209,3 +209,28 @@ func TestNewestKeepsTheLatestChange(t *testing.T) {
 		}
 	}
 }
+
+// A topic with few questions is filled up with the rest of its subject.
+func TestTopicComesFirst(t *testing.T) {
+	var index []contracts.QuestionRef
+	for i := range 20 {
+		index = append(index, contracts.QuestionRef{ID: int64(i + 1), SubjectID: 1 + i/15, TopicID: 1 + i/3}) // topic 2 = questions 4 to 6
+	}
+	subjects := []contracts.Subject{{ID: 1, SyllabusMarks: 30}, {ID: 2, SyllabusMarks: 10}}
+	picked := bankSelector{index: index, subjects: subjects, seen: map[int64]int{4: 9, 5: 9, 6: 9}, only: 1, topic: 2}.Pick(10)
+	if len(picked) != 10 {
+		t.Fatalf("picked %d questions", len(picked))
+	}
+	found := 0
+	for _, id := range picked {
+		if id > 15 {
+			t.Errorf("question %d is from another subject", id)
+		}
+		if id >= 4 && id <= 6 {
+			found++
+		}
+	}
+	if found != 3 { // although the learner saw them most often
+		t.Errorf("%d of 3 questions of the topic", found)
+	}
+}
