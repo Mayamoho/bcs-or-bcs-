@@ -1,8 +1,10 @@
 // Command devdb starts a real PostgreSQL on your computer without Docker or an
 // installation. The first run downloads it. Press Ctrl+C to stop. For development only.
+// With -reset it deletes the old development data first.
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"os/signal"
@@ -13,10 +15,18 @@ import (
 )
 
 func main() {
+	reset := flag.Bool("reset", false, "delete the development data and start empty")
+	flag.Parse()
 	root, err := filepath.Abs(".devdb") // ignored by git
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+	if *reset {
+		if err := os.RemoveAll(filepath.Join(root, "data")); err != nil {
+			fmt.Fprintln(os.Stderr, "stop the running database first:", err)
+			os.Exit(1)
+		}
 	}
 	db := embedded.NewDatabase(embedded.DefaultConfig().
 		Version(embedded.V17).

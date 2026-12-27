@@ -354,7 +354,11 @@ func (s *Service) Grant(ctx context.Context, actor, userID uuid.UUID, days int) 
 			return err
 		}
 		start, end := Period(time.Now(), current, days)
-		return insertSubscription(ctx, tx, userID, nil, "pro_month", start, end)
+		var plan string // the plan with the most similar length gives the period its name
+		if err := tx.QueryRow(ctx, `SELECT code FROM plans ORDER BY abs(duration_days - $1) LIMIT 1`, days).Scan(&plan); err != nil {
+			return err
+		}
+		return insertSubscription(ctx, tx, userID, nil, plan, start, end)
 	})
 	if database.IsNoRows(err) {
 		return apperr.NotFound("This user")

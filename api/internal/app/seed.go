@@ -132,7 +132,7 @@ func (a *App) seedHistory(ctx context.Context, userID uuid.UUID) error {
 				rows.Close()
 				return err
 			}
-			skill := 0.45 + 0.05*float64(n) + 0.04*float64(subject%4) // improves a little with each exam
+			skill := 0.5 + 0.06*float64(n) + 0.04*float64(subject%4) // improves a little with each exam
 			guess := rand.Float64() < 0.2
 			if guess {
 				skill = 0.3
