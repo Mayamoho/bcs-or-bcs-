@@ -25,7 +25,7 @@ Everything below uses free plans.
 | `DATABASE_URL` | the Neon address |
 | `APP_ORIGIN` | the address of the web app. If you know it already, for example `https://bcs-or-bcs.vercel.app`, enter it. Otherwise enter `https://example.com` and correct it in step 3 |
 | `SEED_DEMO_PASSWORD` | your own password for the three test accounts. Not the one from the README |
-| `GEMINI_API_KEY` | optional, from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_API_KEY` | optional, from [Google AI Studio](https://aistudio.google.com/apikey). To add it later: **Environment > Edit > Add variable** in Render. The log then says `"ai":true` at the next start |
 | `REDIS_URL` | leave empty for one copy of the API |
 
 3. When the service is live, `https://YOUR-API.onrender.com/readyz` answers `{"ready":true}`. The tables, questions and accounts exist already.

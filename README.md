@@ -192,7 +192,7 @@ flowchart LR
 - **The key stays on the server.** It is read from `GEMINI_API_KEY` in the Go API. The browser never receives it, and CI searches the browser files for it.
 - **Fallback mode.** Without a key, or when Gemini fails, the built-in coach answers with a hand-written everyday example for each question and a plan calculated from the learner's results. After three failures in a row, Gemini is skipped for a minute, so learners do not wait for a broken service.
 - **Saving cost.** An explanation is stored for the question, the chosen option and the language. The next learner with the same mistake gets it at once.
-- **Privacy.** Prompts contain question text and numbers, never a name or email.
+- **Privacy.** Prompts contain question text and numbers, never a name or email. On the free tier Google may use this content to improve its products.
 - Each answer says whether the AI or the built-in coach wrote it.
 
 ## Tests
