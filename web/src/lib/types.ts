@@ -110,6 +110,7 @@ export type Overview = {
   best_percent: number;
   streak_days: number;
   recent: Summary[];
+  trend: Summary[] | null; // for the chart, without vault retries
   subjects: Tally[] | null;
   topics: Tally[] | null;
   guess: GuessReport | null;

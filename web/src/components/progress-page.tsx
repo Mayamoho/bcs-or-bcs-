@@ -27,17 +27,20 @@ export function ProgressPage() {
             </div>
           ) : (
             <>
-              <dl className="mt-4 mb-7 flex flex-wrap gap-x-9 gap-y-3">
+              <dl className="mt-4 flex flex-wrap gap-x-9 gap-y-3">
                 <Figure label={t("average")} value={`${n(Math.round(o.average_percent))}%`} />
                 <Figure label={t("best")} value={`${n(Math.round(o.best_percent))}%`} />
                 <Figure label={t("exams")} value={n(o.exams)} />
               </dl>
+              <p className="mt-2 mb-7 max-w-prose text-sm text-soft">{o.is_pro && t("scoreNote")}</p>
               {o.is_pro ? (
                 <div className="mb-9 grid gap-9 lg:grid-cols-2">
-                  <section>
-                    <h2>{t("trend")}</h2>
-                    <TrendChart exams={[...o.recent].reverse()} />
-                  </section>
+                  {!!o.trend?.length && (
+                    <section>
+                      <h2>{t("trend")}</h2>
+                      <TrendChart exams={[...o.trend].reverse()} />
+                    </section>
+                  )}
                   <section>
                     <h2 className="mb-3">{t("guessCoach")}</h2>
                     {o.guess && <GuessPanel report={o.guess} />}

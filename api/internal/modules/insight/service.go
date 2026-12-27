@@ -158,6 +158,7 @@ type Overview struct {
 	Best     float64                `json:"best_percent"`
 	Streak   int                    `json:"streak_days"`
 	Recent   []Summary              `json:"recent"` // newest first
+	Trend    []Summary              `json:"trend"`  // the same for the chart, without vault retries
 	Subjects []contracts.Tally      `json:"subjects"`
 	Topics   []contracts.Tally      `json:"topics"`
 	Guess    *contracts.GuessReport `json:"guess"`
@@ -182,9 +183,7 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 		return out, err
 	}
 	out.Exams, out.Recent = total, httpx.NewList(recent, total, httpx.Page{}).Items
-	err = s.db.QueryRow(ctx, `SELECT COALESCE(round(avg(percentage), 1), 0)::float8, COALESCE(max(percentage), 0)::float8
-		FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`, userID).Scan(&out.Average, &out.Best)
-	if err != nil {
+	if out.Average, out.Best, err = averageAndBest(ctx, s.db, userID); err != nil {
 		return out, err
 	}
 	days, today, err := activeDays(ctx, s.db, userID)
@@ -198,6 +197,9 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 			return out, err
 		}
 		out.Subjects, out.Topics, out.Guess = stats.Subjects, stats.Topics, &stats.Guess
+		if out.Trend, err = listTrend(ctx, s.db, userID, recentLimit); err != nil {
+			return out, err
+		}
 	}
 	return out, nil
 }

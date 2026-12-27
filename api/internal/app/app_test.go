@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -714,6 +715,30 @@ func TestReportsAndAudit(t *testing.T) {
 	admin.want(200, "PUT", "/admin/settings/ai_daily_limit", m{"value": 30})
 	admin.want(422, "PUT", "/admin/settings/vault_mastery_target", m{"value": 0})
 	admin.want(404, "PUT", "/admin/settings/secret", m{"value": 1})
+}
+
+// A vault retry repeats questions whose answers the learner has just read. Its high
+// score must not raise the average, the best score or the chart.
+func TestVaultRetriesDoNotRaiseTheScores(t *testing.T) {
+	c := proLearner(t)
+	c.take("daily_practice", "wwwccccccc") // 7 right and 3 wrong = 5.5 of 10 marks
+	c.take("vault_retry", "ccc")           // 100%, but only with known questions
+	o := c.want(200, "GET", "/analytics/overview", nil)
+	if o["average_percent"] != 55.0 || o["best_percent"] != 55.0 {
+		t.Errorf("average %v and best %v, want 55 for both", o["average_percent"], o["best_percent"])
+	}
+	if trend, _ := o["trend"].([]any); len(trend) != 1 || trend[0].(m)["mode"] != "daily_practice" {
+		t.Errorf("chart = %v, want only the daily practice", o["trend"])
+	}
+	if o["exams"] != 2.0 || len(o["recent"].([]any)) != 2 { // the lists still show every exam
+		t.Errorf("%v exams, recent = %v", o["exams"], o["recent"])
+	}
+	testStore.Delete(context.Background(), "admin:dashboard") // another test may have filled this short cache
+	totals := staff(t, "admin").want(200, "GET", "/admin/dashboard", nil)["totals"].(m)
+	want := number(t, `SELECT round(avg(percentage))::int FROM attempts WHERE status <> 'in_progress' AND mode <> 'vault_retry'`)
+	if got := math.Round(totals["average_percent"].(float64)); got != float64(want) {
+		t.Errorf("admin average = %v, want %d", got, want)
+	}
 }
 
 func TestProProgressPage(t *testing.T) {

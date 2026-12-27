@@ -161,6 +161,7 @@ Three rules live in the database itself, so no race condition can break them:
 
 - Every limit is checked **in the API**. Hiding a button is never the protection. The answer is HTTP 402 with a code such as `PLAN_LIMIT`, and the app shows the plans.
 - A day starts at midnight in Dhaka.
+- Vault retries do not count towards average, best score and chart. Their questions are already known, so the scores would look too good.
 - Pro status is calculated from the subscription dates, so it ends by itself on the expiry date. A renewal starts when the current period ends, so no paid day is lost.
 - Admins change all limits under "Exam rules and limits", without a new release.
 

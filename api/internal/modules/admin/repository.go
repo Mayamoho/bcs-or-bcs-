@@ -114,7 +114,7 @@ func totals(ctx context.Context, q database.Querier) (Totals, error) {
 		(SELECT COALESCE(sum(amount_bdt), 0) FROM payments WHERE status = 'succeeded' AND completed_at > now() - interval '30 days'),
 		(SELECT count(*) FROM attempts WHERE status <> 'in_progress'),
 		(SELECT count(*) FROM attempts WHERE started_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Dhaka') AT TIME ZONE 'Asia/Dhaka'),
-		(SELECT COALESCE(avg(percentage), 0)::float8 FROM attempts WHERE status <> 'in_progress'),
+		(SELECT COALESCE(avg(percentage), 0)::float8 FROM attempts WHERE status <> 'in_progress' AND mode <> 'vault_retry'), -- retries repeat known questions
 		(SELECT count(*) FROM questions WHERE deleted_at IS NULL),
 		(SELECT count(*) FROM question_reports WHERE status = 'open')`).
 		Scan(&t.Users, &t.NewUsers7d, &t.ActivePro, &t.RevenueBDT, &t.Revenue30dBDT, &t.ExamsFinished, &t.ExamsToday,

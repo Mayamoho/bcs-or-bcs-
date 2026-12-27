@@ -63,6 +63,28 @@ func expiredAttempts(ctx context.Context, q database.Querier, userID uuid.UUID) 
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
+// scored leaves out vault retries. They repeat questions whose answers the learner has
+// just read, so their high scores would make the average and the chart look too good.
+const scored = ` AND mode <> '` + contracts.ModeVaultRetry + `'`
+
+// averageAndBest returns the two percentages of the progress page.
+func averageAndBest(ctx context.Context, q database.Querier, userID uuid.UUID) (average, best float64, err error) {
+	err = q.QueryRow(ctx, `SELECT COALESCE(round(avg(percentage), 1), 0)::float8, COALESCE(max(percentage), 0)::float8
+		FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`+scored, userID).Scan(&average, &best)
+	return average, best, err
+}
+
+// listTrend returns the last scores for the chart, newest first.
+func listTrend(ctx context.Context, q database.Querier, userID uuid.UUID, limit int) ([]Summary, error) {
+	rows, err := q.Query(ctx, `SELECT `+summaryColumns+` FROM attempts a WHERE a.user_id = $1 AND a.status <> 'in_progress'`+scored+`
+		ORDER BY a.started_at DESC LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanSummary)
+}
+
+// listHistory returns every finished exam, vault retries too.
 func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, p httpx.Page) ([]Summary, int, error) {
 	var total int
 	if err := q.QueryRow(ctx, `SELECT count(*) FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`, userID).Scan(&total); err != nil {
@@ -73,11 +95,13 @@ func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, p ht
 	if err != nil {
 		return nil, 0, err
 	}
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (s Summary, err error) {
-		err = row.Scan(summaryTargets(&s)...)
-		return s, err
-	})
+	list, err := pgx.CollectRows(rows, scanSummary)
 	return list, total, err
+}
+
+func scanSummary(row pgx.CollectableRow) (s Summary, err error) {
+	err = row.Scan(summaryTargets(&s)...)
+	return s, err
 }
 
 func adminAttempts(ctx context.Context, q database.Querier, search string, p httpx.Page) ([]AdminAttempt, int, error) {

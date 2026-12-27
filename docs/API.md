@@ -102,7 +102,7 @@ A change describes the whole state of one question. `client_seq` grows with each
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/analytics/overview` | average, best, streak, last exams. Pro: subjects with `marks_at_stake`, topics, Guess Coach |
+| GET | `/analytics/overview` | average, best, streak, last exams. Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), subjects with `marks_at_stake`, topics, Guess Coach |
 | GET | `/vault?status=active` or `mastered` | counts, target and questions with `correct_streak` |
 | POST | `/questions/{id}/report` | send `{reason, note}`. `reason` is `wrong_answer`, `typo`, `outdated` or `unclear` |
 
