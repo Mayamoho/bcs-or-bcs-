@@ -90,6 +90,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 		// Visitors.
 		identityH.Public(r)
 		billingH.Public(r)
+		examH.Public(r)
 
 		// Logged-in users.
 		r.Group(func(r chi.Router) {

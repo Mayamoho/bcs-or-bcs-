@@ -62,6 +62,13 @@ func updateProfile(ctx context.Context, q database.Querier, id uuid.UUID, name s
 		WHERE id = $1 RETURNING `+userColumns, id, name, target))
 }
 
+// restoreUser gives a shared account its original name, role and status back.
+func restoreUser(ctx context.Context, q database.Querier, id uuid.UUID, name, role string) error {
+	_, err := q.Exec(ctx, `UPDATE users SET name = $2, role = $3::user_role, status = 'active', updated_at = now()
+		WHERE id = $1 AND (name, role, status) IS DISTINCT FROM ($2, $3::user_role, 'active'::user_status)`, id, name, role)
+	return err
+}
+
 // updatePassword stores the hash of a new password.
 func updatePassword(ctx context.Context, q database.Querier, id uuid.UUID, hash string) error {
 	_, err := q.Exec(ctx, `UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`, id, hash)

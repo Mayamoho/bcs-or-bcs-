@@ -226,6 +226,9 @@ func (s *Service) ChangePassword(ctx context.Context, id uuid.UUID, current, nex
 	if err != nil {
 		return Tokens{}, err
 	}
+	if isShared(user.Email) {
+		return Tokens{}, errShared
+	}
 	ok, err := CheckPassword(ctx, current, user.PasswordHash)
 	if err != nil {
 		return Tokens{}, err
@@ -286,6 +289,9 @@ func (s *Service) SetAccess(ctx context.Context, actor, id uuid.UUID, role, stat
 	err := database.WithTx(ctx, s.db, func(tx pgx.Tx) (err error) {
 		if user, err = setAccess(ctx, tx, id, role, status); err != nil {
 			return err
+		}
+		if isShared(user.Email) {
+			return errShared // the change above is rolled back
 		}
 		if status == "suspended" {
 			return revokeAll(ctx, tx, id) // end every login now
@@ -357,18 +363,47 @@ func checkTarget(f map[string]string, target int) {
 	}
 }
 
-// EnsureUser creates an account with a given role if the email is free. Only the
-// seed command uses it.
+// SharedAccounts are the logins of the seed command. Reviewers and testers use them at
+// the same time, so nobody may change their password, role or status.
+const (
+	SharedAdmin = "admin@bcs.test"
+	SharedFree  = "free@bcs.test"
+	SharedPro   = "pro@bcs.test"
+)
+
+var errShared = apperr.Forbidden("This is a shared test account, so its password and access cannot be changed. Create your own account to try this.")
+
+// isShared says whether an email belongs to one of the shared accounts.
+func isShared(email string) bool {
+	return email == SharedAdmin || email == SharedFree || email == SharedPro
+}
+
+// EnsureUser creates a shared account, or repairs the existing one: name, role, status and
+// password become what the seed command says. It returns true for a new account.
 func EnsureUser(ctx context.Context, db *pgxpool.Pool, name, email, password, role string) (uuid.UUID, bool, error) {
-	if existing, err := userByEmail(ctx, db, email); err == nil {
-		return existing.ID, false, nil // keep the account as it is
-	} else if !database.IsNoRows(err) {
+	user, err := userByEmail(ctx, db, email)
+	isNew := database.IsNoRows(err)
+	if err != nil && !isNew {
 		return uuid.Nil, false, err
+	}
+	if !isNew {
+		if err := restoreUser(ctx, db, user.ID, name, role); err != nil {
+			return uuid.Nil, false, err
+		}
+		if ok, err := CheckPassword(ctx, password, user.PasswordHash); err == nil && ok {
+			return user.ID, false, nil
+		}
 	}
 	hash, err := HashPassword(ctx, password)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	u, err := insertUser(ctx, db, name, email, hash, 52, role)
-	return u.ID, true, err
+	if isNew {
+		user, err = insertUser(ctx, db, name, email, hash, 52, role)
+		return user.ID, true, err
+	}
+	if err := updatePassword(ctx, db, user.ID, hash); err != nil {
+		return uuid.Nil, false, err
+	}
+	return user.ID, false, revokeAll(ctx, db, user.ID) // logins with the old password end
 }

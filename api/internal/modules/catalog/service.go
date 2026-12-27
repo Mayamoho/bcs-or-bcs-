@@ -21,8 +21,9 @@ import (
 )
 
 const (
-	indexKey = "catalog:index"
-	treeKey  = "catalog:tree"
+	indexKey    = "catalog:index"
+	officialKey = "catalog:official"
+	treeKey     = "catalog:tree"
 )
 
 // subjectInfo is what we know about an official subject.
@@ -62,7 +63,14 @@ func NewService(db *pgxpool.Pool, c cache.Store, rec contracts.Recorder) *Servic
 // can be cached and shuffled in memory instead of sorting the table at random.
 func (s *Service) Index(ctx context.Context) ([]contracts.QuestionRef, error) {
 	return cache.Remember(ctx, s.cache, indexKey, 10*time.Minute, func(ctx context.Context) ([]contracts.QuestionRef, error) {
-		return questionIndex(ctx, s.db)
+		return questionIndex(ctx, s.db, "")
+	})
+}
+
+// Official returns the ID and subject of the questions that MARKORA supplied.
+func (s *Service) Official(ctx context.Context) ([]contracts.QuestionRef, error) {
+	return cache.Remember(ctx, s.cache, officialKey, 10*time.Minute, func(ctx context.Context) ([]contracts.QuestionRef, error) {
+		return questionIndex(ctx, s.db, "official")
 	})
 }
 
@@ -90,7 +98,7 @@ func (s *Service) Subjects(ctx context.Context) ([]contracts.Subject, error) {
 
 // changed clears the cache after an edit and writes the audit log.
 func (s *Service) changed(ctx context.Context, actor uuid.UUID, action, entity, id string) {
-	s.cache.Delete(ctx, indexKey, treeKey)
+	s.cache.Delete(ctx, indexKey, officialKey, treeKey)
 	s.recorder.Audit(ctx, actor, action, entity, id)
 }
 

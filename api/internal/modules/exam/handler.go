@@ -16,6 +16,12 @@ type Handler struct{ svc *Service }
 // NewHandler creates the handler.
 func NewHandler(svc *Service) *Handler { return &Handler{svc} }
 
+// Public registers routes that need no login.
+func (h *Handler) Public(r chi.Router) {
+	r.Get("/demo/questions", httpx.Handle(h.demoQuestions))
+	r.Post("/demo/check", httpx.Handle(h.demoCheck))
+}
+
 // Private registers routes for learners.
 func (h *Handler) Private(r chi.Router) {
 	r.Get("/exams", httpx.Handle(h.modes))

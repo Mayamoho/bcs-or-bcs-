@@ -60,6 +60,8 @@ func (q Question) Option(letter string) string {
 // QuestionBank is provided by catalog.
 type QuestionBank interface {
 	Index(ctx context.Context) ([]QuestionRef, error)
+	// Official returns only the supplied questions, which visitors may try without a login.
+	Official(ctx context.Context) ([]QuestionRef, error)
 	// LoadAll also returns deleted questions, because old papers still show them.
 	LoadAll(ctx context.Context, ids []int64) (map[int64]Question, error)
 	Subjects(ctx context.Context) ([]Subject, error)

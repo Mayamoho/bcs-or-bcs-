@@ -131,7 +131,7 @@ func TestEveryRouteChecksPermissions(t *testing.T) {
 	visitor, free, admin := newClient(t), learner(t), staff(t, "admin")
 	editor := learner(t)
 	admin.want(200, "PATCH", "/admin/users/"+editor.id, m{"role": "editor", "status": "active"})
-	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true}
+	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/demo/questions": true, "/demo/check": true}
 	checked := 0
 	err := chi.Walk(theApp.Handler.(chi.Router), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		path, isAPI := strings.CutPrefix(route, "/api/v1")
@@ -185,6 +185,79 @@ func TestFunnelStartsWithEveryLearner(t *testing.T) {
 	if first["name"] != "signed_up" || first["users"] != float64(learners) {
 		t.Errorf("first step = %v, want %d learners", first, learners)
 	}
+}
+
+// Friends and reviewers use the same three logins. Nobody may lock the others out.
+func TestSharedAccountsCannotBeTakenOver(t *testing.T) {
+	free, admin := staff(t, "free"), staff(t, "admin")
+	free.want(403, "POST", "/me/password", m{"current_password": demoPassword, "new_password": "Taken0ver!"})
+	admin.want(403, "PATCH", "/admin/users/"+free.id, m{"role": "learner", "status": "suspended"})
+	admin.want(403, "PATCH", "/admin/users/"+free.id, m{"role": "editor", "status": "active"})
+}
+
+// Whatever happened to the shared accounts, the next start of the server repairs them.
+func TestSeedRepairsSharedAccounts(t *testing.T) {
+	admin, pro, other := staff(t, "admin"), staff(t, "pro"), learner(t)
+	sql(t, `UPDATE users SET name = 'Hacked', role = 'editor', status = 'suspended',
+		password_hash = (SELECT password_hash FROM users WHERE id = $2) WHERE id = $1`, pro.id, other.id)
+	admin.want(200, "POST", "/admin/users/"+pro.id+"/grant", m{"days": 0}) // Pro is gone too
+	if err := theApp.Seed(context.Background(), testConfig()); err != nil {
+		t.Fatal(err)
+	}
+	pro = staff(t, "pro") // the login works again
+	me := pro.want(200, "GET", "/me", nil)
+	if me["name"] != "Demo Pro Learner" || me["role"] != "learner" || pro.want(200, "GET", "/subscription", nil)["is_pro"] != true {
+		t.Errorf("after the repair: %v", me)
+	}
+}
+
+// ------------------------------------------------------------- visitors
+
+func TestVisitorsCanTryQuestions(t *testing.T) {
+	visitor := newClient(t)
+	_, text := visitor.raw("GET", "/demo/questions", nil)
+	for _, secret := range []string{"correct_option", "explanation", "simple_example"} {
+		if strings.Contains(text, secret) {
+			t.Errorf("the questions must not contain %q", secret)
+		}
+	}
+	questions := visitor.want(200, "GET", "/demo/questions", nil)["questions"].([]any)
+	subjects, ids := map[any]bool{}, []int64{}
+	for _, q := range questions {
+		subjects[q.(m)["subject"]] = true
+		ids = append(ids, int64(q.(m)["id"].(float64)))
+	}
+	if len(questions) != 10 || len(subjects) != 10 {
+		t.Errorf("%d questions from %d subjects, want one from each of the ten", len(questions), len(subjects))
+	}
+	if n := number(t, `SELECT count(*) FROM questions WHERE id = ANY($1) AND source = 'official'`, ids); n != 10 {
+		t.Errorf("%d of 10 questions are from the supplied dataset", n)
+	}
+	if _, again := visitor.raw("GET", "/demo/questions", nil); again == text {
+		t.Error("the questions must change with every visit")
+	}
+
+	// One right, one wrong, one empty: 1 - 0.5 = 0.5 marks.
+	var right string
+	if err := db.QueryRow(context.Background(), `SELECT correct_option FROM questions WHERE id = $1`, ids[0]).Scan(&right); err != nil {
+		t.Fatal(err)
+	}
+	var second string
+	if err := db.QueryRow(context.Background(), `SELECT correct_option FROM questions WHERE id = $1`, ids[1]).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	wrong := map[bool]string{true: "B", false: "A"}[second == "A"]
+	r := visitor.want(200, "POST", "/demo/check", m{"answers": []m{{"id": ids[0], "selected_option": right}, {"id": ids[1], "selected_option": wrong}, {"id": ids[2], "selected_option": nil}}})
+	first := r["items"].([]any)[0].(m)
+	if r["score"] != 0.5 || r["correct"] != 1.0 || r["wrong"] != 1.0 || r["skipped"] != 1.0 || first["correct_option"] != right || first["explanation"] == "" || first["simple_example"] == "" {
+		t.Errorf("result = %v", r)
+	}
+
+	// Only the supplied questions are open to visitors, so the real bank stays closed.
+	closed := number(t, `SELECT min(id)::int FROM questions WHERE source = 'sample'`)
+	visitor.want(404, "POST", "/demo/check", m{"answers": []m{{"id": closed, "selected_option": "A"}}})
+	visitor.want(422, "POST", "/demo/check", m{"answers": []m{}})
+	visitor.want(422, "POST", "/demo/check", m{"answers": []m{{"id": ids[0], "selected_option": "Z"}}})
 }
 
 // ------------------------------------------------------------- exams

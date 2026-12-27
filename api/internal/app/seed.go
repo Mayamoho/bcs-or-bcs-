@@ -67,7 +67,9 @@ func (a *App) Seed(ctx context.Context, cfg config.Config) error {
 	return a.seedAccounts(ctx, cfg)
 }
 
-// seedAccounts creates one login per role for reviewers.
+// seedAccounts creates one login per role for reviewers and testers. At every start it also
+// repairs them, so nobody can lock the others out for long. A new SEED_DEMO_PASSWORD takes
+// effect at the next start.
 func (a *App) seedAccounts(ctx context.Context, cfg config.Config) error {
 	password := cfg.SeedDemoPassword
 	if password == "" {
@@ -82,9 +84,9 @@ func (a *App) seedAccounts(ctx context.Context, cfg config.Config) error {
 	}
 	var adminID uuid.UUID
 	for _, u := range []struct{ name, email, role string }{
-		{"Demo Admin", "admin@bcs.test", session.RoleAdmin},
-		{"Demo Free Learner", "free@bcs.test", session.RoleLearner},
-		{"Demo Pro Learner", "pro@bcs.test", session.RoleLearner},
+		{"Demo Admin", identity.SharedAdmin, session.RoleAdmin},
+		{"Demo Free Learner", identity.SharedFree, session.RoleLearner},
+		{"Demo Pro Learner", identity.SharedPro, session.RoleLearner},
 	} {
 		id, created, err := identity.EnsureUser(ctx, a.db, u.name, u.email, password, u.role)
 		if err != nil {
@@ -93,17 +95,20 @@ func (a *App) seedAccounts(ctx context.Context, cfg config.Config) error {
 		if u.role == session.RoleAdmin {
 			adminID = id
 		}
-		if !created {
-			continue
+		if u.email == identity.SharedPro {
+			pro, err := a.billing.IsPro(ctx, id)
+			if err == nil && !pro { // new, or somebody ended it
+				err = a.billing.Grant(ctx, adminID, id, 365)
+			}
+			if err == nil && created {
+				err = a.seedHistory(ctx, id)
+			}
+			if err != nil {
+				return err
+			}
 		}
-		slog.Info("created demo account", "email", u.email)
-		if u.email == "pro@bcs.test" {
-			if err := a.billing.Grant(ctx, adminID, id, 365); err != nil {
-				return err
-			}
-			if err := a.seedHistory(ctx, id); err != nil {
-				return err
-			}
+		if created {
+			slog.Info("created demo account", "email", u.email)
 		}
 	}
 	// 3. A partner code, so the discount can be tried. Only added when it is missing.

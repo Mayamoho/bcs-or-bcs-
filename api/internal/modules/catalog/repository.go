@@ -59,9 +59,11 @@ type Report struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-// questionIndex reads only the ID and the subject of each question, enough to choose from.
-func questionIndex(ctx context.Context, q database.Querier) ([]contracts.QuestionRef, error) {
-	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id FROM questions q JOIN topics t ON t.id = q.topic_id WHERE q.deleted_at IS NULL ORDER BY q.id`)
+// questionIndex reads only the ID and the subject of each question, enough to choose
+// from. An empty source means "all questions".
+func questionIndex(ctx context.Context, q database.Querier, source string) ([]contracts.QuestionRef, error) {
+	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id FROM questions q JOIN topics t ON t.id = q.topic_id
+		WHERE q.deleted_at IS NULL AND ($1 = '' OR q.source::text = $1) ORDER BY q.id`, source)
 	if err != nil {
 		return nil, err
 	}
