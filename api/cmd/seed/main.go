@@ -8,6 +8,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/joho/godotenv"
+
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/app"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/config"
@@ -25,6 +27,7 @@ func main() {
 func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
+	_ = godotenv.Load() // reads api/.env on your own computer; hosts set real variables, which win
 	cfg, err := config.Load()
 	if err != nil {
 		return err

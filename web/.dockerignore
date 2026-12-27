@@ -1,0 +1,7 @@
+# Local files that the image does not need
+node_modules
+.next
+.env*
+e2e
+test-results
+playwright-report

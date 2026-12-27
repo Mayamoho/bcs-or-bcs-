@@ -24,6 +24,17 @@ import (
 // Seed imports the question files and creates the demo accounts. Running it again
 // changes nothing, so it is safe at every start.
 func (a *App) Seed(ctx context.Context, cfg config.Config) error {
+	// Several copies of the API may start together. The lock lets one seed at a time.
+	conn, err := a.db.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtext('seed'))`); err != nil {
+		return err
+	}
+	defer conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext('seed'))`)
+
 	// 1. The supplied dataset first, so it gets the lowest IDs.
 	for _, file := range []struct {
 		name, prefix, source string

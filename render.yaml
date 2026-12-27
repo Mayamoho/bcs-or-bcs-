@@ -1,0 +1,24 @@
+# Render reads this file and creates the API service (New > Blueprint).
+# Values with "sync: false" are secrets: Render asks for them once and keeps them.
+services:
+  - type: web
+    name: bcs-or-bcs-api
+    runtime: docker
+    plan: free
+    region: singapore # the closest region to Bangladesh
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass # deploys a commit only after its tests are green
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: DATABASE_URL, sync: false } # Neon: the direct address, not the "-pooler" one
+      - { key: APP_ORIGIN, sync: false } # address of the web app, for example https://name.vercel.app
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: METRICS_TOKEN, generateValue: true }
+      - { key: SEED_ON_START, value: "true" } # the free plan has no shell for the seed command
+      - { key: SEED_DEMO_PASSWORD, sync: false } # choose your own, 8 or more characters
+      - { key: GEMINI_API_KEY, sync: false } # may stay empty: then the built-in coach answers
+      - { key: REDIS_URL, sync: false } # may stay empty: one copy of the API needs no Redis
+      - { key: TRUSTED_PROXY_HOPS, value: "4" } # compare with "proxies" in the log, see docs/DEPLOYMENT.md

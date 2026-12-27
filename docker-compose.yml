@@ -1,0 +1,69 @@
+# The whole system on one computer:  docker compose up --build   ->  http://localhost:8080
+#
+#   browser -> gateway (Nginx) -> web (Next.js)
+#                              -> api copy 1, api copy 2 (Go) -> db (PostgreSQL), redis
+#
+# The values below are for your own computer only. The live site gets its own secrets.
+name: bcs
+
+services:
+  gateway:
+    image: nginx:1.30-alpine
+    ports: ["8080:80"]
+    volumes: ["./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/login"]
+      interval: 5s
+      retries: 12
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    deploy: { replicas: 2 } # both copies share the database and Redis, so either can answer
+    env_file: [{ path: api/.env, required: false }] # for example your GEMINI_API_KEY
+    environment:
+      APP_ENV: development
+      PORT: "8000"
+      DATABASE_URL: postgres://bcs:bcs@db:5432/bcs?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-development-secret-change-me-please
+      APP_ORIGIN: http://localhost:8080
+      TRUSTED_PROXY_HOPS: "1" # the gateway
+      SEED_ON_START: "true"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
+      interval: 5s
+      retries: 12
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: bcs, POSTGRES_PASSWORD: bcs, POSTGRES_DB: bcs }
+    volumes: ["db:/var/lib/postgresql/data"] # data survives a restart
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bcs"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Only counters and cached answers live here, so nothing is saved to disk.
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  db:

@@ -81,24 +81,63 @@ func TestConfigRefusesUnsafeSettings(t *testing.T) {
 	}
 }
 
-func TestMemoryCache(t *testing.T) {
+// Memory and Redis must behave the same, because the rest of the code cannot tell them apart.
+func TestCacheStores(t *testing.T) {
 	ctx := context.Background()
-	m := cache.NewMemory(50)
-	m.Set(ctx, "k", []byte("v"), 30*time.Millisecond)
-	if v, ok := m.Get(ctx, "k"); !ok || string(v) != "v" {
-		t.Error("value was not stored")
-	}
-	time.Sleep(40 * time.Millisecond)
-	if _, ok := m.Get(ctx, "k"); ok {
-		t.Error("value must expire")
-	}
-	for i := range 500 { // far more than the limit
-		m.Set(ctx, uuid.NewString(), []byte{byte(i)}, time.Minute)
-	}
-	for i := int64(1); i <= 3; i++ {
-		if n, _ := m.Incr(ctx, "count", time.Minute); n != i {
-			t.Errorf("counter = %d, want %d", n, i)
+	stores := map[string]cache.Store{"memory": cache.NewMemory(50)}
+	if url := os.Getenv("TEST_REDIS_URL"); url != "" {
+		store, err := cache.New(ctx, url)
+		if err != nil {
+			t.Fatal(err)
 		}
+		stores["redis"] = store
+	} else if os.Getenv("CI") != "" {
+		t.Error("TEST_REDIS_URL is missing, so Redis was not tested")
+	}
+	for name, store := range stores {
+		t.Run(name, func(t *testing.T) {
+			key := uuid.NewString() // a new key for each run, because Redis remembers old ones
+			store.Set(ctx, key, []byte("v"), 50*time.Millisecond)
+			if v, ok := store.Get(ctx, key); !ok || string(v) != "v" {
+				t.Error("value was not stored")
+			}
+			time.Sleep(80 * time.Millisecond)
+			if _, ok := store.Get(ctx, key); ok {
+				t.Error("value must expire")
+			}
+			for i := int64(1); i <= 3; i++ {
+				if n, err := store.Incr(ctx, key, time.Minute); n != i || err != nil {
+					t.Errorf("counter = %d, want %d, error %v", n, i, err)
+				}
+			}
+			store.Delete(ctx, key)
+			if n, _ := store.Incr(ctx, key, 50*time.Millisecond); n != 1 {
+				t.Errorf("counter after delete = %d, want 1", n)
+			}
+			time.Sleep(80 * time.Millisecond)
+			if n, _ := store.Incr(ctx, key, time.Minute); n != 1 {
+				t.Errorf("counter in a new window = %d, want 1", n)
+			}
+		})
+	}
+}
+
+// Memory is limited on small servers, so old entries must make room.
+func TestMemoryStaysSmall(t *testing.T) {
+	ctx, m := context.Background(), cache.NewMemory(50)
+	keys := make([]string, 500) // far more than the limit
+	for i := range keys {
+		keys[i] = uuid.NewString()
+		m.Set(ctx, keys[i], []byte("v"), time.Minute)
+	}
+	kept := 0
+	for _, k := range keys {
+		if _, ok := m.Get(ctx, k); ok {
+			kept++
+		}
+	}
+	if kept == 0 || kept > 50 {
+		t.Errorf("%d entries kept, want 1 to 50", kept)
 	}
 }
 

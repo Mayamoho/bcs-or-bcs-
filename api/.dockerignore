@@ -1,0 +1,5 @@
+# Local files that the image does not need
+.bin
+.devdb
+.env*
+**/*_test.go

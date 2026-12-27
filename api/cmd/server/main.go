@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/joho/godotenv"
+
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/app"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/config"
@@ -30,6 +32,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	_ = godotenv.Load() // reads api/.env on your own computer; hosts set real variables, which win
 	cfg, err := config.Load()
 	if err != nil {
 		return err
