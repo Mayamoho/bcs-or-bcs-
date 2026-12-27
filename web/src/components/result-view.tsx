@@ -130,7 +130,7 @@ const marks = {
 };
 
 /** The whole answer sheet. A tap opens the answer. */
-function Sheet({ review, onPick }: { review: ReviewItem[]; onPick: (r: ReviewItem) => void }) {
+export function Sheet({ review, onPick }: { review: ReviewItem[]; onPick: (r: ReviewItem) => void }) {
   const { t, n } = useText();
   return (
     <div className="mt-5 grid grid-cols-10 gap-1 rounded-xl border-2 border-line bg-sheet p-2.5 sm:p-4 lg:grid-cols-[repeat(25,minmax(0,1fr))]">

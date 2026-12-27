@@ -1,0 +1,83 @@
+"use client";
+// The questions on the first page. A visitor can go on and on: every visit starts with
+// another question of the supplied dataset, and the score counts like in the real exam.
+import { useState } from "react";
+import questions from "@/lib/demo-questions.json";
+import { shuffled } from "@/lib/demo";
+import { useText } from "@/lib/i18n";
+import { LETTERS, type Letter } from "@/lib/types";
+import { Bubble, Button, cx, LinkButton, useLetter } from "./ui";
+
+export default function QuestionStream() {
+  const { t, n } = useText();
+  const letter = useLetter();
+  const [deck] = useState(() => shuffled(questions)); // a new order whenever the page opens
+  const [at, setAt] = useState(0); // which question is on the screen
+  const [chosen, setChosen] = useState<Letter | null>(null);
+  const [marks, setMarks] = useState<boolean[]>([]); // right or wrong, one entry per answer
+  const q = deck[at % deck.length]; // after the last question it starts again
+  const right = marks.filter(Boolean).length;
+  const score = right - (marks.length - right) / 2; // +1 and −0.5
+
+  const choose = (l: Letter) => {
+    setChosen(l);
+    setMarks([...marks, l === q.correct]);
+  };
+  const next = () => {
+    setChosen(null);
+    setAt(at + 1);
+  };
+  return (
+    <div className="rounded-xl border-2 border-line bg-sheet p-5">
+      {/* The answer sheet of this visit: one bubble per answer, and the score. */}
+      <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+        <span aria-hidden className="flex flex-wrap gap-1">
+          {marks.slice(-12).map((ok, i) => (
+            <Bubble key={i} tone={ok ? "good" : "bad"} size="size-3.5" />
+          ))}
+          {marks.length === 0 && <span className="font-medium text-print">{t("tryOne")}</span>}
+        </span>
+        <span role="status" className="shrink-0 font-bold tabular-nums">
+          {marks.length > 0 && t("yourScore", { n: signed(score, n) })}
+        </span>
+      </div>
+      <h2 className="mb-4 whitespace-pre-line">{q.body}</h2>
+      <div key={at} className="grid gap-2">
+        {LETTERS.map((l) => {
+          // Before the answer all bubbles are empty. Then the right one is green, a wrong choice red.
+          const tone = chosen === null ? "empty" : l === q.correct ? "good" : l === chosen ? "bad" : "empty";
+          return (
+            <button key={l} type="button" disabled={chosen !== null} onClick={() => choose(l)} className={cx("flex min-h-13 items-center gap-3 rounded-full border bg-white py-1.5 pr-4 pl-2 text-left text-lg leading-snug", tone === "good" ? "border-good" : tone === "bad" ? "border-bad" : "border-line")}>
+              <Bubble tone={tone}>{letter(l)}</Bubble>
+              <span className="min-w-0 break-words">{q.options[l]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {/* aria-live: screen readers read the explanation aloud as soon as it appears */}
+      <div aria-live="polite">
+        {chosen !== null && (
+          <div className="mt-4 grid gap-3">
+            <p className={cx("text-lg font-bold", chosen === q.correct ? "text-good" : "text-bad")}>{t(chosen === q.correct ? "plusOne" : "minusHalf")}</p>
+            <p>{q.explanation}</p>
+            <p className="rounded-lg bg-white px-3 py-2">
+              <b className="text-print">{t("simply")}: </b>
+              {q.example}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={next}>{t("nextQ")}</Button>
+              {marks.length >= 3 && (
+                <LinkButton href="/register" kind="quiet">
+                  {t("keepScore")}
+                </LinkButton>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "+2.5", "−0.5" or "0", with a real minus sign. */
+const signed = (value: number, n: (v: number) => string) => (value > 0 ? "+" : value < 0 ? "−" : "") + n(Math.abs(value));

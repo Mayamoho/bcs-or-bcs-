@@ -21,7 +21,7 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
   return (
     <article className="rounded-xl border border-line p-4 sm:p-5">
       <p className="text-sm text-soft">
-        {n(r.position)}. {subject(r)}, {r.topic}
+        {n(r.position)}. {[subject(r), r.topic].filter(Boolean).join(", ")}
       </p>
       <h3 className="mt-1 mb-3 text-lg whitespace-pre-line">{r.body}</h3>
       {/* The four options. Green is the right answer, red is a wrong choice. */}

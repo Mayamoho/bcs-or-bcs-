@@ -1,14 +1,18 @@
 "use client";
-// The first page. Visitors can fill in one real bubble before they register.
+// The first page. Visitors can try the app before they register: questions, a mini exam,
+// the guess trainer and the walkthrough film.
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { GuessTrainer } from "@/components/guess-trainer";
 import { PublicHeader } from "@/components/shell";
-import { Bubble, cx, LinkButton, useLetter } from "@/components/ui";
+import { LinkButton } from "@/components/ui";
+import { Walkthrough } from "@/components/walkthrough";
 import { useText } from "@/lib/i18n";
-import { LETTERS, type Letter } from "@/lib/types";
 
-/** The four answers of the demo question, by their names in the dictionary. */
-const demoOptions = { A: "demoA", B: "demoB", C: "demoC", D: "demoD" } as const;
+// The order of the questions is random, so the server must not draw them: its question
+// would differ from the one in the browser. An empty sheet holds the place meanwhile.
+const QuestionStream = dynamic(() => import("@/components/question-stream"), { ssr: false, loading: () => <div className="min-h-110 rounded-xl border-2 border-line bg-sheet" /> });
+
 /** The five features: name of the title, name of the text. */
 const features = [["f1", "f1t"], ["f2", "f2t"], ["f3", "f3t"], ["f4", "f4t"], ["f5", "f5t"]] as const;
 
@@ -19,22 +23,50 @@ export default function LandingPage() {
     <>
       <PublicHeader />
       <main>
-        {/* headline, two buttons and a question to try */}
-        <section className="mx-auto grid max-w-5xl items-center gap-8 px-4 pt-6 pb-14 md:grid-cols-2 md:gap-14 md:pt-14">
+        {/* headline, buttons and the endless questions */}
+        <section className="mx-auto grid max-w-5xl gap-8 px-4 pt-6 pb-14 md:grid-cols-2 md:gap-14 md:pt-14">
           <div>
             <h1 className="text-4xl sm:text-5xl">{t("heroTitle")}</h1>
             <p className="mt-4 max-w-md text-lg text-soft">{t("heroText")}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton href="/register">{t("startFree")}</LinkButton>
-              <LinkButton href="/pricing" kind="quiet">
-                {t("pricing")}
+              <LinkButton href="/try" kind="quiet">
+                {t("miniStart")}
               </LinkButton>
             </div>
+            <p className="mt-4">
+              <a href="#walkthrough" className="inline-flex min-h-11 items-center font-medium text-print underline underline-offset-4">
+                {t("watch")}
+              </a>
+            </p>
           </div>
-          <DemoQuestion />
+          <QuestionStream />
         </section>
-        {/* what the app can do */}
+
+        {/* two more things to try, both without an account */}
         <section className="border-y border-line bg-sheet">
+          <div className="mx-auto max-w-5xl px-4 py-12">
+            <h2 className="text-2xl">{t("tryTitle")}</h2>
+            <div className="mt-6 grid gap-10 md:grid-cols-2 md:gap-14">
+              <div>
+                <h3 className="text-xl">{t("miniTitle")}</h3>
+                <p className="mt-1 mb-4 max-w-prose text-soft">{t("miniText")}</p>
+                <LinkButton href="/try">{t("miniStart")}</LinkButton>
+              </div>
+              <GuessTrainer />
+            </div>
+          </div>
+        </section>
+
+        {/* the film */}
+        <section id="walkthrough" className="mx-auto max-w-5xl scroll-mt-4 px-4 py-12">
+          <h2 className="text-2xl">{t("walkTitle")}</h2>
+          <p className="mt-1 mb-6 max-w-prose text-soft">{t("walkText")}</p>
+          <Walkthrough />
+        </section>
+
+        {/* what the app can do */}
+        <section className="border-t border-line">
           <dl className="mx-auto grid max-w-5xl gap-x-14 gap-y-8 px-4 py-12 md:grid-cols-2">
             {features.map(([title, text]) => (
               <div key={title}>
@@ -45,40 +77,12 @@ export default function LandingPage() {
           </dl>
         </section>
       </main>
-      <footer className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-soft">
+      <footer className="mx-auto flex max-w-5xl flex-col gap-3 border-t border-line px-4 py-8 text-sm text-soft">
         <Link href="/pricing" className="font-medium text-print underline underline-offset-4">
           {t("pricing")}
         </Link>
         <p>{t("footer")}</p>
       </footer>
     </>
-  );
-}
-
-/** A piece of a real answer sheet. The right answer is C. */
-function DemoQuestion() {
-  const { t } = useText();
-  const letter = useLetter();
-  const [chosen, setChosen] = useState<Letter | null>(null);
-  return (
-    <div className="rounded-xl border-2 border-line bg-sheet p-5">
-      <h2 className="mb-4">{t("demoQ")}</h2>
-      <div className="grid gap-2">
-        {LETTERS.map((l) => {
-          // after the tap: the right answer is green, a wrong choice red
-          const tone = chosen === null ? "empty" : l === "C" ? "good" : l === chosen ? "bad" : "empty";
-          return (
-            <button key={l} type="button" disabled={chosen !== null} onClick={() => setChosen(l)} className={cx("flex min-h-13 items-center gap-3 rounded-full border bg-white py-1.5 pr-4 pl-2 text-left text-lg", tone === "good" ? "border-good" : tone === "bad" ? "border-bad" : "border-line")}>
-              <Bubble tone={tone}>{letter(l)}</Bubble>
-              {t(demoOptions[l])}
-            </button>
-          );
-        })}
-      </div>
-      {/* aria-live: screen readers read the answer aloud as soon as it appears */}
-      <p aria-live="polite" className={cx("mt-4 min-h-24", chosen === null && "text-print")}>
-        {t(chosen === null ? "tryOne" : chosen === "C" ? "demoRight" : "demoWrong")}
-      </p>
-    </div>
   );
 }

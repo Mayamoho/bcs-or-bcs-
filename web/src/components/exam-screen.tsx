@@ -144,7 +144,7 @@ export function ExamScreen({ id }: { id: string }) {
 }
 
 /** "3 / 50" */
-function Position({ now, total }: { now: number; total: number }) {
+export function Position({ now, total }: { now: number; total: number }) {
   const { n } = useText();
   return (
     <p className="font-semibold tabular-nums">
@@ -165,7 +165,7 @@ function SyncState({ sync }: { sync: "saved" | "saving" | "offline" }) {
 }
 
 /** The clock redraws itself, so the question does not have to. */
-function Clock({ runner }: { runner: ExamRunner }) {
+export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
   const { digits, t } = useText();
   // Asks for a new drawing four times a second, so the clock never seems to jump.
   const tick = useCallback((redraw: () => void) => {
@@ -183,7 +183,7 @@ function Clock({ runner }: { runner: ExamRunner }) {
 }
 
 /** One small mark per question, like the timing marks on the edge of an answer sheet. */
-function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number }) {
+export function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number }) {
   return (
     <div aria-hidden className="mt-2 flex h-3 items-end gap-px">
       {questions.map((q, i) => {
@@ -196,7 +196,7 @@ function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answe
 }
 
 /** One question with its four bubbles. */
-function Question({ question, answer, onChange }: { question: ExamQuestion; answer: Answer; onChange: (change: Partial<Answer>) => void }) {
+export function Question({ question, answer, onChange }: { question: ExamQuestion; answer: Answer; onChange: (change: Partial<Answer>) => void }) {
   const { t, subject } = useText();
   const letter = useLetter();
   return (
@@ -250,7 +250,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
 }
 
 /** All questions as bubbles, with their state. */
-function Palette({ questions, answers, index, onGo, onSubmit }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number; onGo: (i: number) => void; onSubmit: () => void }) {
+export function Palette({ questions, answers, index, onGo, onSubmit }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number; onGo: (i: number) => void; onSubmit: () => void }) {
   const { t, n } = useText();
   const counts = countAnswers(answers);
   return (

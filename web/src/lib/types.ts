@@ -53,6 +53,11 @@ export type ExamView = {
 /** One changed answer on its way to the server. The highest client_seq wins. */
 export type Change = { position: number; selected_option: Letter | null; is_marked: boolean; is_guess: boolean; client_seq: number };
 
+/** A question that visitors may answer without an account. */
+export type DemoQuestion = Pick<ExamQuestion, "id" | "subject" | "subject_bn" | "body" | "options">;
+/** The marked answers of a visitor. `items` has the order of the answers. */
+export type DemoResult = { score: number; full_marks: number; percentage: number; passed: boolean; correct: number; wrong: number; skipped: number; items: { id: number; correct_option: Letter; explanation: string; simple_example: string }[] };
+
 /** The headline of a finished exam. */
 export type Summary = {
   id: string;

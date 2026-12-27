@@ -35,11 +35,14 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 12. **`insight/calc.go`**: subjects, Marks at Stake and Guess Coach.
 13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/gemini.go`** holds our instructions to Gemini and the request.
 14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees.
-15. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
+15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the mini exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
+16. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
 
 ## Questions a reviewer may ask
 
 **Why can a refresh not reset the timer?** The end time is one value in the database (`attempts.expires_at`). The browser gets `remaining_ms` and only counts down. It uses `performance.now()`, so changing the phone clock does nothing.
+
+**Why are the questions of the first page inside the web app?** The free API server sleeps. With `web/src/lib/demo-questions.json` the first question is there at once. `node scripts/demo-questions.mjs` writes that file from the CSV files, and a test fails when the two differ. These 50 questions and answers are public anyway: they are part of this repository. The questions of real exams still come from the server without their answers.
 
 **What happens when the learner closes the browser?** Three independent paths end the exam: the browser at zero, the sweeper in the API, and any later read of the exam. The row lock and the status check make sure only one of them counts.
 

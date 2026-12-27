@@ -1,0 +1,652 @@
+[
+ {
+  "subject": "Bangla Language & Literature",
+  "body": "‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?",
+  "options": {
+   "A": "জসীমউদ্‌দীন",
+   "B": "কাজী নজরুল ইসলাম",
+   "C": "রবীন্দ্রনাথ ঠাকুর",
+   "D": "জীবনানন্দ দাশ"
+  },
+  "correct": "C",
+  "explanation": "রবীন্দ্রনাথ ঠাকুর ‘গীতাঞ্জলি’ রচনা করেন।",
+  "example": "‘গীত’ মানে গান, ‘অঞ্জলি’ মানে দুই হাতে নিবেদন। গানের নিবেদন হলো ‘গীতাঞ্জলি’, যার জন্য রবীন্দ্রনাথ নোবেল পান।"
+ },
+ {
+  "subject": "Bangla Language & Literature",
+  "body": "‘বিদ্রোহী’ কবিতার কবি কে?",
+  "options": {
+   "A": "মাইকেল মধুসূদন দত্ত",
+   "B": "সুকান্ত ভট্টাচার্য",
+   "C": "ফররুখ আহমদ",
+   "D": "কাজী নজরুল ইসলাম"
+  },
+  "correct": "D",
+  "explanation": "কবিতাটি ‘অগ্নিবীণা’ কাব্যের অন্তর্ভুক্ত।",
+  "example": "নজরুলকে আমরা ‘বিদ্রোহী কবি’ বলি। উপাধিটিই কবিতার নাম মনে করিয়ে দেয়।"
+ },
+ {
+  "subject": "Bangla Language & Literature",
+  "body": "‘মেঘনাদবধ কাব্য’ কার রচনা?",
+  "options": {
+   "A": "বঙ্কিমচন্দ্র চট্টোপাধ্যায়",
+   "B": "মাইকেল মধুসূদন দত্ত",
+   "C": "বিহারীলাল চক্রবর্তী",
+   "D": "ঈশ্বরচন্দ্র বিদ্যাসাগর"
+  },
+  "correct": "B",
+  "explanation": "এটি মধুসূদনের মহাকাব্য।",
+  "example": "মেঘনাদ আর মাইকেল মধুসূদন, সবই ম দিয়ে শুরু। ‘ম’ ধরে মনে রাখুন।"
+ },
+ {
+  "subject": "Bangla Language & Literature",
+  "body": "‘পথের পাঁচালী’ উপন্যাসের লেখক কে?",
+  "options": {
+   "A": "শরৎচন্দ্র চট্টোপাধ্যায়",
+   "B": "মানিক বন্দ্যোপাধ্যায়",
+   "C": "বিভূতিভূষণ বন্দ্যোপাধ্যায়",
+   "D": "তারাশঙ্কর বন্দ্যোপাধ্যায়"
+  },
+  "correct": "C",
+  "explanation": "অপু ও দুর্গার কাহিনি নিয়ে বিভূতিভূষণের উপন্যাস।",
+  "example": "সত্যজিৎ রায়ের ছবিতে অপু-দুর্গা কাশবনে ট্রেন দেখতে ছোটে। সেই গল্পের বইটি বিভূতিভূষণের।"
+ },
+ {
+  "subject": "Bangla Language & Literature",
+  "body": "‘নকশী কাঁথার মাঠ’ কার লেখা?",
+  "options": {
+   "A": "আল মাহমুদ",
+   "B": "জসীমউদ্‌দীন",
+   "C": "শামসুর রাহমান",
+   "D": "বন্দে আলী মিয়া"
+  },
+  "correct": "B",
+  "explanation": "এটি জসীমউদ্‌দীনের কাহিনিকাব্য।",
+  "example": "গ্রামের কাঁথায় যেমন সুতায় গল্প আঁকা থাকে, পল্লিকবি জসীমউদ্‌দীন তেমনি কবিতায় গ্রামের গল্প বুনেছেন।"
+ },
+ {
+  "subject": "English Language & Literature",
+  "body": "Who wrote the play ‘Hamlet’?",
+  "options": {
+   "A": "Ben Jonson",
+   "B": "John Milton",
+   "C": "William Shakespeare",
+   "D": "Christopher Marlowe"
+  },
+  "correct": "C",
+  "explanation": "Hamlet is a tragedy by Shakespeare.",
+  "example": "‘To be, or not to be’ is said by Hamlet, the most famous prince in Shakespeare’s plays."
+ },
+ {
+  "subject": "English Language & Literature",
+  "body": "Choose the correct sentence.",
+  "options": {
+   "A": "He is ill since Monday.",
+   "B": "He was ill since Monday.",
+   "C": "He has been ill from Monday.",
+   "D": "He has been ill since Monday."
+  },
+  "correct": "D",
+  "explanation": "‘Since’ with a starting point takes the perfect tense.",
+  "example": "‘I have lived here since 2020.’ It began in the past and is still true, so we use ‘have’ or ‘has’."
+ },
+ {
+  "subject": "English Language & Literature",
+  "body": "What is the synonym of ‘abundant’?",
+  "options": {
+   "A": "Rigid",
+   "B": "Plentiful",
+   "C": "Tiny",
+   "D": "Scarce"
+  },
+  "correct": "B",
+  "explanation": "Abundant means existing in large quantities.",
+  "example": "In mango season Rajshahi has abundant mangoes, far more than people can eat."
+ },
+ {
+  "subject": "English Language & Literature",
+  "body": "What is the plural of ‘criterion’?",
+  "options": {
+   "A": "Criterions",
+   "B": "Criterias",
+   "C": "Criteria",
+   "D": "Criteriones"
+  },
+  "correct": "C",
+  "explanation": "‘Criteria’ is the plural form.",
+  "example": "One phenomenon, two phenomena; one criterion, two criteria. Both words come from Greek."
+ },
+ {
+  "subject": "English Language & Literature",
+  "body": "Who is the author of ‘Paradise Lost’?",
+  "options": {
+   "A": "John Keats",
+   "B": "Alexander Pope",
+   "C": "William Blake",
+   "D": "John Milton"
+  },
+  "correct": "D",
+  "explanation": "Milton wrote this epic poem.",
+  "example": "Paradise is a garden you can lose. Milton tells how Adam and Eve lost it."
+ },
+ {
+  "subject": "Bangladesh Affairs",
+  "body": "বাংলাদেশের স্বাধীনতা দিবস কোনটি?",
+  "options": {
+   "A": "১৭ এপ্রিল",
+   "B": "২৬ মার্চ",
+   "C": "১৬ ডিসেম্বর",
+   "D": "২১ ফেব্রুয়ারি"
+  },
+  "correct": "B",
+  "explanation": "১৯৭১ সালের ২৬ মার্চ থেকে স্বাধীনতা দিবস গণনা করা হয়।",
+  "example": "মার্চ মাসে লড়াইয়ের শুরু, ডিসেম্বরে জয়। শুরুর দিনটি স্বাধীনতা দিবস, শেষের দিনটি বিজয় দিবস।"
+ },
+ {
+  "subject": "Bangladesh Affairs",
+  "body": "ভাষা আন্দোলনে ঢাকায় গুলিবর্ষণ হয় কোন সালে?",
+  "options": {
+   "A": "১৯৬৯",
+   "B": "১৯৪৮",
+   "C": "১৯৫৪",
+   "D": "১৯৫২"
+  },
+  "correct": "D",
+  "explanation": "১৯৫২ সালের ২১ ফেব্রুয়ারি গুলিবর্ষণ হয়।",
+  "example": "প্রতি বছর একুশে ফেব্রুয়ারিতে শহীদ মিনারে যে ফুল দিই, তা ১৯৫২ সালের শহীদদের জন্য।"
+ },
+ {
+  "subject": "Bangladesh Affairs",
+  "body": "মুজিবনগর সরকার শপথ নেয় কবে?",
+  "options": {
+   "A": "১৬ ডিসেম্বর ১৯৭১",
+   "B": "২৬ মার্চ ১৯৭১",
+   "C": "১৭ এপ্রিল ১৯৭১",
+   "D": "১০ এপ্রিল ১৯৭১"
+  },
+  "correct": "C",
+  "explanation": "১০ এপ্রিল গঠিত সরকার ১৭ এপ্রিল শপথ নেয়।",
+  "example": "বিয়ের কথা পাকা হলো ১০ তারিখে, অনুষ্ঠান হলো ১৭ তারিখে। সরকারও ১০ এপ্রিল গঠিত, ১৭ এপ্রিল শপথ।"
+ },
+ {
+  "subject": "Bangladesh Affairs",
+  "body": "বাংলাদেশের সংবিধান কার্যকর হয় কবে?",
+  "options": {
+   "A": "৪ নভেম্বর ১৯৭২",
+   "B": "১০ জানুয়ারি ১৯৭২",
+   "C": "১৬ ডিসেম্বর ১৯৭২",
+   "D": "২৬ মার্চ ১৯৭২"
+  },
+  "correct": "C",
+  "explanation": "৪ নভেম্বর গৃহীত হয়ে ১৬ ডিসেম্বর কার্যকর হয়।",
+  "example": "নভেম্বরে নিয়মের বই পাস হলো, আর প্রথম বিজয় দিবসের দিন থেকে তা চালু হলো।"
+ },
+ {
+  "subject": "Bangladesh Affairs",
+  "body": "বাংলাদেশের জাতীয় ফুল কোনটি?",
+  "options": {
+   "A": "গোলাপ",
+   "B": "বেলি",
+   "C": "পদ্ম",
+   "D": "শাপলা"
+  },
+  "correct": "D",
+  "explanation": "সাদা শাপলা জাতীয় ফুল।",
+  "example": "এক টাকা ও দুই টাকার পুরোনো মুদ্রায় শাপলার ছবি আছে, কারণ এটি আমাদের জাতীয় ফুল।"
+ },
+ {
+  "subject": "International Affairs",
+  "body": "Where is the headquarters of the United Nations?",
+  "options": {
+   "A": "New York",
+   "B": "Geneva",
+   "C": "Vienna",
+   "D": "Paris"
+  },
+  "correct": "A",
+  "explanation": "The UN headquarters is in New York.",
+  "example": "On the news, world leaders give speeches each September in New York. That is the UN building."
+ },
+ {
+  "subject": "International Affairs",
+  "body": "In which year was the United Nations established?",
+  "options": {
+   "A": "1945",
+   "B": "1950",
+   "C": "1919",
+   "D": "1948"
+  },
+  "correct": "A",
+  "explanation": "The UN Charter came into force in 1945.",
+  "example": "The big war ended in 1945, and countries opened the UN in the same year to prevent another one."
+ },
+ {
+  "subject": "International Affairs",
+  "body": "When did Bangladesh join the United Nations?",
+  "options": {
+   "A": "1976",
+   "B": "1974",
+   "C": "1971",
+   "D": "1972"
+  },
+  "correct": "B",
+  "explanation": "Bangladesh became a member in September 1974.",
+  "example": "A new neighbour moves in (1971) and joins the building committee three years later (1974)."
+ },
+ {
+  "subject": "International Affairs",
+  "body": "Where is the headquarters of SAARC?",
+  "options": {
+   "A": "Colombo",
+   "B": "Kathmandu",
+   "C": "New Delhi",
+   "D": "Dhaka"
+  },
+  "correct": "B",
+  "explanation": "The SAARC Secretariat is in Kathmandu.",
+  "example": "SAARC’s office is in the city below Everest: Kathmandu."
+ },
+ {
+  "subject": "International Affairs",
+  "body": "Which is the largest ocean?",
+  "options": {
+   "A": "Arctic Ocean",
+   "B": "Atlantic Ocean",
+   "C": "Indian Ocean",
+   "D": "Pacific Ocean"
+  },
+  "correct": "D",
+  "explanation": "The Pacific is the largest and deepest.",
+  "example": "If you turn a globe, one side is almost all blue. That is the Pacific."
+ },
+ {
+  "subject": "Geography, Environment & Disaster",
+  "body": "Which imaginary line passes through the middle of Bangladesh?",
+  "options": {
+   "A": "Tropic of Cancer",
+   "B": "Tropic of Capricorn",
+   "C": "Equator",
+   "D": "Arctic Circle"
+  },
+  "correct": "A",
+  "explanation": "The Tropic of Cancer crosses Bangladesh.",
+  "example": "Draw a line through the middle of our map, near Cumilla and Faridpur. That line is the Tropic of Cancer."
+ },
+ {
+  "subject": "Geography, Environment & Disaster",
+  "body": "The Sundarbans is mainly which type of forest?",
+  "options": {
+   "A": "Coniferous",
+   "B": "Mangrove",
+   "C": "Savanna",
+   "D": "Alpine"
+  },
+  "correct": "B",
+  "explanation": "It is a tidal mangrove forest.",
+  "example": "In the Sundarbans tree roots stick out of the mud to breathe. Only mangroves do that."
+ },
+ {
+  "subject": "Geography, Environment & Disaster",
+  "body": "Which gas is a major greenhouse gas?",
+  "options": {
+   "A": "Helium",
+   "B": "Nitrogen",
+   "C": "Argon",
+   "D": "Carbon dioxide"
+  },
+  "correct": "D",
+  "explanation": "Carbon dioxide traps heat.",
+  "example": "Carbon dioxide works like a blanket at night: the heat stays in."
+ },
+ {
+  "subject": "Geography, Environment & Disaster",
+  "body": "Which instrument records earthquakes?",
+  "options": {
+   "A": "Hygrometer",
+   "B": "Seismograph",
+   "C": "Anemometer",
+   "D": "Barometer"
+  },
+  "correct": "B",
+  "explanation": "A seismograph records ground motion.",
+  "example": "‘Seismo’ means shaking and ‘graph’ means writing. The machine writes the shaking down."
+ },
+ {
+  "subject": "Geography, Environment & Disaster",
+  "body": "Which layer protects the Earth from ultraviolet rays?",
+  "options": {
+   "A": "Ionosphere",
+   "B": "Ozone layer",
+   "C": "Troposphere",
+   "D": "Mesosphere"
+  },
+  "correct": "B",
+  "explanation": "Ozone absorbs most harmful UV rays.",
+  "example": "The ozone layer is an umbrella for the Earth against strong sunlight."
+ },
+ {
+  "subject": "General Science",
+  "body": "What is the chemical formula of water?",
+  "options": {
+   "A": "NaCl",
+   "B": "CO2",
+   "C": "O2",
+   "D": "H2O"
+  },
+  "correct": "D",
+  "explanation": "Two hydrogen atoms and one oxygen atom.",
+  "example": "H2O: two small H friends hold the hands of one big O."
+ },
+ {
+  "subject": "General Science",
+  "body": "Which vitamin is produced in the skin by sunlight?",
+  "options": {
+   "A": "Vitamin D",
+   "B": "Vitamin A",
+   "C": "Vitamin K",
+   "D": "Vitamin C"
+  },
+  "correct": "A",
+  "explanation": "Skin makes vitamin D under UVB light.",
+  "example": "A few minutes of morning sun on the roof helps the body to make vitamin D for free."
+ },
+ {
+  "subject": "General Science",
+  "body": "Which is called the powerhouse of the cell?",
+  "options": {
+   "A": "Mitochondria",
+   "B": "Nucleus",
+   "C": "Ribosome",
+   "D": "Golgi body"
+  },
+  "correct": "A",
+  "explanation": "Mitochondria produce ATP.",
+  "example": "A generator keeps the lights on during load-shedding. Mitochondria do that job in a cell."
+ },
+ {
+  "subject": "General Science",
+  "body": "What is the SI unit of force?",
+  "options": {
+   "A": "Watt",
+   "B": "Joule",
+   "C": "Pascal",
+   "D": "Newton"
+  },
+  "correct": "D",
+  "explanation": "Force is measured in newtons.",
+  "example": "Newton saw an apple fall because of a force, and force is measured in newtons."
+ },
+ {
+  "subject": "General Science",
+  "body": "Which blood cells mainly carry oxygen?",
+  "options": {
+   "A": "White blood cells",
+   "B": "Red blood cells",
+   "C": "Platelets",
+   "D": "Plasma cells"
+  },
+  "correct": "B",
+  "explanation": "Haemoglobin in red cells carries oxygen.",
+  "example": "Red blood cells are delivery vans that carry oxygen from the lungs to every house in the body."
+ },
+ {
+  "subject": "Computer & ICT",
+  "body": "What is called the brain of a computer?",
+  "options": {
+   "A": "Monitor",
+   "B": "RAM",
+   "C": "Hard disk",
+   "D": "CPU"
+  },
+  "correct": "D",
+  "explanation": "The CPU executes instructions.",
+  "example": "You think with your brain before you act. The CPU does that for a computer."
+ },
+ {
+  "subject": "Computer & ICT",
+  "body": "How many bits make one byte?",
+  "options": {
+   "A": "8",
+   "B": "16",
+   "C": "4",
+   "D": "32"
+  },
+  "correct": "A",
+  "explanation": "One byte is 8 bits.",
+  "example": "A byte is a small box with eight places, each holding a 0 or a 1."
+ },
+ {
+  "subject": "Computer & ICT",
+  "body": "What does HTTP stand for?",
+  "options": {
+   "A": "Home Text Transmission Process",
+   "B": "High Transfer Text Protocol",
+   "C": "HyperText Transfer Protocol",
+   "D": "Hyper Tool Transfer Program"
+  },
+  "correct": "C",
+  "explanation": "HTTP is used to transfer web pages.",
+  "example": "Look at the start of a web address: http:// or https://. It is the language browsers use to fetch pages."
+ },
+ {
+  "subject": "Computer & ICT",
+  "body": "Which memory is volatile?",
+  "options": {
+   "A": "ROM",
+   "B": "DVD",
+   "C": "RAM",
+   "D": "SSD"
+  },
+  "correct": "C",
+  "explanation": "RAM loses data when power is off.",
+  "example": "RAM is a whiteboard that is wiped when the power goes. An SSD is a notebook that stays."
+ },
+ {
+  "subject": "Computer & ICT",
+  "body": "What is binary 1010 in decimal?",
+  "options": {
+   "A": "8",
+   "B": "12",
+   "C": "10",
+   "D": "5"
+  },
+  "correct": "C",
+  "explanation": "8 + 2 = 10.",
+  "example": "From the right the places are worth 1, 2, 4 and 8. In 1010 the 8 and the 2 are switched on: 10."
+ },
+ {
+  "subject": "Mathematical Reasoning",
+  "body": "What is 15% of 200?",
+  "options": {
+   "A": "15",
+   "B": "25",
+   "C": "30",
+   "D": "35"
+  },
+  "correct": "C",
+  "explanation": "200 × 15 ÷ 100 = 30.",
+  "example": "10% of 200 is 20 and 5% is 10. Together 15% is 30."
+ },
+ {
+  "subject": "Mathematical Reasoning",
+  "body": "If 2x + 5 = 17, what is x?",
+  "options": {
+   "A": "6",
+   "B": "5",
+   "C": "11",
+   "D": "7"
+  },
+  "correct": "A",
+  "explanation": "2x = 12, so x = 6.",
+  "example": "Two equal packets and 5 taka make 17 taka. Take the 5 away, and each packet costs 6."
+ },
+ {
+  "subject": "Mathematical Reasoning",
+  "body": "What is the average of 10, 20 and 30?",
+  "options": {
+   "A": "25",
+   "B": "15",
+   "C": "30",
+   "D": "20"
+  },
+  "correct": "D",
+  "explanation": "60 ÷ 3 = 20.",
+  "example": "Three friends have 10, 20 and 30 taka. If they share equally, each gets 20."
+ },
+ {
+  "subject": "Mathematical Reasoning",
+  "body": "What is the sum of the angles of a triangle?",
+  "options": {
+   "A": "180°",
+   "B": "90°",
+   "C": "270°",
+   "D": "360°"
+  },
+  "correct": "A",
+  "explanation": "A triangle’s angles add to 180°.",
+  "example": "Tear off the three corners of a paper triangle and put them together. They make a straight line: 180°."
+ },
+ {
+  "subject": "Mathematical Reasoning",
+  "body": "A bus travels 120 km in 3 hours. What is its speed?",
+  "options": {
+   "A": "40 km/h",
+   "B": "60 km/h",
+   "C": "36 km/h",
+   "D": "30 km/h"
+  },
+  "correct": "A",
+  "explanation": "120 ÷ 3 = 40.",
+  "example": "In one hour the bus covers a third of the way: 120 ÷ 3 = 40 km."
+ },
+ {
+  "subject": "Mental Ability",
+  "body": "2, 4, 8, 16, ?",
+  "options": {
+   "A": "32",
+   "B": "30",
+   "C": "24",
+   "D": "20"
+  },
+  "correct": "A",
+  "explanation": "Each number doubles.",
+  "example": "Fold a paper again and again: 2, 4, 8, 16, 32 layers."
+ },
+ {
+  "subject": "Mental Ability",
+  "body": "1, 4, 9, 16, ?",
+  "options": {
+   "A": "36",
+   "B": "24",
+   "C": "25",
+   "D": "20"
+  },
+  "correct": "C",
+  "explanation": "These are square numbers.",
+  "example": "Tiles on square floors: 1×1, 2×2, 3×3, 4×4 and then 5×5 = 25."
+ },
+ {
+  "subject": "Mental Ability",
+  "body": "Bird is to nest as bee is to ?",
+  "options": {
+   "A": "Web",
+   "B": "Stable",
+   "C": "Hive",
+   "D": "Den"
+  },
+  "correct": "C",
+  "explanation": "Bees live in hives.",
+  "example": "Ask where each one lives: a bird in a nest, a bee in a hive."
+ },
+ {
+  "subject": "Mental Ability",
+  "body": "Which is the odd one out?",
+  "options": {
+   "A": "Banana",
+   "B": "Guava",
+   "C": "Carrot",
+   "D": "Mango"
+  },
+  "correct": "C",
+  "explanation": "Carrot is a vegetable; the others are fruits.",
+  "example": "You put a banana, guava or mango in a fruit salad, but you cook a carrot as a vegetable."
+ },
+ {
+  "subject": "Mental Ability",
+  "body": "You face north and turn right. Which way do you face?",
+  "options": {
+   "A": "East",
+   "B": "South",
+   "C": "North",
+   "D": "West"
+  },
+  "correct": "A",
+  "explanation": "Right of north is east.",
+  "example": "Stand facing north like a map. Your right hand points to the east, where the sun rises."
+ },
+ {
+  "subject": "Ethics & Good Governance",
+  "body": "Which is a key element of good governance?",
+  "options": {
+   "A": "Favouritism",
+   "B": "Secrecy",
+   "C": "Arbitrariness",
+   "D": "Accountability"
+  },
+  "correct": "D",
+  "explanation": "Officials must answer for their actions.",
+  "example": "If the bazaar committee must show its accounts to everyone, it is accountable."
+ },
+ {
+  "subject": "Ethics & Good Governance",
+  "body": "Using public office for private gain is called?",
+  "options": {
+   "A": "Corruption",
+   "B": "Transparency",
+   "C": "Equity",
+   "D": "Integrity"
+  },
+  "correct": "A",
+  "explanation": "It is the usual definition of corruption.",
+  "example": "An officer who asks for ‘tea money’ to move your file uses a public job for private gain."
+ },
+ {
+  "subject": "Ethics & Good Governance",
+  "body": "Which best ensures transparency?",
+  "options": {
+   "A": "Closed files",
+   "B": "Open access to information",
+   "C": "Unrecorded spending",
+   "D": "Hidden decisions"
+  },
+  "correct": "B",
+  "explanation": "Open information lets people check government work.",
+  "example": "When an office puts its budget on the notice board, everybody can check it. That is transparency."
+ },
+ {
+  "subject": "Ethics & Good Governance",
+  "body": "Integrity mainly means?",
+  "options": {
+   "A": "Honesty and consistency of principles",
+   "B": "Obeying every order",
+   "C": "Seeking popularity",
+   "D": "Avoiding all decisions"
+  },
+  "correct": "A",
+  "explanation": "Integrity is acting honestly by one’s principles.",
+  "example": "You find extra change after shopping and return it, although nobody saw it. That is integrity."
+ },
+ {
+  "subject": "Ethics & Good Governance",
+  "body": "Rule of law means?",
+  "options": {
+   "A": "Everyone is equally subject to the law",
+   "B": "Only citizens obey the law",
+   "C": "Leaders are above the law",
+   "D": "Law changes for each person"
+  },
+  "correct": "A",
+  "explanation": "No one is above the law.",
+  "example": "A minister’s car and a rickshaw must both stop at the red light."
+ }
+]

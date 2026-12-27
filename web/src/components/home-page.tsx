@@ -1,6 +1,7 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -60,9 +61,22 @@ export function HomePage() {
           <h2>{t("lastExams")}</h2>
           {!!overview.data?.streak_days && <p className="font-medium text-print">{t("streak", { n: overview.data.streak_days })}</p>}
         </div>
-        <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <p className="text-soft">{t("noExams")}</p>)}</Load>
+        <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <NewLearner />)}</Load>
       </section>
     </>
+  );
+}
+
+/** Shown until the first exam is finished. */
+function NewLearner() {
+  const { t } = useText();
+  return (
+    <div>
+      <p className="text-soft">{t("noExams")}</p>
+      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-print underline underline-offset-4">
+        {t("newHere")}
+      </Link>
+    </div>
   );
 }
 

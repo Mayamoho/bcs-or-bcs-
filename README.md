@@ -9,6 +9,8 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 | | |
 |---|---|
 | **Live app** | <https://bcs-or-bcs.vercel.app> |
+| **Live walkthrough** | <https://bcs-or-bcs.vercel.app/#walkthrough>: a two-minute film as visitor, Free learner, Pro learner and admin |
+| **Try it without an account** | random questions on the first page, and a [mini exam](https://bcs-or-bcs.vercel.app/try) of 10 questions |
 | **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
 | **Documents** | [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
 
@@ -23,6 +25,8 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 | Admin | `admin@bcs.test` | The admin app at `/admin` |
 
 On your own computer the password is `Demo12345`. The live site uses another password, set with `SEED_DEMO_PASSWORD` and sent with the submission, because anyone can read this page and an admin can change real data.
+
+These accounts are shared, so nobody can lock the others out: their passwords and access cannot be changed in the app, and each start of the API repairs them. A new `SEED_DEMO_PASSWORD` works from the next start. For a longer test it is better to create your own account, because an account can have only one running exam of each kind.
 
 ## Run it
 
@@ -83,6 +87,7 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 **Our own additions**
 
+- **Try before you sign up.** The first page starts every visit with another question of the supplied dataset and explains each answer. `/try` is a real five-minute exam with ten questions, one from each subject. Nothing is stored.
 - **Guess Coach.** Tap "I'm guessing" while you answer. The app measures whether *your* guesses win or lose marks. With −0.5 per wrong answer, guessing pays only above one in three.
 - **Marks at Stake.** Ranks subjects by the marks they would probably cost you in the real exam, not only by accuracy.
 - **Offline answers.** Tap through a tunnel: answers stay on the phone and are sent when the connection returns.
@@ -227,7 +232,7 @@ node deploy/load-test.mjs        # 100 learners at the same time
 
 - The integration tests use the real router and a real PostgreSQL. Set `TEST_DATABASE_URL=postgres://bcs:bcs@localhost:5433/bcs?sslmode=disable` while `devdb` runs; without it they are skipped.
 - One test walks through **every** route and checks it as a visitor, learner and editor, so a new route without protection fails the build.
-- The browser tests need the running app. They cover registration, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
+- The browser tests need the running app. They cover the pages for visitors, registration, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
 - Load test on one laptop with a local database, 100 learners in a 100-question mock at the same time: 95% of the answers were saved in under 20 ms, 95% of the exams started in under 50 ms, and nobody saw an error. The free servers are slower, mostly because of the distance.
 - [GitHub Actions](.github/workflows/ci.yml) runs these tests, except the load test, on each push, scans for known vulnerabilities, and starts the Docker system with two API copies.
 
@@ -245,6 +250,8 @@ web/                 Next.js app
   src/app/           pages
   src/components/    screens and shared parts, admin/ for staff
   src/lib/           API client, exam logic, offline answers, translations
+  scripts/           writes the questions of the first page from the CSV files
+  public/            icon and walkthrough film
   e2e/               browser tests
 deploy/              Nginx load balancer, smoke test, load test
 docs/                SRS, SDD, API, deployment, code tour
