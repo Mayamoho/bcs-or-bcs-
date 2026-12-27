@@ -1,0 +1,180 @@
+package insight
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/httpx"
+)
+
+// Summary is the headline of one finished exam.
+type Summary struct {
+	ID            uuid.UUID `json:"id"`
+	UserID        uuid.UUID `json:"-"`
+	Mode          string    `json:"mode"`
+	Status        string    `json:"status"`
+	QuestionCount int       `json:"question_count"`
+	Correct       int       `json:"correct"`
+	Wrong         int       `json:"wrong"`
+	Skipped       int       `json:"skipped"`
+	Score         float64   `json:"score"`
+	FullMarks     float64   `json:"full_marks"`
+	Percentage    float64   `json:"percentage"`
+	PassPercent   int       `json:"pass_percent"`
+	Passed        bool      `json:"passed"`
+	StartedAt     time.Time `json:"started_at"`
+	SubmittedAt   time.Time `json:"submitted_at"`
+}
+
+// AdminAttempt adds the learner for the admin screen.
+type AdminAttempt struct {
+	Summary
+	UserName  string `json:"user_name"`
+	UserEmail string `json:"user_email"`
+}
+
+const summaryColumns = `a.id, a.user_id, a.mode::text, a.status::text, a.question_count, a.correct_count, a.wrong_count, a.skipped_count,
+	a.score_x100 / 100.0::float8, (a.question_count * a.marks_correct_x100) / 100.0::float8, a.percentage::float8, a.pass_percent, a.passed, a.started_at, a.submitted_at`
+
+// summaryTargets lists the fields in the order of summaryColumns.
+func summaryTargets(s *Summary) []any {
+	return []any{&s.ID, &s.UserID, &s.Mode, &s.Status, &s.QuestionCount, &s.Correct, &s.Wrong, &s.Skipped,
+		&s.Score, &s.FullMarks, &s.Percentage, &s.PassPercent, &s.Passed, &s.StartedAt, &s.SubmittedAt}
+}
+
+func getSummary(ctx context.Context, q database.Querier, id uuid.UUID) (Summary, error) {
+	var s Summary
+	err := q.QueryRow(ctx, `SELECT `+summaryColumns+` FROM attempts a WHERE a.id = $1 AND a.status <> 'in_progress'`, id).Scan(summaryTargets(&s)...)
+	return s, err
+}
+
+// expiredAttempts finds exams that ended but were not closed yet. userID may be
+// uuid.Nil when only the attempt ID is known.
+func expiredAttempts(ctx context.Context, q database.Querier, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM attempts WHERE user_id = $1 AND status = 'in_progress' AND expires_at <= clock_timestamp()`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, p httpx.Page) ([]Summary, int, error) {
+	var total int
+	if err := q.QueryRow(ctx, `SELECT count(*) FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`, userID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+summaryColumns+` FROM attempts a WHERE a.user_id = $1 AND a.status <> 'in_progress'
+		ORDER BY a.started_at DESC LIMIT $2 OFFSET $3`, userID, p.Size, p.Offset())
+	if err != nil {
+		return nil, 0, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (s Summary, err error) {
+		err = row.Scan(summaryTargets(&s)...)
+		return s, err
+	})
+	return list, total, err
+}
+
+func adminAttempts(ctx context.Context, q database.Querier, search string, p httpx.Page) ([]AdminAttempt, int, error) {
+	const from = ` FROM attempts a JOIN users u ON u.id = a.user_id WHERE a.status <> 'in_progress'
+		AND ($1 = '' OR strpos(lower(u.name), lower($1)) > 0 OR strpos(u.email, lower($1)) > 0)`
+	var total int
+	if err := q.QueryRow(ctx, `SELECT count(*)`+from, search).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+summaryColumns+`, u.name, u.email`+from+` ORDER BY a.started_at DESC, a.id LIMIT $2 OFFSET $3`, search, p.Size, p.Offset())
+	if err != nil {
+		return nil, 0, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (x AdminAttempt, err error) {
+		err = row.Scan(append(summaryTargets(&x.Summary), &x.UserName, &x.UserEmail)...)
+		return x, err
+	})
+	return list, total, err
+}
+
+// topicTallies counts answers per topic for the given attempts.
+func topicTallies(ctx context.Context, q database.Querier, attempts []uuid.UUID) ([]contracts.Tally, error) {
+	rows, err := q.Query(ctx, `SELECT s.id, s.name, s.name_bn, t.name, s.syllabus_marks, count(*),
+			count(*) FILTER (WHERE aq.selected_option = aq.correct_option),
+			count(*) FILTER (WHERE aq.selected_option <> aq.correct_option),
+			count(*) FILTER (WHERE aq.selected_option IS NULL)
+		FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id
+		WHERE aq.attempt_id = ANY($1) GROUP BY s.id, t.id ORDER BY s.sort_order, s.id, t.name`, attempts)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (t contracts.Tally, err error) {
+		err = row.Scan(&t.SubjectID, &t.Subject, &t.SubjectBn, &t.Topic, &t.SyllabusMarks, &t.Total, &t.Correct, &t.Wrong, &t.Skipped)
+		return t, err
+	})
+}
+
+// countGuesses adds up sure answers and guesses. Each attempt uses its own marks.
+func countGuesses(ctx context.Context, q database.Querier, attempts []uuid.UUID) (guessCounts, error) {
+	var g guessCounts
+	err := q.QueryRow(ctx, `WITH x AS (
+			SELECT aq.is_guess AS guess, aq.selected_option = aq.correct_option AS ok, a.marks_correct_x100 AS mc, a.marks_wrong_x100 AS mw
+			FROM attempt_questions aq JOIN attempts a ON a.id = aq.attempt_id WHERE a.id = ANY($1) AND aq.selected_option IS NOT NULL)
+		SELECT count(*) FILTER (WHERE guess), count(*) FILTER (WHERE guess AND ok), count(*) FILTER (WHERE NOT guess), count(*) FILTER (WHERE NOT guess AND ok),
+			COALESCE(sum(CASE WHEN ok THEN mc ELSE -mw END) FILTER (WHERE guess), 0),
+			COALESCE(sum(CASE WHEN ok THEN mc ELSE -mw END), 0), COALESCE(max(mc), 100), COALESCE(max(mw), 50) FROM x`, attempts).
+		Scan(&g.Guesses, &g.GuessCorrect, &g.Sure, &g.SureCorrect, &g.Net, &g.Score, &g.MarksCorrect, &g.MarksWrong)
+	return g, err
+}
+
+// recentAttempts returns the newest finished exams. Advice uses only these, so
+// old mistakes stop counting when a learner improves.
+func recentAttempts(ctx context.Context, q database.Querier, userID uuid.UUID, limit int) ([]uuid.UUID, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM attempts WHERE user_id = $1 AND status <> 'in_progress' ORDER BY started_at DESC LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+// activeDays returns the days with a finished exam in Dhaka time, newest first.
+func activeDays(ctx context.Context, q database.Querier, userID uuid.UUID) (days []time.Time, today time.Time, err error) {
+	if err = q.QueryRow(ctx, `SELECT (now() AT TIME ZONE 'Asia/Dhaka')::date`).Scan(&today); err != nil {
+		return nil, today, err
+	}
+	rows, err := q.Query(ctx, `SELECT DISTINCT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date AS d FROM attempts
+		WHERE user_id = $1 AND status <> 'in_progress' ORDER BY d DESC LIMIT 400`, userID)
+	if err != nil {
+		return nil, today, err
+	}
+	days, err = pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	return days, today, err
+}
+
+// answerRow is one answered question of a finished exam.
+type answerRow struct {
+	Position   int
+	QuestionID int64
+	Correct    string
+	Selected   *string
+	Marked     bool
+	Guess      bool
+}
+
+func listAnswers(ctx context.Context, q database.Querier, attemptID uuid.UUID) ([]answerRow, error) {
+	rows, err := q.Query(ctx, `SELECT position, question_id, correct_option, selected_option, is_marked, is_guess
+		FROM attempt_questions WHERE attempt_id = $1 ORDER BY position`, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[answerRow])
+}
+
+// missedAnswer finds a wrong or skipped question in the learner's own finished exam.
+func missedAnswer(ctx context.Context, q database.Querier, userID, attemptID uuid.UUID, position int) (id int64, selected, correct string, err error) {
+	err = q.QueryRow(ctx, `SELECT aq.question_id, COALESCE(aq.selected_option, '-'), aq.correct_option FROM attempt_questions aq
+		JOIN attempts a ON a.id = aq.attempt_id WHERE a.id = $1 AND a.user_id = $2 AND a.status <> 'in_progress' AND aq.position = $3`,
+		attemptID, userID, position).Scan(&id, &selected, &correct)
+	return id, selected, correct, err
+}
