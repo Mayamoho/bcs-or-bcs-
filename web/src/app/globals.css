@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* The look comes from the real exam: a pink printed OMR sheet filled in with a blue-black pen. */
+@theme {
+  --font-sans: var(--font-anek), "Nirmala UI", sans-serif; /* one family for Bangla and English */
+  --color-ink: #1a2350; /* pen: text, filled bubbles, main buttons */
+  --color-soft: #565c80; /* secondary text */
+  --color-print: #a62a5f; /* printed ink of the sheet: small accents */
+  --color-line: #eebfd2; /* printed lines */
+  --color-sheet: #fcf0f5; /* paper tint of the sheet */
+  --color-good: #0b7352;
+  --color-good-tint: #e4f4ed;
+  --color-bad: #b92f18;
+  --color-bad-tint: #fdece8;
+  --color-flag: #f2b705; /* marked for review */
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent; /* our own pressed styles are enough */
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+    line-height: 1.55; /* Bangla vowel signs need room above and below */
+  }
+  h1,
+  h2,
+  h3 {
+    font-stretch: 85%; /* slightly narrow headings, like a printed form */
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  h1 {
+    @apply text-3xl sm:text-4xl;
+  }
+  h2 {
+    @apply text-xl;
+  }
+  h3 {
+    @apply text-base;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-print; /* keyboard users always see where they are */
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(26 35 80 / 0.45);
+  }
+}
+
+/* A bubble fills from the middle, the way a pen fills it. */
+@keyframes fill {
+  from {
+    transform: scale(0.35);
+  }
+}
+.filled {
+  animation: fill 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
