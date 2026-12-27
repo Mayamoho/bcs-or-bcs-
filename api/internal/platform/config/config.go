@@ -4,6 +4,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 // Config holds the settings the API needs to run.
 type Config struct {
 	Production       bool          // true when APP_ENV=production; turns on strict checks
+	Version          string        // commit that is running, shown by /readyz
 	Port             string        // port the HTTP server listens on
 	DatabaseURL      string        // PostgreSQL connection string
 	RedisURL         string        // optional; empty means "use the in-memory cache"
@@ -33,6 +35,7 @@ type Config struct {
 func Load() (Config, error) {
 	cfg := Config{
 		Production:       os.Getenv("APP_ENV") == "production",
+		Version:          fmt.Sprintf("%.7s", text("RENDER_GIT_COMMIT", "local")), // Render sets this variable by itself
 		Port:             text("PORT", "8000"),
 		DatabaseURL:      os.Getenv("DATABASE_URL"),
 		RedisURL:         os.Getenv("REDIS_URL"),

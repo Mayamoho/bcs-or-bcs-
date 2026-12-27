@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"strings"
@@ -864,6 +865,14 @@ func TestHealthAndErrors(t *testing.T) {
 		if res.StatusCode != want {
 			t.Errorf("%s: status %d", path, res.StatusCode)
 		}
+	}
+	res, err := http.Get(srv.URL + "/readyz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if body, _ := io.ReadAll(res.Body); !strings.Contains(string(body), `"version":"abc1234"`) {
+		t.Errorf("/readyz does not name the running version: %s", body)
 	}
 	c := learner(t)
 	if id := c.want(404, "GET", "/attempts/not-an-id", nil)["error"].(m)["request_id"]; id == "" {

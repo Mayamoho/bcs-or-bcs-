@@ -80,7 +80,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 		if err := db.Ping(r.Context()); err != nil {
 			return apperr.New(http.StatusServiceUnavailable, "NOT_READY", "The database is not reachable.")
 		}
-		return httpx.JSON(w, http.StatusOK, map[string]bool{"ready": true})
+		return httpx.JSON(w, http.StatusOK, map[string]any{"ready": true, "version": cfg.Version})
 	}))
 	r.Handle("/metrics", metrics(cfg))
 

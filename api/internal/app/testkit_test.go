@@ -104,7 +104,7 @@ func runTests(m *testing.M, base string) int {
 
 // testConfig returns settings for tests.
 func testConfig() config.Config {
-	return config.Config{JWTSecret: strings.Repeat("test-key", 5), AllowedOrigins: []string{"http://web.test"}, TrustedProxyHops: 1,
+	return config.Config{Version: "abc1234", JWTSecret: strings.Repeat("test-key", 5), AllowedOrigins: []string{"http://web.test"}, TrustedProxyHops: 1,
 		AccessTTL: 15 * time.Minute, RefreshTTL: time.Hour, SeedDemoPassword: demoPassword, GeminiAPIKey: "k", GeminiModel: "m"}
 }
 

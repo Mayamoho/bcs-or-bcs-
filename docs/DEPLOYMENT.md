@@ -28,7 +28,7 @@ Everything below uses free plans.
 | `GEMINI_API_KEY` | optional, from [Google AI Studio](https://aistudio.google.com/apikey). To add it later: **Environment > Edit > Add variable** in Render. The log then says `"ai":true` at the next start |
 | `REDIS_URL` | leave empty for one copy of the API |
 
-3. When the service is live, `https://YOUR-API.onrender.com/readyz` answers `{"ready":true}`. The tables, questions and accounts exist already.
+3. When the service is live, `https://YOUR-API.onrender.com/readyz` answers `{"ready":true,"version":"5e4750a"}` with the first letters of the running commit. The tables, questions and accounts exist already.
 
 ## 3. Web app
 
@@ -55,7 +55,7 @@ Too low, and many visitors look like one, so registration may stop after ten peo
 
 | Task | How |
 |---|---|
-| Release | Push to `main`. CI tests, then Render and Vercel deploy |
+| Release | Push to `main`. CI tests, then Render and Vercel deploy. Render looks only at the newest commit of a push and skips it when it changes nothing in `api/`. So push API changes last or alone, and compare `version` in `/readyz` |
 | Undo a release | Render: **Events > Rollback**. Vercel: **Deployments > Instant Rollback** |
 | Change the database | Add `api/migrations/00002_name.sql`. It runs at the next start. Only add columns and tables, so the old version keeps working during the release |
 | Read logs | Render log, one JSON line per request. Search for the `request_id` that an error message shows |

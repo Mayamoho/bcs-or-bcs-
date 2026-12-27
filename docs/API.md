@@ -162,5 +162,5 @@ These are outside `/api/v1`.
 | Path | Purpose |
 |---|---|
 | `/healthz` | the program runs. Does not touch the database, so a free database can sleep |
-| `/readyz` | the database answers too |
+| `/readyz` | the database answers too; also names the running commit |
 | `/metrics` | Prometheus numbers. Needs `Authorization: Bearer METRICS_TOKEN` in production |

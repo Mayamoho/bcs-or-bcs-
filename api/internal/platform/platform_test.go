@@ -75,9 +75,13 @@ func TestConfigRefusesUnsafeSettings(t *testing.T) {
 	}
 	t.Setenv("APP_ORIGIN", " https://a.example/ , https://b.example")
 	t.Setenv("JWT_SECRET", long)
+	t.Setenv("RENDER_GIT_COMMIT", "0123456789abcdef")
 	cfg, err := config.Load()
 	if err != nil || len(cfg.AllowedOrigins) != 2 || cfg.AllowedOrigins[0] != "https://a.example" {
 		t.Errorf("origins = %q, error %v", cfg.AllowedOrigins, err)
+	}
+	if cfg.Version != "0123456" {
+		t.Errorf("version = %q", cfg.Version)
 	}
 }
 
