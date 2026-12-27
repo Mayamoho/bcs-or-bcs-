@@ -8,8 +8,7 @@ import type { List } from "@/lib/types";
 import { Button, cx, Dialog, FormError, Load, Pager } from "../ui";
 
 /** Dates and numbers look the same for all staff. */
-export const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Never");
-export const moment = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export { day, moment } from "@/lib/dates";
 export const taka = (n: number) => `৳${n.toLocaleString("en-GB")}`;
 
 /** Title of a page with its main action on the right. */

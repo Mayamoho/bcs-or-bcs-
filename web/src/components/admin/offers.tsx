@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { endOfDay, inputDay } from "@/lib/dates";
 import type { Coupon, Plan } from "@/lib/types";
 import { Button, Dialog, Field, fieldError, FormError, Load } from "../ui";
 import { day, FormButtons, orNull, PageHead, readForm, RowButton, Table, taka, useSave } from "./parts";
@@ -119,7 +120,7 @@ function CouponForm({ coupon: c, onClose }: { coupon?: Coupon; onClose: () => vo
               percent_off: Number(f.percent_off),
               commission_percent: Number(f.commission_percent),
               max_redemptions: orNull(f.max_redemptions),
-              expires_at: f.expires_at ? new Date(`${f.expires_at}T23:59:59`).toISOString() : null, // valid until the end of that day
+              expires_at: f.expires_at ? endOfDay(f.expires_at) : null, // valid until the end of that day in Dhaka
               is_active: "active" in f,
             },
           });
@@ -132,7 +133,7 @@ function CouponForm({ coupon: c, onClose }: { coupon?: Coupon; onClose: () => vo
           <Field label="Partner share in %" name="commission_percent" type="number" min={0} max={50} defaultValue={c?.commission_percent ?? 15} error={fieldError(save.error, "commission_percent")} />
         </div>
         <Field label="How often it can be used" name="max_redemptions" type="number" min={1} defaultValue={c?.max_redemptions ?? ""} hint="Empty means no limit." error={fieldError(save.error, "max_redemptions")} />
-        <Field label="Last day" name="expires_at" type="date" defaultValue={c?.expires_at ? new Date(c.expires_at).toLocaleDateString("en-CA") : ""} hint="Empty means it never expires." error={fieldError(save.error, "expires_at")} />
+        <Field label="Last day" name="expires_at" type="date" defaultValue={c?.expires_at ? inputDay(c.expires_at) : ""} hint="Empty means it never expires." error={fieldError(save.error, "expires_at")} />
         <Check label="Active" name="active" on={c?.is_active ?? true} />
         <FormError error={save.error} />
         <FormButtons busy={save.isPending} onCancel={onClose} />

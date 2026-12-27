@@ -1,6 +1,7 @@
 "use client";
 // All words of the learner screens in English and Bangla.
 import { useSyncExternalStore } from "react";
+import { day } from "./dates";
 import type { Mode } from "./types";
 
 export type Lang = "en" | "bn";
@@ -135,7 +136,7 @@ export function useText() {
     },
     ordinal: (value: number) => (lang === "bn" ? `${n(value)}তম` : value + { one: "st", two: "nd", few: "rd", other: "th", many: "th", zero: "th" }[ordinals.select(value)]), // 52nd
     digits: (text: string) => (lang === "bn" ? text.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]) : text), // for the clock
-    date: (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
+    date: (iso: string) => day(iso, locale),
     mode: (m: Mode) => (lang === "bn" ? modesBn : modesEn)[m],
     subject: (s: { subject?: string; subject_bn?: string; name?: string; name_bn?: string }) => (lang === "bn" && (s.subject_bn || s.name_bn)) || s.subject || s.name || "",
   };
