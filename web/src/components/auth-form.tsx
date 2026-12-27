@@ -1,0 +1,67 @@
+"use client";
+// Login and registration. Both ask for the same things, so they share one form.
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { FormEvent } from "react";
+import { api } from "@/lib/api";
+import { useText } from "@/lib/i18n";
+import { safeNext } from "@/lib/session";
+import type { User } from "@/lib/types";
+import { Brand, LangButton } from "./shell";
+import { Button, Field, fieldError, FormError, Select } from "./ui";
+
+export const bcsBatches = [50, 51, 52, 53, 54, 55]; // exams a learner can prepare for
+
+export function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const { t, n } = useText();
+  const router = useRouter();
+  const cache = useQueryClient();
+  const isNew = mode === "register";
+  const send = useMutation({
+    mutationFn: (form: Record<string, unknown>) => api<User>(`/auth/${mode}`, "POST", form),
+    onSuccess: (user) => {
+      cache.clear(); // nothing of another account may stay on the screen
+      cache.setQueryData(["me"], user);
+      router.replace(safeNext(window.location.search, user.role === "learner" ? "/home" : "/admin"));
+    },
+  });
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    send.mutate(isNew ? { ...f, target_bcs: Number(f.target_bcs) } : f);
+  };
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 py-2">
+      <div className="flex items-center justify-between">
+        <Brand />
+        <LangButton />
+      </div>
+      <h1 className="mt-8 mb-6">{t(isNew ? "joinTitle" : "welcomeBack")}</h1>
+      <form onSubmit={submit} className="grid gap-4" noValidate>
+        {isNew && <Field label={t("name")} name="name" autoComplete="name" required error={fieldError(send.error, "name")} />}
+        <Field label={t("email")} name="email" type="email" autoComplete="email" inputMode="email" required error={fieldError(send.error, "email")} />
+        <Field label={t("password")} name="password" type="password" autoComplete={isNew ? "new-password" : "current-password"} required hint={isNew ? t("pwRule") : undefined} error={fieldError(send.error, "password")} />
+        {isNew && (
+          <Select label={t("bcs")} name="target_bcs" defaultValue={52}>
+            {bcsBatches.map((b) => (
+              <option key={b} value={b}>
+                {n(b)}
+              </option>
+            ))}
+          </Select>
+        )}
+        <FormError error={send.error} />
+        <Button type="submit" busy={send.isPending}>
+          {t(isNew ? "register" : "login")}
+        </Button>
+      </form>
+      <p className="mt-6">
+        {t(isNew ? "haveAccount" : "noAccount")}{" "}
+        <Link className="inline-flex min-h-11 items-center font-semibold text-print underline underline-offset-4" href={isNew ? "/login" : "/register"}>
+          {t(isNew ? "login" : "register")}
+        </Link>
+      </p>
+    </main>
+  );
+}
