@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
@@ -68,16 +69,22 @@ type Provider interface {
 }
 
 // errBadOutput means a provider answered, but not in the shape we need.
-var errBadOutput = errors.New("the AI answer has missing or oversized fields")
+var errBadOutput = errors.New("the AI answer has missing, oversized or unreadable fields")
 
 // maxText is the longest text of one field. Good answers need about half of it; longer
 // ones ramble, and then the built-in coach is the better choice.
 const maxText = 500
 
-// ok checks that a text is present and not too long to show on a phone.
+// foreign finds letters that do not belong in our answers. The small model once put
+// Japanese letters into a Bangla word.
+func foreign(r rune) bool {
+	return unicode.IsLetter(r) && !unicode.In(r, unicode.Bengali, unicode.Latin, unicode.Greek, unicode.Common)
+}
+
+// ok checks that a text is present, readable and not too long to show on a phone.
 func ok(texts ...string) bool {
 	for _, t := range texts {
-		if strings.TrimSpace(t) == "" || utf8.RuneCountInString(t) > maxText {
+		if strings.TrimSpace(t) == "" || utf8.RuneCountInString(t) > maxText || strings.ContainsFunc(t, foreign) {
 			return false
 		}
 	}

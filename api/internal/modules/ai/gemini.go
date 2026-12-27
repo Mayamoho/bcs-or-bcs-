@@ -23,10 +23,31 @@ type Gemini struct {
 	client *http.Client
 }
 
-// NewGemini creates the client. Twelve seconds is the longest a learner waits
-// before the built-in coach answers instead.
+const (
+	maxWait    = 12 * time.Second       // the longest a learner waits before the built-in coach answers
+	retryPause = 500 * time.Millisecond // before the second try
+)
+
+// NewGemini creates the client.
 func NewGemini(base, key, model string) *Gemini {
-	return &Gemini{key: key, model: model, base: base, client: &http.Client{Timeout: 12 * time.Second}}
+	return &Gemini{key: key, model: model, base: base, client: &http.Client{Timeout: maxWait}}
+}
+
+// twice runs work a second time when it fails, because the free service is often
+// overloaded for a moment. Both tries together take at most maxWait.
+func twice(ctx context.Context, work func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(ctx, maxWait)
+	defer cancel()
+	err := work(ctx)
+	if err == nil {
+		return nil
+	}
+	select {
+	case <-ctx.Done():
+		return err // no time left
+	case <-time.After(retryPause):
+		return work(ctx)
+	}
 }
 
 // Name is stored with each answer.
@@ -58,7 +79,7 @@ var (
 
 // rulesVersion is stored with each answer. Raise it after changing the rules or the data
 // below: older answers are then written again when a learner asks.
-const rulesVersion = 2
+const rulesVersion = 3
 
 // The question text comes from our own bank, but it is still treated as data. That
 // way a strange question cannot give the model new orders.
@@ -72,7 +93,7 @@ const explainRules = `You are a friendly tutor for Bangladesh Civil Service (BCS
 const planRules = `You are a study coach for Bangladesh Civil Service (BCS) preliminary candidates. Use only the numbers given. "marks_at_stake" is the likely loss in the 200-mark exam, so work on the highest first. ` +
 	`headline: one encouraging, honest sentence. weaknesses: the 2 to 4 most important weak subjects, naming topics from the data and what to do, at most 2 sentences each. strengths: 0 to 3 strong subjects. ` +
 	`daily_plan: exactly 7 items, day 1 to 7, each with one task of 30 to 60 minutes; include one vault retry day and one mock exam day. ` +
-	`"exercises" lists everything the app offers and what it is good for: use only these, with exactly these names, and do not say how many questions or marks they have. exam_tactic: at most 2 sentences on guessing with negative marking. Guessing pays off while "right_percent" is above "needed_percent".`
+	`"exercises" lists everything the app offers and what it is good for: use only these, with exactly these names, and do not say how many questions or marks they have. exam_tactic: at most 2 sentences on guessing with negative marking. Tell the learner to guess only after they rule out at least one option, or two options if "right_percent" is below "needed_percent". Never call negative marking harmless.`
 
 // writing describes the language of the answer. Bangla has three words for "you". The
 // app always uses the polite one, so the model must use it too.
@@ -129,10 +150,14 @@ func (g *Gemini) Explain(ctx context.Context, r ExplainRequest) (out Explanation
 	if r.Selected == Skipped {
 		input["learner_option"] = "skipped"
 	}
-	if err = g.ask(ctx, explainRules, r.Language, input, explainShape, &out); err != nil {
-		return out, err
-	}
-	return out, out.check()
+	err = twice(ctx, func(ctx context.Context) error {
+		out = Explanation{} // forget a half-read first answer
+		if err := g.ask(ctx, explainRules, r.Language, input, explainShape, &out); err != nil {
+			return err
+		}
+		return out.check()
+	})
+	return out, err
 }
 
 // Strategy asks for a study plan.
@@ -145,10 +170,14 @@ func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (out Strategy,
 	input := map[string]any{"exams": r.Stats.Attempts, "questions": r.Stats.Total, "answered": r.Stats.Answered,
 		"subjects": results(r.Stats.Subjects, r.Language), "weakest_topics": results(topics, r.Language), "exercises": exercises(r.Language),
 		"guessing": map[string]any{"guesses": guess.Guesses, "right_percent": percent(guess.GuessAccuracy), "needed_percent": percent(guess.BreakEven), "marks_won": guess.NetMarks}}
-	if err = g.ask(ctx, planRules, r.Language, input, planShape, &out); err != nil {
-		return out, err
-	}
-	return out, out.check()
+	err = twice(ctx, func(ctx context.Context) error {
+		out = Strategy{}
+		if err := g.ask(ctx, planRules, r.Language, input, planShape, &out); err != nil {
+			return err
+		}
+		return out.check()
+	})
+	return out, err
 }
 
 // ask sends one request and reads the JSON answer into out.

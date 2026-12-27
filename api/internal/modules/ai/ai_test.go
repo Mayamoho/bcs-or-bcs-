@@ -115,7 +115,7 @@ func TestGeminiInstructions(t *testing.T) {
 		t.Error("the English instructions contain the Bangla rule")
 	}
 	_, _ = g.Strategy(ctx, StrategyRequest{Language: "en"})
-	expect("plan", body.Rules+body.Input, `"exercises"`, "Full Mock Exam", "Quick Commute Run")
+	expect("plan", body.Rules+body.Input, `"exercises"`, "Full Mock Exam", "Quick Commute Run", "rule out at least one option")
 	_, _ = g.Strategy(ctx, StrategyRequest{Stats: stats, Language: "bn"})
 	expect("Bangla plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "বাংলা", `"right_percent":40`)
 	if strings.Contains(body.Input, "0.4") {
@@ -134,6 +134,7 @@ func TestGeminiRefusesBadAnswers(t *testing.T) {
 		"missing field":   {200, reply("completed", `{"summary":"s"}`)},
 		"rambling field":  {200, reply("completed", strings.Replace(goodAnswer, `"s"`, `"`+strings.Repeat("Good luck! ", 60)+`"`, 1))},
 		"broken response": {200, `<html>`},
+		"foreign letters": {200, reply("completed", strings.Replace(goodAnswer, `"s"`, `"নেগেティブ মার্কিং"`, 1))}, // seen on the live site
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(c.status)
@@ -141,6 +142,31 @@ func TestGeminiRefusesBadAnswers(t *testing.T) {
 		}))
 		if _, err := NewGemini(srv.URL, "k", "m").Explain(context.Background(), ExplainRequest{Question: question, Selected: "A"}); err == nil {
 			t.Errorf("%s: expected an error", name)
+		}
+		srv.Close()
+	}
+}
+
+// The free service often says "503, overloaded" and works again a moment later.
+func TestGeminiTriesTwice(t *testing.T) {
+	for name, c := range map[string]struct {
+		failures, calls int
+		works           bool
+	}{
+		"short overload": {1, 2, true},
+		"long overload":  {9, 2, false}, // the learner must not wait for a third try
+	} {
+		calls := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if calls++; calls <= c.failures {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = io.WriteString(w, reply("completed", goodAnswer))
+		}))
+		_, err := NewGemini(srv.URL, "k", "m").Explain(context.Background(), ExplainRequest{Question: question, Selected: "A"})
+		if (err == nil) != c.works || calls != c.calls {
+			t.Errorf("%s: %d calls, error %v", name, calls, err)
 		}
 		srv.Close()
 	}
