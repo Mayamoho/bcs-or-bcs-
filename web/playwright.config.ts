@@ -7,7 +7,7 @@ const address = process.env.E2E_URL ?? "http://localhost:3000";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true, // each test creates its own learner, so tests cannot disturb each other
-  workers: process.env.CI ? 2 : 4,
+  workers: 2, // each worker is a whole browser; more of them fill the memory of a small laptop
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
   timeout: 60_000,

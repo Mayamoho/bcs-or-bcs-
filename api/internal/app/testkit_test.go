@@ -153,6 +153,10 @@ func (c *client) raw(method, path string, body any) (int, string) {
 	if err != nil {
 		c.t.Fatal(err)
 	}
+	// Vercel stores proxied answers unless they forbid it. Another learner must never get them.
+	if got := res.Header.Get("Cache-Control"); got != "no-store" {
+		c.t.Errorf("%s %s: Cache-Control is %q, want no-store", method, path, got)
+	}
 	return res.StatusCode, string(text)
 }
 

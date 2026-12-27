@@ -1,0 +1,241 @@
+# BCS or BCS
+
+[![CI](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml/badge.svg)](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml)
+
+A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, and meet their mistakes again in the **Mistake Vault** until they master them. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
+
+![Home, exam in Bangla, result, subjects and progress on a phone](docs/screenshots/phone.png)
+
+| | |
+|---|---|
+| **Live app** | _add the Vercel address after deployment_ |
+| **Live API** | _add the Render address after deployment_ (`/healthz` answers `ok`) |
+| **Documents** | [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
+
+## Test logins
+
+| Role | Email | What it shows |
+|---|---|---|
+| Free | `free@bcs.test` | Daily limits and locked Pro features |
+| Pro | `pro@bcs.test` | Everything, with a history of exams |
+| Admin | `admin@bcs.test` | The admin app at `/admin` |
+
+On your own computer the password is `Demo12345`. The live site uses another password, set with `SEED_DEMO_PASSWORD` and sent with the submission, because anyone can read this page and an admin can change real data.
+
+## Run it
+
+### With Docker (everything, with two copies of the API behind a load balancer)
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:8080>. The database is filled automatically.
+
+### Without Docker
+
+You need [Go 1.27](https://go.dev/dl/) and [Node.js 24 or newer](https://nodejs.org). PostgreSQL is not needed: `devdb` downloads and runs one inside the project folder.
+
+```bash
+# Terminal 1: database on port 5433
+cd api
+cp .env.example .env
+go run ./cmd/devdb
+
+# Terminal 2: import the questions, then start the API on port 8000
+cd api
+go run ./cmd/seed
+go run ./cmd/server
+
+# Terminal 3: web app on port 3000
+cd web
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>. In Windows PowerShell the same commands work.
+
+### The seed command
+
+`go run ./cmd/seed` creates the tables, imports the supplied [`MARKORA_BCS_50_MCQ_Dataset.csv`](api/seed/MARKORA_BCS_50_MCQ_Dataset.csv), adds our sample questions and creates the three test accounts. It can be repeated: questions that exist already are skipped. Admins can import more questions in the same CSV format on the Questions page.
+
+**How a 100-question mock works with a 50-question dataset.** The seed adds 146 extra sample questions, clearly marked as "Our sample set" in the admin app, so a mock has 100 different questions. They are spread over the ten subjects by their marks in the official syllabus. If an admin deletes questions until too few are left, the exam uses what exists and shortens the time in proportion. A question never appears twice in one exam. The sample questions were written for this project and should be reviewed by a subject expert before a commercial launch.
+
+## Features
+
+| From the brief | How it works here |
+|---|---|
+| Accounts | argon2id passwords, 15-minute access token, refresh token that changes on every use, HttpOnly cookies |
+| Free and Pro | Server-side limits, simulated checkout, start and expiry date for each subscription |
+| Question bank | Bangla and English, CSV import, 10 subjects with topics |
+| Full Mock Exam | 100 questions, 60 minutes, all values can be changed by an admin |
+| Quick Commute Run | 50 questions, 30 minutes, answers and buttons near the thumb |
+| Marking | +1, −0.5, 0, calculated with whole numbers |
+| Exam screen | Previous, Next, question palette, Mark for Review, confirmation before submitting |
+| Timer | Lives on the server. A refresh, a locked phone or a wrong phone clock cannot change it |
+| Results | Score, percentage, pass or fail, subjects, topics, every answer explained |
+| Mistake Vault | Wrong and skipped questions return until answered correctly twice in a row |
+| AI | "Explain simply" on missed questions, and a personal seven-day plan |
+| Admin | Questions, subjects, users, subscriptions, results, exam rules, limits, plans |
+
+**Our own additions**
+
+- **Guess Coach.** Tap "I'm guessing" while you answer. The app measures whether *your* guesses win or lose marks. With −0.5 per wrong answer, guessing pays only above one in three.
+- **Marks at Stake.** Ranks subjects by the marks they would probably cost you in the real exam, not only by accuracy.
+- **Offline answers.** Tap through a tunnel: answers stay on the phone and are sent when the connection returns.
+- **Partner codes.** A coaching centre shares its code. Learners pay less, and the admin sees what the partner earned.
+- **Problem reports.** Learners report wrong questions, and editors fix them.
+- **Funnel.** The admin sees how many learners reach a limit, open the checkout and pay.
+
+![Admin overview on a desktop screen](docs/screenshots/admin.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    P[Phone or computer] -->|one address, first-party cookies| W[Next.js web app<br/>Vercel]
+    W -->|/api/* is passed on| L{{Load balancer<br/>Nginx or Render}}
+    L --> A1[Go API copy 1]
+    L --> A2[Go API copy 2]
+    A1 & A2 --> D[(PostgreSQL<br/>Neon)]
+    A1 & A2 -.optional.-> R[(Redis<br/>cache and counters)]
+    A1 & A2 -.with fallback.-> G[Gemini API]
+```
+
+The API is a **modular monolith**: one program with eight modules (`identity`, `billing`, `catalog`, `exam`, `vault`, `insight`, `ai`, `admin`). Modules never import each other. They talk through small interfaces in [`contracts`](api/internal/contracts/contracts.go), and [a test](api/internal/platform/platform_test.go) fails when somebody breaks this rule. This gives the clear borders of microservices with the simple operation and real transactions of one program.
+
+### Why this stack
+
+| Choice | Reason |
+|---|---|
+| **Go** | One small binary that starts fast and needs little memory, which suits a free 512 MB server. Easy concurrency for timers and parallel requests. |
+| **PostgreSQL** | Exams, payments and vault items are related data. Unique indexes and checks enforce the hardest rules even if the code has a bug. |
+| **Next.js + Tailwind** | Fast first page on slow phones, and one small design system for phone and desktop. |
+| **Redis, optional** | Needed only when several copies of the API share counters and cache. With one copy, memory does the same job. |
+| **Gemini, optional** | Free tier. Without a key the built-in coach answers, so the feature never breaks. |
+
+The design decisions, patterns, caching rules and growth path are in the [SDD](docs/sdd/sdd.pdf).
+
+## Database
+
+20 tables in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. The main ones:
+
+```mermaid
+erDiagram
+    users ||--o{ subscriptions : has
+    users ||--o{ payments : makes
+    plans ||--o{ payments : "is bought in"
+    coupons |o--o{ payments : "lowers the price of"
+    payments |o--o| subscriptions : creates
+    subjects ||--o{ topics : contains
+    topics ||--o{ questions : contains
+    users ||--o{ attempts : takes
+    exam_configs ||--o{ attempts : "gives rules to"
+    attempts ||--|{ attempt_questions : contains
+    questions ||--o{ attempt_questions : "is asked in"
+    users ||--o{ vault_items : collects
+    questions ||--o{ vault_items : "waits in"
+    questions ||--o{ ai_explanations : "is explained by"
+    users ||--o{ ai_strategies : receives
+```
+
+Three rules live in the database itself, so no race condition can break them:
+
+- a learner has at most one running exam per mode (partial unique index);
+- an attempt keeps its own copy of the rules and the answer key, so later edits cannot change an old result;
+- a payment creates at most one subscription (unique key).
+
+## Subscription limits
+
+| | Free | Pro |
+|---|---|---|
+| Quick Commute Run | 1 a day | unlimited |
+| Daily Practice (10 questions) | 2 a day | unlimited |
+| Full Mock Exam | no | unlimited |
+| Mistake Vault | collects mistakes | retry until mastered |
+| Results | score, subjects, all answers | also topics, progress, Guess Coach |
+| AI Coach | no | 30 requests a day |
+
+- Every limit is checked **in the API**. Hiding a button is never the protection. The answer is HTTP 402 with a code such as `PLAN_LIMIT`, and the app shows the plans.
+- A day starts at midnight in Dhaka.
+- Pro status is calculated from the subscription dates, so it ends by itself on the expiry date. A renewal starts when the current period ends, so no paid day is lost.
+- Admins change all limits under "Exam rules and limits", without a new release.
+
+**Checkout.** The payment page is a simulation and says so. It never asks for a card number, PIN or OTP. It has the three outcomes of a real gateway: paid, failed and cancelled. The price always comes from the server, and pressing "Pay" twice creates one subscription. A real provider such as SSLCommerz can be added behind the `Gateway` interface.
+
+## Mistake Vault logic
+
+1. When an exam ends, every wrong or skipped question enters the vault in the same transaction as the result.
+2. A retry takes up to 20 active questions, the ones not seen for the longest time first.
+3. A correct answer adds one to the streak. A wrong or skipped answer sets it back to zero.
+4. Two correct answers in a row make the question **mastered**. An admin can change this number.
+5. Missing a mastered question in any later exam makes it active again.
+
+Correct answers in other exams count too, because knowing the answer matters more than where it was given.
+
+## AI and its fallback
+
+```mermaid
+flowchart LR
+    B[Explain simply] --> C{Pro, own exam,<br/>answer missed?} -->|yes| S{Stored answer?}
+    S -->|yes| O[Show it]
+    S -->|no| Q{Daily quota left<br/>and key set?}
+    Q -->|yes| G[Gemini] -->|valid JSON| K[Store and show]
+    G -->|error, timeout, bad format| F[Built-in coach]
+    Q -->|no key| F --> O
+```
+
+- **The key stays on the server.** It is read from `GEMINI_API_KEY` in the Go API. The browser never receives it, and CI searches the browser files for it.
+- **Fallback mode.** Without a key, or when Gemini fails, the built-in coach answers with a hand-written everyday example for each question and a plan calculated from the learner's results. After three failures in a row, Gemini is skipped for a minute, so learners do not wait for a broken service.
+- **Saving cost.** An explanation is stored for the question, the chosen option and the language. The next learner with the same mistake gets it at once.
+- **Privacy.** Prompts contain question text and numbers, never a name or email.
+- Each answer says whether the AI or the built-in coach wrote it.
+
+## Tests
+
+```bash
+cd api && go test ./...          # unit, architecture and integration tests
+cd web && npm test               # exam logic, offline answers, translations
+cd web && npx playwright test    # a real browser on a phone and a desktop screen
+node deploy/load-test.mjs        # 100 learners at the same time
+```
+
+- The integration tests use the real router and a real PostgreSQL. Set `TEST_DATABASE_URL=postgres://bcs:bcs@localhost:5433/bcs?sslmode=disable` while `devdb` runs; without it they are skipped.
+- One test walks through **every** route and checks it as a visitor, learner and editor, so a new route without protection fails the build.
+- The browser tests need the running app. They cover registration, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
+- Load test on one laptop with a local database, 100 learners in a 100-question mock at the same time: 95% of the answers were saved in under 20 ms, 95% of the exams started in under 50 ms, and nobody saw an error. The free servers are slower, mostly because of the distance.
+- [GitHub Actions](.github/workflows/ci.yml) runs these tests, except the load test, on each push, scans for known vulnerabilities, and starts the Docker system with two API copies.
+
+## Project structure
+
+```text
+api/                 Go API
+  cmd/               server, seed, devdb
+  internal/app/      connects the modules, all routes, integration tests
+  internal/modules/  identity billing catalog exam vault insight ai admin
+  internal/platform/ config, database, cache, sessions, HTTP helpers
+  migrations/        database schema
+  seed/              question files
+web/                 Next.js app
+  src/app/           pages
+  src/components/    screens and shared parts, admin/ for staff
+  src/lib/           API client, exam logic, offline answers, translations
+  e2e/               browser tests
+deploy/              Nginx load balancer, smoke test, load test
+docs/                SRS, SDD, API, deployment, code tour
+```
+
+## Settings
+
+All variables are explained in [`api/.env.example`](api/.env.example) and [`web/.env.example`](web/.env.example). They contain no real keys. The API refuses to start in production with a short or example signing key.
+
+## Known limits
+
+- The payment is simulated, as the brief allows.
+- There is no "forgot password" email yet, because it needs a mail provider.
+- The free server sleeps after 15 quiet minutes. The first request then takes up to a minute, and the app says so.
+
+## Licence and sources
+
+The question dataset was supplied by MARKORA SOLUTIONS for this assessment. The Anek Bangla font uses the SIL Open Font License. This is an independent practice app and is not connected with the Bangladesh Public Service Commission.

@@ -371,22 +371,23 @@ CREATE TABLE attempt_questions (
 \textbf{Expiry has three independent paths,} so no exam is left open:
 \begin{itemize}
 \item the browser submits at zero;
-\item a timer in the API wakes at the earliest known end time, using \texttt{FOR UPDATE SKIP LOCKED} so several copies share the work;
+\item a timer in the API wakes at the earliest known end time, locks one attempt at a time and checks its state again, so two copies cannot end it twice;
 \item any read of an expired attempt closes it first.
 \end{itemize}
 \begin{lstlisting}[language=Go,caption={Marking is a pure function with whole numbers}]
-// Score marks an attempt. Values are hundredths of a mark: 100 = +1, 50 = -0.5.
-func Score(answers []Answer, rules Rules) Result {
-    var r Result
+// Mark applies the rules. Values are hundredths of a mark: 100 = +1, 50 = -0.5.
+func Mark(answers []Answer, r Rules) Outcome {
+    var o Outcome
     for _, a := range answers {
         switch {
-        case a.Selected == "":        r.Skipped++ // no answer, no change
-        case a.Selected == a.Correct: r.Correct++
-        default:                      r.Wrong++
+        case a.Selected == nil:         o.Skipped++ // no answer, no change
+        case *a.Selected == a.Correct:  o.Correct++
+        default:                        o.Wrong++
         }
     }
-    r.ScoreX100 = r.Correct*rules.CorrectX100 - r.Wrong*rules.WrongX100
-    return r
+    o.Score = o.Correct*r.MarksCorrect - o.Wrong*r.MarksWrong
+    // ... percentage and pass mark
+    return o
 }
 \end{lstlisting}
 \section{Flow 4: Subscribe to Pro}
@@ -445,6 +446,7 @@ Marks at Stake ranks subjects by $\text{syllabus marks} \times (1 - \text{accura
 \item \textbf{Access token:} JWT signed with HS256, 15 minutes, holds user ID and role only
 \item \textbf{Refresh token:} 32 random bytes, 14 days, stored as a SHA-256 hash, replaced on every use
 \item \textbf{Cookies:} HttpOnly, SameSite=Lax, and Secure in production
+\item \textbf{Shared caches:} every API answer says \texttt{no-store}, because hosts may store proxied answers. A test checks this on every request
 \item \textbf{Cross-site requests:} SameSite cookies, plus a check that the \texttt{Origin} header belongs to the app on every request that changes data
 \item \textbf{Startup check:} the API refuses to start in production with a missing or short signing key
 \end{itemize}
@@ -474,7 +476,7 @@ Two separate checks exist: a \textbf{role} decides what staff may manage, and a 
 \end{itemize}
 \section{Audit and Logging Plan}
 \begin{itemize}
-\item Each request writes one JSON log line: request ID, method, route, status, time taken and user ID.
+\item Each request writes one JSON log line: request ID, method, route, status, time taken and the number of proxies in front. It holds no name, email or address.
 \item Each admin change writes one audit row: who, what, which record and when.
 \item \texttt{/healthz} says the process is alive and does not touch the database. \texttt{/readyz} also checks the database. \texttt{/metrics} exposes request counts, durations and errors, and needs a token in production.
 \end{itemize}
@@ -518,52 +520,54 @@ The real router runs against a real PostgreSQL database:
 \item free limits $\rightarrow$ checkout $\rightarrow$ Pro access $\rightarrow$ expiry
 \item start $\rightarrow$ save $\rightarrow$ submit $\rightarrow$ result $\rightarrow$ vault $\rightarrow$ retry $\rightarrow$ mastered
 \item no answer key in the running exam response
-\item 20 parallel starts, submits and payments give one result each
+\item parallel starts, submits and payments give one result each
 \item every admin route with every role
 \end{itemize}
 \section{End-to-End Testing Targets}
-Playwright drives a phone-sized browser through registration, an exam with a refresh in the middle, offline answers, submission, review, checkout and an admin edit.
+Playwright drives a real browser with a phone and a desktop screen through registration, an exam with a refresh in the middle, offline answers, time running out, submission, review, checkout, vault, AI and all admin pages. Every page is also checked against the WCAG 2.2 AA rules that a program can test, in English and Bangla.
 \section{Known Hard-to-Test Areas}
 \begin{tabular}{L{4cm}L{10cm}}\toprule\textbf{Area}&\textbf{Why it is hard, and what we do instead}\\\midrule
 AI wording&It changes on every call. Tests check structure and the fallback; people check quality\\\addlinespace
 Bangla quality&Needs a native reader. Reviewed by hand\\\addlinespace
 Real mobile networks&Offline mode in the browser stands in for a lost signal\\\addlinespace
-High load on free hosting&Free limits would stop the test. Load is tested locally against Compose\\\bottomrule\end{tabular}
+High load on free hosting&Free limits would stop the test. CI starts two API copies behind Nginx and checks that both answer. \texttt{deploy/load-test.mjs} plays 100 learners in a 100-question mock on one laptop: 95\% of the answers were saved in under 20 ms\\\bottomrule\end{tabular}
 % ------------------------------------------------------------------ 9
 \chapter{Docker Deployment Design}
 \section{Service Inventory}
 {\small\begin{longtable}{L{2cm}L{4.2cm}L{1.7cm}L{6.2cm}}\caption{Docker Services}\\\toprule\textbf{Service}&\textbf{Image / Build}&\textbf{Port}&\textbf{Purpose}\\\midrule\endfirsthead\bottomrule\endlastfoot
-proxy&nginx:alpine&8080&Single entry point and load balancer\\\addlinespace
+gateway&nginx:1.30-alpine&8080&Single entry point and load balancer\\\addlinespace
 web&Build: \texttt{./web}&3000&Next.js app\\\addlinespace
 api&Build: \texttt{./api}, 2 copies&8000&Go API\\\addlinespace
-postgres&postgres:17-alpine&5432&Database\\\addlinespace
+db&postgres:17-alpine&5432&Database\\\addlinespace
 redis&redis:8-alpine&6379&Shared cache and rate limits\\
 \end{longtable}}
 \section{Dockerfile Strategy}
 \begin{itemize}
-\item \textbf{API:} build a static binary, then copy it into a distroless image with no shell. It runs as a non-root user.
+\item \textbf{API:} build a static binary, then copy it into a small Alpine image without compiler or source code. It runs as a non-root user.
 \item \textbf{Web:} build with the standalone output, so the final image holds only what the server needs.
 \end{itemize}
 \section{Nginx Routing}
 \begin{lstlisting}[caption={Load balancing across API copies}]
 upstream api {
-    least_conn;                        # AI calls are long, so count connections
-    server api:8000 resolve max_fails=3 fail_timeout=10s;
+    least_conn;                   # AI calls are long, so count connections
+    resolver 127.0.0.11 valid=5s; # Docker knows every running copy
+    server api:8000 resolve max_fails=2 fail_timeout=5s;
 }
 location /api/ {
+    proxy_set_header X-Forwarded-For $remote_addr; # nobody can fake it
     proxy_pass http://api;
     proxy_next_upstream error timeout; # try another copy for safe requests
 }
 location / { proxy_pass http://web; }
 \end{lstlisting}
 \section{Environment Variables}
-Secrets live in \texttt{.env}, which is never committed. \texttt{.env.example} lists every variable with a safe placeholder: \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, \texttt{APP\_ORIGIN}, \texttt{REDIS\_URL} (optional), \texttt{GEMINI\_API\_KEY} (optional), \texttt{GEMINI\_MODEL} and \texttt{METRICS\_TOKEN}.
+Secrets live in \texttt{.env}, which is never committed. \texttt{api/.env.example} and \texttt{web/.env.example} list every variable with a safe placeholder: \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, \texttt{APP\_ORIGIN}, \texttt{REDIS\_URL} (optional), \texttt{GEMINI\_API\_KEY} (optional), \texttt{GEMINI\_MODEL}, \texttt{SEED\_ON\_START}, \texttt{SEED\_DEMO\_PASSWORD}, \texttt{TRUSTED\_PROXY\_HOPS}, \texttt{METRICS\_TOKEN} and, for the web app, \texttt{API\_URL}.
 \section{Cloud Deployment and CI/CD}
 \begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.6cm and 0.8cm]
 \node[ext](g){\textbf{git push}};\node[web,right=of g](c){\textbf{GitHub Actions}\\lint, test, build, scan};\node[app,above right=0.25cm and 1cm of c](v){\textbf{Vercel}\\web app};\node[app,below right=0.25cm and 1cm of c](r){\textbf{Render}\\Go API};\node[data,right=of r](n){\textbf{Neon}\\PostgreSQL};
 \draw[ar](g)--(c);\draw[ar](c)--node[lab]{passed}(v);\draw[ar](c)--node[lab]{passed}(r);\draw[ar](r)--(n);\draw[ar](v)--(r);
 \end{tikzpicture}\caption{Delivery pipeline}\end{figure}
-Render deploys only after the checks pass (\texttt{autoDeployTrigger: checksPass}). Database migrations run when the API starts, under a database lock, so two copies cannot run them together. Migrations only add to the schema, which lets the old version keep working during a deployment.
+Render deploys only after the checks pass (\texttt{autoDeployTrigger: checksPass}). Vercel does the same when its Deployment Checks are switched on. The seed also runs under a lock, so only one copy fills an empty database. Database migrations run when the API starts, under a database lock, so two copies cannot run them together. Migrations only add to the schema, which lets the old version keep working during a deployment.
 % ------------------------------------------------------------------ 10
 \chapter{Exit Checklist}
 \begin{itemize}[label=$\square$]
@@ -618,8 +622,8 @@ bcs-or-bcs-/
 |   |-- src/components/        # shared UI
 |   |-- src/lib/               # API client, timer, outbox, translations
 |   `-- Dockerfile
-|-- docs/                      # SRS, SDD, API reference, wireframes
-|-- infra/nginx/               # load balancer configuration
+|-- docs/                      # SRS, SDD, API, deployment, code tour
+|-- deploy/                    # Nginx load balancer, smoke and load test
 |-- .github/workflows/         # CI
 |-- docker-compose.yml
 |-- render.yaml

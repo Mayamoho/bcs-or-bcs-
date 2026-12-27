@@ -32,7 +32,7 @@ export function Overview() {
               <Total label="Revenue" value={taka(t.revenue_bdt)} />
               <Total label="Average score" value={`${Math.round(t.average_percent)}%`} />
               <Total label="Exams finished" value={t.exams_finished} />
-              <Total label="Exams today" value={t.exams_today} />
+              <Total label="Exams started today" value={t.exams_today} />
               <Total label="Questions" value={t.questions} />
               <Total label="Open reports" value={t.open_reports} href="/admin/reports" />
             </dl>

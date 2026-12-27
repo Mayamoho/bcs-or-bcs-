@@ -1,0 +1,164 @@
+# API reference
+
+Base path: `/api/v1`. Requests and answers are JSON. The only exception is the CSV import.
+
+## Basics
+
+**Login.** `POST /auth/login` sets two HttpOnly cookies: an access token (15 minutes) and a refresh token (14 days, sent only to `/auth`). The browser adds them by itself. When a request returns 401, the web app calls `POST /auth/refresh` once and repeats the request.
+
+**Requests from other websites** are refused with 403 when the `Origin` header is not listed in `APP_ORIGIN`.
+
+**Unknown fields** in a request body are refused with 400. This catches typing mistakes and attempts to set fields such as `role`.
+
+**Lists** take `?page=1&size=20` (at most 100) and return `{"items": [], "total": 0, "page": 1, "size": 20}`.
+
+**Errors** always have the same form:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION",
+    "message": "Please check the highlighted fields.",
+    "fields": { "coupon_code": "We do not know this code." },
+    "request_id": "9dc94b1d-8372-47c2-9aa8-06bb1a6b4495"
+  }
+}
+```
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `BAD_REQUEST` | The body cannot be read, or has an unknown field |
+| 401 | `UNAUTHORIZED` | Not logged in, or the session has ended |
+| 402 | `PRO_REQUIRED`, `PLAN_LIMIT` | Part of Pro, or the Free limit of today is used up |
+| 403 | `FORBIDDEN` | Wrong role, suspended account or unknown website |
+| 404 | `NOT_FOUND` | Does not exist, or belongs to somebody else |
+| 409 | `EMAIL_TAKEN`, `EXAM_OVER`, `VAULT_EMPTY`, `BANK_EMPTY`, `BANK_CHANGED`, `MODE_CLOSED`, `NOT_ENOUGH_DATA`, `ALREADY_CORRECT`, `COUPON_UNAVAILABLE`, `DUPLICATE`, `IN_USE`, `SELF_LOCKOUT` | The request is fine but does not fit the current state |
+| 413 | `BAD_REQUEST` | More than 1 MB (5 MB for the import) |
+| 422 | `VALIDATION` | See `fields` |
+| 429 | `RATE_LIMITED`, `DAILY_LIMIT` | Too many requests, or the daily limit of a Pro learner |
+| 500 | `INTERNAL` | Our fault. Search the log for `request_id` |
+
+**Rate limits:** 10 wrong passwords per account and 100 logins per address in 15 minutes, 10 registrations per address in an hour, 240 other requests per user in a minute.
+
+## Account
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| POST | `/auth/register` | `{name, email, password, target_bcs}` | 201, the user |
+| POST | `/auth/login` | `{email, password}` | the user |
+| POST | `/auth/refresh` | | new cookies |
+| POST | `/auth/logout` | | clears the cookies |
+| GET | `/me` | | the user |
+| PATCH | `/me` | `{name, target_bcs}` | the user |
+| POST | `/me/password` | `{current_password, new_password}` | ends all other sessions |
+
+## Plans and checkout
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| GET | `/plans` (public) | | plans on sale |
+| GET | `/subscription` | | `{is_pro, pro_until, subscriptions, payments}` |
+| POST | `/checkout/preview` | `{plan_code, coupon_code}` | `{list_price_bdt, discount_bdt, amount_bdt}` |
+| POST | `/checkout` | `{plan_code, method, coupon_code, idempotency_key}` | 201, a `pending` payment |
+| GET | `/checkout/{id}` | | the payment |
+| POST | `/checkout/{id}/complete` | `{outcome}`: `succeeded`, `failed` or `cancelled` | the payment |
+
+`method` is `bkash`, `nagad` or `card`. Sending the same `idempotency_key` again returns the first payment. Completing a payment twice creates one subscription. The subscription stores its start and expiry date:
+
+```json
+{ "plan_name": "Pro Month", "starts_at": "2026-12-26T18:25:17Z", "ends_at": "2027-01-25T18:25:17Z" }
+```
+
+## Exams
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| GET | `/subjects` | | subjects with topics and question counts |
+| GET | `/exams` | | every mode with rules, `remaining_today`, `pro_only`, `running_attempt_id` |
+| POST | `/attempts` | `{mode, subject_id?}` | 201 `{id}`, or 200 with the exam that runs already |
+| GET | `/attempts/{id}` | | questions, saved answers and `remaining_ms` |
+| PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
+| POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
+| GET | `/attempts` | | finished exams |
+| GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
+
+`mode` is `full_mock`, `quick_run`, `daily_practice` or `vault_retry`. `subject_id` works with `daily_practice`.
+
+While an exam runs, the API sends **no** correct answers and no explanations.
+
+A change describes the whole state of one question. `client_seq` grows with each change on the phone. The server keeps the newest one, so late or repeated requests do no harm:
+
+```json
+{
+  "changes": [
+    { "position": 7, "selected_option": "B", "is_marked": true, "is_guess": false, "client_seq": 21 }
+  ]
+}
+```
+
+`selected_option: null` clears an answer. Marks are whole numbers in hundredths (`marks_wrong_x100: 50` is −0.5). `accuracy` is a share from 0 to 1, and `percentage` goes from 0 to 100.
+
+## Progress and vault
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `/analytics/overview` | average, best, streak, last exams. Pro: subjects with `marks_at_stake`, topics, Guess Coach |
+| GET | `/vault?status=active` or `mastered` | counts, target and questions with `correct_streak` |
+| POST | `/questions/{id}/report` | send `{reason, note}`. `reason` is `wrong_answer`, `typo`, `outdated` or `unclear` |
+
+## AI (Pro)
+
+| Method | Path | Body |
+|---|---|---|
+| POST | `/ai/explain` | `{attempt_id, position, language}` |
+| POST | `/ai/study-strategy` | `{language}` |
+
+`language` is `en` or `bn`. `origin` tells who wrote the answer: `gemini` or `coach` (the built-in fallback).
+
+```json
+{
+  "origin": "coach",
+  "content": { "summary": "", "why_correct": "", "why_wrong": "", "example": "", "memory_tip": "" }
+}
+```
+
+A strategy contains `headline`, `weaknesses`, `strengths`, `daily_plan` (seven days) and `exam_tactic`.
+
+## Admin
+
+All paths start with `/admin`. Editors can use the first table, admins everything. The role is read from the database on each request, so a removed admin loses access at once. Every change is written to the change log.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET, POST | `/questions` | filters `q`, `subject_id`, `topic_id`, `source` |
+| GET, PUT, DELETE | `/questions/{id}` | old results keep a deleted question |
+| POST | `/questions/import` | CSV as the body. Answers `{added, skipped, errors: [{line, message}]}` |
+| POST | `/subjects`, `/topics` | read them with `GET /subjects` |
+| PUT, DELETE | `/subjects/{id}`, `/topics/{id}` | deleting works only when they are empty |
+| GET | `/reports?status=open` | `open`, `resolved` or `rejected` |
+| PATCH | `/reports/{id}` | `{status}` |
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/dashboard` | totals, last 14 days, funnel, partner sales |
+| GET | `/users?q=` | name, email, plan, exams |
+| PATCH | `/users/{id}` | `{role, status}`. Nobody can lock themselves out |
+| POST | `/users/{id}/grant` | `{days}`. 0 ends Pro now |
+| GET | `/attempts?q=`, `/attempts/{id}` | all results |
+| GET | `/subscriptions` | with dates and amount |
+| GET | `/exam-configs` | |
+| PUT | `/exam-configs/{mode}` | count, time, marks, pass mark, Free and Pro limits. `null` = no limit, `0` = Pro only |
+| GET, PUT | `/settings`, `/settings/{key}` | `vault_mastery_target`, `ai_daily_limit` |
+| GET, PUT | `/plans`, `/plans/{code}` | price, days, on sale |
+| GET, PUT | `/coupons`, `/coupons/{code}` | partner codes |
+| GET | `/audit` | the change log |
+
+## Operations
+
+These are outside `/api/v1`.
+
+| Path | Purpose |
+|---|---|
+| `/healthz` | the program runs. Does not touch the database, so a free database can sleep |
+| `/readyz` | the database answers too |
+| `/metrics` | Prometheus numbers. Needs `Authorization: Bearer METRICS_TOKEN` in production |

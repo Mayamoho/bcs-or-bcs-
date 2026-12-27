@@ -1,0 +1,75 @@
+# Code tour
+
+Read this first if you want to understand or change the code. Follow the numbers in order: about 15 files explain the whole system.
+
+## The idea in one minute
+
+- The **browser** draws screens and keeps answers safe while the phone is offline. It decides nothing.
+- The **API** decides everything: who may do what, what time it is, and how many marks an answer gives.
+- The **database** enforces the rules that must never break, even with a bug in the code.
+
+Each module in `api/internal/modules/` has the same four parts, so you always know where to look:
+
+| File | Job |
+|---|---|
+| `handler.go` | reads the request, writes the answer. No decisions |
+| `service.go` | the rules |
+| `repository.go` | the SQL |
+| a file such as `marking.go` or `pricing.go` | pure calculations, easy to test |
+
+## Follow one exam through the code
+
+1. **`api/cmd/server/main.go`** starts the program: settings, database, migrations, cache, server.
+2. **`api/internal/app/app.go`** builds all modules and lists all routes. This is the map of the API.
+3. **`api/internal/contracts/contracts.go`** holds the small interfaces between modules.
+4. **`api/internal/modules/exam/service.go`, `Start`**: lock, check the limit, choose questions, store the end time.
+5. **`api/internal/modules/exam/selector.go`**: `Share` splits 100 questions over the subjects by syllabus marks. `Pick` prefers questions the learner has seen least.
+6. **`web/src/lib/examRunner.ts`**: the exam in the browser. It stores each tap on the phone first, then sends it.
+7. **`exam/service.go`, `Save`**: stores a change only if it is newer than the stored one.
+8. **`exam/service.go`, `Submit` and `finish`**: lock the exam, mark it, tell the vault. All in one transaction.
+9. **`exam/marking.go`, `Mark`**: +1, −0.5, 0 with whole numbers.
+10. **`exam/sweeper.go`**: ends exams whose learner closed the browser.
+11. **`vault/vault.go`, `OnAttemptFinished`**: updates the streaks.
+12. **`insight/calc.go`**: subjects, Marks at Stake and Guess Coach.
+13. **`ai/chain.go`**: Gemini first, then the built-in coach.
+14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees.
+15. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
+
+## Questions a reviewer may ask
+
+**Why can a refresh not reset the timer?** The end time is one value in the database (`attempts.expires_at`). The browser gets `remaining_ms` and only counts down. It uses `performance.now()`, so changing the phone clock does nothing.
+
+**What happens when the learner closes the browser?** Three independent paths end the exam: the browser at zero, the sweeper in the API, and any later read of the exam. The row lock and the status check make sure only one of them counts.
+
+**What if somebody taps "Submit" twice, or on two phones?** The first request locks the attempt and finishes it. The second one sees that it is finished and returns the same result.
+
+**How are the Free limits protected?** `Start` counts today's attempts inside a lock for this learner and mode. Ten parallel requests still create one exam. A test proves it (`TestParallelStartsCreateOneExam`).
+
+**Why whole numbers for marks?** 0.1 + 0.2 is not 0.3 in floating point. In hundredths, 50% is exactly 50%.
+
+**Why a modular monolith and not microservices?** Finishing an exam changes the attempt, the answers and the vault together. In one program this is one transaction. The borders between modules are still clear, and a test checks them, so `ai` could become its own service later.
+
+**How does load balancing work without lost sessions?** The API copies remember nothing. Logins are signed cookies, exams are in the database, counters are in Redis. Any copy can answer any request.
+
+**Where is the AI key?** Only in the environment of the API. It is sent to Google in a header and never logged. CI searches the browser files for it.
+
+**What if the AI invents something?** The answer must have a fixed JSON form. The prompt contains the correct option and the explanation from our database, and the app shows who wrote the answer. The official explanation always stands above the AI text.
+
+**Why argon2id and not bcrypt?** It needs memory as well as time, which makes guessing with graphics cards expensive.
+
+## Small changes for a live review
+
+| Task | Where |
+|---|---|
+| Change marks, time, question count, pass mark or limits | No code: Admin > Exam rules and limits |
+| Three correct answers in a row for the vault | No code: Admin > Exam rules and limits > Other limits |
+| Change how marks are calculated | `Mark` in `exam/marking.go`, then the table in `exam_test.go` |
+| Change the order of vault questions | `DueQuestions` in `vault/vault.go` (`ORDER BY`) |
+| Add a field to the profile | 1. a new migration `00002_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
+| Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
+| Change a colour | the tokens at the top of `web/src/app/globals.css` |
+| Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
+| Add an AI provider | a new type with the `Provider` interface in `ai/types.go`, passed to `NewChain` in `app.go` |
+
+After each change run `go test ./...` in `api` or `npm test` in `web`.
