@@ -44,7 +44,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 
 /** A small action inside a table row. */
 export function RowButton({ danger, ...rest }: React.ComponentProps<"button"> & { danger?: boolean }) {
-  return <button type="button" {...rest} className={cx("-my-1.5 min-h-9 px-2 font-medium underline decoration-2 underline-offset-4", danger ? "text-bad" : "text-leaf")} />;
+  return <button type="button" {...rest} className={cx("-my-1.5 min-h-9 px-2 font-medium underline decoration-2 underline-offset-4", danger ? "text-bad" : "text-link")} />;
 }
 
 /** Loads one page of a list and shows the pager below it. */

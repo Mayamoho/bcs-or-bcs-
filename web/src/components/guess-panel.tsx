@@ -18,7 +18,7 @@ export function GuessPanel({ report: g }: { report: GuessReport }) {
     <div>
       <p className="font-head text-xl font-bold">{t("gNet", { n: g.guesses, m: net })}</p>
       <p className="mt-1">{t(advice[g.advice])}</p>
-      {/* How often guesses and sure answers were right. The yellow mark shows where guessing begins to pay off. */}
+      {/* How often guesses and sure answers were right. The white mark shows where guessing begins to pay off. */}
       <dl className="mt-4 grid gap-3">
         {([["gGuess", g.guess_accuracy], ["gSure", g.sure_accuracy]] as const).map(([word, share]) => (
           <div key={word}>
@@ -27,7 +27,7 @@ export function GuessPanel({ report: g }: { report: GuessReport }) {
             </dt>
             <dd className="relative mt-1">
               <Meter share={share} label={`${t(word)}: ${n(percent(share))}%`} className="h-6!" />
-              <span aria-hidden className="absolute -inset-y-1 w-1.5 rounded-sm bg-gold ring-2 ring-edge" style={{ left: `${percent(g.break_even)}%` }} />
+              <span aria-hidden className="absolute -inset-y-1 w-1.5 rounded-sm bg-card ring-2 ring-edge" style={{ left: `${percent(g.break_even)}%` }} />
             </dd>
           </div>
         ))}

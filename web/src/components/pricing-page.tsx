@@ -31,14 +31,14 @@ export function PricingPage() {
             <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {list.map((p) => (
                 <li key={p.code} className="box overflow-hidden">
-                  <div className={cx("flex h-full flex-col p-5", p.is_highlighted && "on-bright bg-desh text-black")}>
+                  <div className={cx("flex h-full flex-col p-5", p.is_highlighted && "on-deep bg-deep text-ink")}>
                     <h2>{p.name}</h2>
                     <p className="mt-2 font-head text-5xl leading-tight font-extrabold">৳{n(p.price_bdt)}</p>
                     <p>{t("days", { n: p.duration_days })}</p>
                     {/* price per day, at least 1 taka */}
                     <p className={cx("text-sm", !p.is_highlighted && "text-soft")}>{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
                     <p className="mt-2 mb-4 font-semibold sm:min-h-6">{p.is_highlighted && t("popular")}</p>
-                    <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "danger" : "quiet"} className="mt-auto">
+                    <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "main" : "quiet"} className="mt-auto">
                       {t("choose")}
                     </LinkButton>
                   </div>
@@ -56,7 +56,7 @@ export function PricingPage() {
                 <th scope="col" className="w-[26%] px-3 py-2">
                   {t("freeCol")}
                 </th>
-                <th scope="col" className="w-[26%] bg-desh px-3 py-2 text-black">
+                <th scope="col" className="w-[26%] bg-deep px-3 py-2 text-white">
                   {t("proCol")}
                 </th>
               </tr>
@@ -102,7 +102,7 @@ function Cell({ value, exam }: { value: Share; exam?: boolean }) {
   return (
     <td className="px-3 py-3 font-semibold">
       {!inWords && (
-        <span aria-hidden className={cx("inline-flex size-7 items-center justify-center rounded border-2 border-edge text-black", value === "none" ? "bg-sun" : "bg-desh")}>
+        <span aria-hidden className={cx("inline-flex size-7 items-center justify-center rounded border-2 border-edge", value === "none" ? "bg-line" : "bg-hit text-black")}>
           <Icon className="size-4" strokeWidth={4} />
         </span>
       )}

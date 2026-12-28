@@ -2,7 +2,7 @@
 // Login and registration. Both ask for the same things, so they share one form.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
@@ -19,6 +19,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const cache = useQueryClient();
   const isNew = mode === "register";
+  const wanted = useSearchParams().toString(); // "next=/checkout", if somebody came from there
   // sends the form; the API answers with the user and sets the session cookies
   const send = useMutation({
     mutationFn: (form: Record<string, unknown>) => api<User>(`/auth/${mode}`, "POST", form),
@@ -26,7 +27,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       cache.clear(); // nothing of another account may stay on the screen
       cache.setQueryData(["me"], user);
       // go to the page the person wanted, or to the start page of the role
-      router.replace(safeNext(window.location.search, user.role === "learner" ? "/home" : "/admin"));
+      router.replace(safeNext(wanted, user.role === "learner" ? "/home" : "/admin"));
     },
   });
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -59,10 +60,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             {t(isNew ? "register" : "login")}
           </Button>
         </form>
-        {/* the way to the other form */}
+        {/* The way to the other form. `replace`: Back leads out of both forms at once. */}
         <p className="mt-6">
           {t(isNew ? "haveAccount" : "noAccount")}{" "}
-          <Link className="inline-flex min-h-11 items-center font-semibold text-leaf underline underline-offset-4" href={isNew ? "/login" : "/register"}>
+          <Link className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4" replace href={{ pathname: isNew ? "/login" : "/register", query: wanted }}>
             {t(isNew ? "login" : "register")}
           </Link>
         </p>

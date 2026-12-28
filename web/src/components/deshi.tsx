@@ -7,12 +7,12 @@ import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
 import { cx } from "./ui";
 
-/** Green field, red sun, and a tick for the right answer. */
+/** Blue field, yellow sun, and a tick for the right answer. */
 export function BrandMark() {
   return (
     <svg aria-hidden viewBox="0 0 64 64" className="size-9">
-      <rect x="3" y="3" width="58" height="58" rx="8" className="fill-desh stroke-edge" strokeWidth="6" />
-      <circle cx="30" cy="32" r="15" className="fill-sun" />
+      <rect x="3" y="3" width="58" height="58" rx="8" className="fill-deep stroke-edge" strokeWidth="6" />
+      <circle cx="30" cy="32" r="15" className="fill-marker" />
       <path d="M21 33l7 7 16-17" fill="none" stroke="#000" strokeWidth="6" strokeLinecap="square" />
     </svg>
   );
@@ -27,7 +27,7 @@ export function Today() {
   return (
     <p className="text-soft">
       {now.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-      <span className="font-medium text-leaf">
+      <span className="font-medium text-link">
         {" / "}
         {n(b.day)} {lang === "bn" ? b.name : b.nameEn} {year}
       </span>
@@ -40,7 +40,7 @@ export function Saying() {
   const { t, lang } = useText();
   const s = sayingOf(inputDay(new Date().toISOString()));
   return (
-    <figure className="box bg-gold px-5 py-4 text-black">
+    <figure className="box bg-sheet px-5 py-4">
       <figcaption className="text-sm">{t("saying")}</figcaption>
       <blockquote lang="bn" className="mt-0.5 font-head text-2xl leading-snug font-extrabold">
         {s.bn}
@@ -81,7 +81,7 @@ export function MetroLine({ score, low, high, goal = 120 }: { score: number; low
         {/* the likely range, the track, and the way that is done */}
         {low !== undefined && high !== undefined && <span className="absolute top-11 h-9 rounded border-2 border-dashed border-edge" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
         <span className="bar absolute inset-x-0 top-13 h-5">
-          <span className="block h-full bg-desh" style={{ width: at(score) }} />
+          <span className="block h-full bg-done" style={{ width: at(score) }} />
         </span>
         {stations.map((s, i) => (
           <span key={s.en} className="absolute top-18 h-2 w-0.5 -translate-x-1/2 bg-edge" style={{ left: at(i * 10) }} />
@@ -114,7 +114,7 @@ export function MetroLine({ score, low, high, goal = 120 }: { score: number; low
         {/* as many columns as really fit into the box */}
         <ol className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-5">
           {stations.map((s, i) => (
-            <li key={s.en} className={cx("flex justify-between gap-3 border-b-2 border-line px-1 py-1", i === here && "bg-gold font-semibold text-black")}>
+            <li key={s.en} className={cx("flex justify-between gap-3 border-b-2 border-line px-1 py-1", i === here && "bg-marker font-semibold text-black")}>
               {s[lang]} <span className="tabular-nums">{n(i * 10)}</span>
             </li>
           ))}
@@ -125,12 +125,12 @@ export function MetroLine({ score, low, high, goal = 120 }: { score: number; low
 }
 
 const TrainTile = () => (
-  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-sun text-black">
+  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-marker text-black">
     <TrainFront className="size-6" />
   </span>
 );
 const FlagTile = () => (
-  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-gold text-black">
+  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-white text-black">
     <Flag className="size-6" />
   </span>
 );

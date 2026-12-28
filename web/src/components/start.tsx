@@ -1,6 +1,6 @@
 "use client";
 // Starts an exam from anywhere: a kind of exam, a subject, a topic or a set of the vault.
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api";
@@ -12,9 +12,13 @@ export type StartBody = { mode: string; subject_id?: number; topic_id?: number; 
 /** Starts an exam and opens it. If one of this kind is running already, the API returns that one. */
 export function useStart() {
   const router = useRouter();
+  const cache = useQueryClient();
   return useMutation({
     mutationFn: (body: StartBody) => api<{ id: string }>("/attempts", "POST", body),
-    onSuccess: ({ id }) => router.push(`/exam/${id}`), // opens the new exam
+    onSuccess: ({ id }) => {
+      router.push(`/exam/${id}`);
+      void cache.invalidateQueries({ queryKey: ["exams"] }); // whoever comes back finds "Continue exam"
+    },
   });
 }
 

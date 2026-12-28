@@ -19,14 +19,14 @@ export function PlayPage() {
         {(c) => (
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <section className="box overflow-hidden lg:col-span-2">
-              <div className="on-bright grid gap-4 bg-desh p-5 text-black sm:p-6">
+              <div className="on-deep grid gap-4 bg-deep p-5 text-ink sm:p-6">
                 <h2 className="flex items-center gap-3 text-3xl">
                   <Layers className="size-8 shrink-0" aria-hidden /> {t("cardsTitle")}
                 </h2>
                 <p className="max-w-prose">{t("cardsText")}</p>
                 <p className="font-head text-xl font-bold">{c.due > 0 ? t("dueN", { n: c.due }) : t("dueNone")}</p>
                 <div className="flex flex-wrap gap-3">
-                  <LinkButton href="/play/cards" kind="danger">
+                  <LinkButton href="/play/cards">
                     {t("deckMix")}
                   </LinkButton>
                   <LinkButton href="/play/cards?from=mistakes" kind="quiet">
@@ -44,7 +44,7 @@ export function PlayPage() {
                 <ol className="mt-4 grid grid-cols-5 gap-2 sm:gap-4">
                   {c.boxes.map((count, i) => (
                     <li key={i} className="grid justify-items-center gap-1 text-center">
-                      <span className="flex h-16 w-full items-center justify-center rounded-lg border-3 border-edge bg-gold font-head text-3xl font-extrabold text-black tabular-nums sm:h-20 sm:text-4xl">{n(count)}</span>
+                      <span className="flex h-16 w-full items-center justify-center rounded-lg border-3 border-edge bg-sheet font-head text-3xl font-extrabold tabular-nums sm:h-20 sm:text-4xl">{n(count)}</span>
                       <span className="text-xs leading-tight text-soft sm:text-sm">{i ? t("afterDays", { n: DAYS[i] }) : t("afterDay")}</span>
                     </li>
                   ))}
@@ -58,7 +58,7 @@ export function PlayPage() {
                 </h2>
                 <p>{t(text)}</p>
                 {c.rounds_left !== null && <p className="text-sm text-soft">{t("leftToday", { n: c.rounds_left })}</p>}
-                <LinkButton href={href} className="mt-auto">
+                <LinkButton href={href} kind="quiet" className="mt-auto">
                   {t("start")}
                 </LinkButton>
               </section>

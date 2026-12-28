@@ -34,9 +34,9 @@ export function TrendChart({ exams }: { exams: Summary[] }) {
         {/* one point per exam; a tap opens its result */}
         {exams.map((s, i) => (
           <Link key={s.id} href={`/result/${s.id}`} aria-label={`${mode(s.mode)}, ${date(s.submitted_at)}, ${n(s.percentage)}%`} className="group absolute flex size-7 -translate-1/2 items-center justify-center" style={{ left: `${x(i)}%`, top: `${y(s)}%` }}>
-            <span className={cx("rounded-sm border-2 border-edge group-hover:size-5 group-focus-visible:size-5", exams.length > 12 ? "size-3" : "size-4", s.passed ? "bg-desh" : "bg-sun")} />
+            <span className={cx("rounded-sm border-2 border-edge group-hover:size-5 group-focus-visible:size-5", exams.length > 12 ? "size-3" : "size-4", s.passed ? "bg-hit" : "bg-miss")} />
             {/* the newest value is always visible, the others on hover or focus */}
-            {i === last && <span className="absolute bottom-7 rounded border-2 border-edge bg-gold px-1.5 text-sm font-bold text-black group-hover:hidden">{n(s.percentage)}%</span>}
+            {i === last && <span className="absolute bottom-7 rounded border-2 border-edge bg-card px-1.5 text-sm font-bold group-hover:hidden">{n(s.percentage)}%</span>}
             <span className={`pointer-events-none absolute bottom-7 z-10 hidden rounded bg-ink px-2.5 py-1.5 text-sm leading-tight whitespace-nowrap text-card group-hover:block group-focus-visible:block ${i < exams.length / 3 ? "left-0" : i > (exams.length * 2) / 3 ? "right-0" : ""}`}>
               <b>{n(s.percentage)}%</b> {mode(s.mode)}
               <br />

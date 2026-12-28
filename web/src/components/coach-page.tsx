@@ -28,7 +28,7 @@ export function CoachPage() {
       <h1>{t("coachTitle")}</h1>
       <div className="mt-4 grid grid-cols-1 gap-12">
         <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-          <Missions />
+          <Missions lead />
           {me.data && <GoalForm user={me.data} onSaved={() => setNewGoal(true)} />}
         </div>
         <Load query={plan}>
@@ -129,7 +129,7 @@ function Letter({ plan }: { plan: SavedPlan }) {
 }
 
 /** The colour of each level. The word is always there, too. */
-const levels = { good: "bg-desh", watch: "bg-gold", bad: "bg-sun" };
+const levels = { good: "bg-hit text-black", watch: "bg-sheet", bad: "bg-miss text-black" };
 
 /** Habits that win or lose marks, each with its number and what to do. */
 function Findings({ items }: { items: Finding[] }) {
@@ -143,7 +143,7 @@ function Findings({ items }: { items: Finding[] }) {
           <li key={f.key} className="box flex flex-col p-4 sm:p-5">
             <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="font-semibold">{f.title}</span>
-              <span className={cx("rounded border-2 border-edge px-2 text-sm font-semibold text-black", levels[f.level])}>{t(`lv_${f.level}`)}</span>
+              <span className={cx("rounded border-2 border-edge px-2 text-sm font-semibold", levels[f.level])}>{t(`lv_${f.level}`)}</span>
             </p>
             <p className="mt-1 font-head text-3xl leading-tight font-extrabold tabular-nums">{f.value}</p>
             <p className="mt-1 text-soft">{f.detail}</p>
@@ -177,7 +177,7 @@ function Days({ plan, onToggle }: { plan: SavedPlan; onToggle: (day: number) => 
             <li key={d.day} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4">
               {/* the line of the week: one tile per day */}
               <div className="flex flex-col items-center">
-                <span className={cx("flex size-11 items-center justify-center rounded border-3 border-edge font-head text-2xl font-extrabold text-black", done ? "bg-desh" : "bg-gold")}>{n(d.day)}</span>
+                <span className={cx("flex size-11 items-center justify-center rounded border-3 border-edge font-head text-2xl font-extrabold text-black", done ? "bg-hit" : "bg-white")}>{n(d.day)}</span>
                 {d.day < 7 && <span className="w-1 flex-1 bg-edge" />}
               </div>
               <div className="min-w-0 pb-6">
@@ -222,7 +222,7 @@ function StepRow({ step: x }: { step: Step }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3.5 sm:px-4">
       <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
-        <Icon className="mt-0.5 size-6 shrink-0 text-leaf" aria-hidden />
+        <Icon className="mt-0.5 size-6 shrink-0 text-link" aria-hidden />
         <p>
           <b className="font-semibold whitespace-nowrap">{t("dayMinutes", { n: x.minutes })}</b>
           <span className="block">{x.text}</span>
@@ -286,7 +286,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                 {shelf && (
                   <div className="rounded border-2 border-edge bg-sheet p-4">
                     <p className="flex items-center gap-2 font-semibold">
-                      <BookOpen className="size-5 text-leaf" aria-hidden /> {t("shelfTitle")}
+                      <BookOpen className="size-5 text-link" aria-hidden /> {t("shelfTitle")}
                     </p>
                     <ul lang="bn" className="mt-1 grid gap-0.5">
                       {shelf.books.map((b) => (
@@ -297,7 +297,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                     <ul className="grid">
                       {shelf.pages.map((p) => (
                         <li key={p.url}>
-                          <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 font-medium text-leaf underline decoration-2 underline-offset-4">
+                          <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 font-medium text-link underline decoration-2 underline-offset-4">
                             <ExternalLink className="size-4 shrink-0" aria-hidden /> {p.title}
                           </a>
                         </li>
@@ -318,7 +318,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
             <h2 className="mb-2 text-3xl">{t("strong")}</h2>
             <ul className="flex flex-wrap gap-2">
               {s.strengths.map((x) => (
-                <li key={x} className="rounded border-2 border-edge bg-desh px-3 py-1.5 font-semibold text-black">
+                <li key={x} className="rounded border-2 border-edge bg-hit px-3 py-1.5 font-semibold text-black">
                   {x}
                 </li>
               ))}

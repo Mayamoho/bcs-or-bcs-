@@ -11,7 +11,8 @@ import { Meter } from "./bars";
 import { StartButton } from "./start";
 import { cx, LinkButton, Load, Loading } from "./ui";
 
-export function Missions() {
+/** `lead`: the first open job gets the yellow button, because nothing on the page is more important. */
+export function Missions({ lead }: { lead?: boolean }) {
   const { t, subject } = useText();
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
@@ -38,6 +39,7 @@ export function Missions() {
                   // without flashcards the rest of the work is still there
                   const list = missions(o, v, modes, cards.data ?? null, new Date());
                   const done = list.filter((m) => m.done).length;
+                  const first = lead && list.find((m) => !m.done);
                   const label = t("missionsDone", { a: done, b: list.length });
                   return (
                     <>
@@ -51,7 +53,7 @@ export function Missions() {
                           return (
                             <li key={m.kind} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
                               <div className="flex min-w-0 flex-1 basis-60 gap-3">
-                                <span aria-hidden className={cx("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded border-3 border-edge", m.done ? "bg-desh text-black" : "bg-card")}>
+                                <span aria-hidden className={cx("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded border-3 border-edge", m.done ? "bg-hit text-black" : "bg-card")}>
                                   {m.done && <Check className="size-4" strokeWidth={4} />}
                                 </span>
                                 <div>
@@ -62,11 +64,11 @@ export function Missions() {
                               {m.done ? (
                                 <span className="font-semibold text-good">{t("doneToday")}</span>
                               ) : m.kind === "cards" ? (
-                                <LinkButton href="/play/cards" kind="quiet">
+                                <LinkButton href="/play/cards" kind={m === first ? "main" : "quiet"}>
                                   {t("start")}
                                 </LinkButton>
                               ) : (
-                                <StartButton kind="quiet" body={{ mode: m.mode, ...(m.subject_id && { subject_id: m.subject_id }), ...(m.topic_id && { topic_id: m.topic_id }) }}>
+                                <StartButton kind={m === first ? "main" : "quiet"} body={{ mode: m.mode, ...(m.subject_id && { subject_id: m.subject_id }), ...(m.topic_id && { topic_id: m.topic_id }) }}>
                                   {t("start")}
                                 </StartButton>
                               )}

@@ -129,7 +129,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
             const name = `option_${l.toLowerCase()}`;
             return (
               <div key={l} className="flex items-center gap-2">
-                <label className="relative cursor-pointer rounded-full has-focus-visible:outline-4 has-focus-visible:outline-sun">
+                <label className="relative cursor-pointer rounded-full has-focus-visible:outline-4 has-focus-visible:outline-ring">
                   <input type="radio" name="correct_option" value={l} className="sr-only" aria-label={`Option ${l} is correct`} checked={correct === l} onChange={() => setCorrect(l)} />
                   <Bubble tone={correct === l ? "ink" : "empty"}>{l}</Bubble>
                 </label>

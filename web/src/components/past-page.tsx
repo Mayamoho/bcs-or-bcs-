@@ -31,7 +31,7 @@ export function PastPage() {
               <p className="mt-2 max-w-prose text-lg">{t("pastIntro", { n: items.reduce((sum, p) => sum + p.questions, 0), a: ordinal(items[items.length - 1].bcs_no), b: ordinal(items[0].bcs_no) })}</p>
 
               <section className="box mt-6 overflow-hidden">
-                <div className="on-bright grid gap-4 bg-desh p-5 text-black sm:p-6">
+                <div className="on-deep grid gap-4 bg-deep p-5 text-ink sm:p-6">
                   <h2 className="text-3xl">{t("pastMix")}</h2>
                   {mode && (
                     <p className="text-lg">
@@ -41,7 +41,7 @@ export function PastPage() {
                   {mode?.running_attempt_id ? (
                     <div className="grid justify-items-start gap-3">
                       <p>{t("pastRunning")}</p>
-                      <LinkButton href={`/exam/${mode.running_attempt_id}`} kind="danger">
+                      <LinkButton href={`/exam/${mode.running_attempt_id}`}>
                         {t("continue")}
                       </LinkButton>
                     </div>
@@ -62,7 +62,7 @@ export function PastPage() {
                           </option>
                         ))}
                       </Select>
-                      <StartButton kind="danger" body={{ mode: "past_bcs", ...(only && { subject_id: only }) }}>
+                      <StartButton body={{ mode: "past_bcs", ...(only && { subject_id: only }) }}>
                         {t("start")}
                       </StartButton>
                       {mode?.remaining_today != null && <p className="text-sm">{t("leftToday", { n: mode.remaining_today })}</p>}
@@ -86,7 +86,7 @@ export function PastPage() {
                             {t("start")}
                           </StartButton>
                         )}
-                        <Link href={`/play/cards?from=past&bcs=${p.bcs_no}`} className="inline-flex min-h-12 items-center font-medium text-leaf underline decoration-2 underline-offset-4">
+                        <Link href={`/play/cards?from=past&bcs=${p.bcs_no}`} className="inline-flex min-h-12 items-center font-medium text-link underline decoration-2 underline-offset-4">
                           {t("asCards")}
                         </Link>
                       </div>

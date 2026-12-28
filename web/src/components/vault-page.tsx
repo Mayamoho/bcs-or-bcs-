@@ -1,7 +1,7 @@
 "use client";
 // The Mistake Vault: every missed question, sorted by subject and topic, until it is mastered.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, Flag, Flame, Footprints, Hourglass, SquareDashed } from "lucide-react";
+import { ChevronDown, Flag, Flame, Footprints, Hourglass, SquareDashed } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -17,7 +17,7 @@ import { BcsTag, Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs }
 type Scope = { subject_id?: number; topic_id?: number; set?: VaultSet };
 
 const icons = { stubborn: Flame, almost: Footprints, skipped: SquareDashed, old: Hourglass, saved: Flag };
-const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-link underline decoration-2 underline-offset-4";
 
 /** Reads /vault?topic=12, ?subject=3 or ?set=saved. The address decides what is open, so other
     pages can lead to one shelf and the Back button works. */
@@ -27,7 +27,7 @@ function scopeOf(q: { get: (name: string) => string | null }): Scope | null {
   const [topic, subject] = [Number(q.get("topic")), Number(q.get("subject"))];
   return topic > 0 ? { topic_id: topic } : subject > 0 ? { subject_id: subject } : null;
 }
-const addressOf = (s: Scope | null) => (s?.set ? `/vault?set=${s.set}` : s?.topic_id ? `/vault?topic=${s.topic_id}` : s?.subject_id ? `/vault?subject=${s.subject_id}` : "/vault");
+const addressOf = (s: Scope) => (s.set ? `/vault?set=${s.set}` : s.topic_id ? `/vault?topic=${s.topic_id}` : `/vault?subject=${s.subject_id}`);
 
 /** The page with all missed questions. */
 export function VaultPage() {
@@ -37,7 +37,7 @@ export function VaultPage() {
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
   // may this learner retry, and is a retry running already?
   const mode = useExams().data?.find((m) => m.mode === "vault_retry");
-  const open = (next: Scope | null) => router.push(addressOf(next));
+  const open = (next: Scope) => router.push(addressOf(next));
   return (
     <>
       <h1>{t("vaultTitle")}</h1>
@@ -48,12 +48,12 @@ export function VaultPage() {
             <>
               <p className="mt-1 max-w-prose text-soft">{t("vaultIntro", { n: v.mastery_target })}</p>
               {retry.running && (
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-3 border-edge bg-gold-tint p-4">
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-3 border-edge bg-marker-tint p-4">
                   <p>{t("runningOther")}</p>
                   <LinkButton href={`/exam/${retry.running}`}>{t("continue")}</LinkButton>
                 </div>
               )}
-              {scope ? <QuestionList key={addressOf(scope)} scope={scope} shelves={v} retry={retry} onBack={() => open(null)} /> : <ShelfView shelves={v} retry={retry} onOpen={open} />}
+              {scope ? <QuestionList key={addressOf(scope)} scope={scope} shelves={v} retry={retry} /> : <ShelfView shelves={v} retry={retry} onOpen={open} />}
             </>
           );
         }}
@@ -112,7 +112,7 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
             const count = v.sets[set] ?? 0;
             return (
               <li key={set} className={cx("flex gap-3 p-4", count ? "box" : "rounded-lg border-3 border-dashed border-line text-soft")}>
-                <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-gold")} aria-hidden />
+                <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-marker")} aria-hidden />
                 <div className="grid min-w-0 flex-1 content-start gap-1">
                   <p className="flex items-baseline justify-between gap-2 font-semibold">
                     {t(`set_${set}`)} <span className="font-head text-3xl leading-none font-extrabold tabular-nums">{n(count)}</span>
@@ -218,7 +218,7 @@ function TopicCard({ shelf: x, retry, onOpen }: { shelf: TopicShelf; retry: Retr
 // ---------------------------------------------------------------- the questions of one shelf
 
 /** The questions of a subject, a topic or a set, to read and to learn. */
-function QuestionList({ scope, shelves: v, retry, onBack }: { scope: Scope; shelves: Shelves; retry: Retry; onBack: () => void }) {
+function QuestionList({ scope, shelves: v, retry }: { scope: Scope; shelves: Shelves; retry: Retry }) {
   const { t, n, subject, topic } = useText();
   const [status, setStatus] = useState<"active" | "mastered">("active");
   const [page, setPage] = useState(1);
@@ -231,10 +231,7 @@ function QuestionList({ scope, shelves: v, retry, onBack }: { scope: Scope; shel
   const count = scope.set ? (v.sets[scope.set] ?? 0) : (shelf?.active ?? 0);
   return (
     <section className="mt-4">
-      <button type="button" onClick={onBack} className={cx(linkClass, "gap-1.5")}>
-        <ArrowLeft className="size-4" aria-hidden /> {t("backShelves")}
-      </button>
-      <h2 className="mt-1 text-3xl">{title}</h2>
+      <h2 className="text-3xl">{title}</h2>
       {scope.set && <p className="text-soft">{t(`set_${scope.set}_t`)}</p>}
       <div className="my-4 flex flex-wrap items-start gap-3">
         <RetryButton count={count} retry={retry} scope={scope} />
@@ -278,7 +275,7 @@ function QuestionCard({ item: x, target, withTopic }: { item: VaultItem; target:
   return (
     <li className="box p-4">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-        {x.saved && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
+        {x.saved && <Flag className="size-4 fill-marker text-ink" aria-label={t("marked")} />}
         {withTopic && `${subject(x)}, ${topic(x)}`}
         {missed > 0 && <span>{t("missed", { n: missed })}</span>}
         <BcsTag no={x.bcs_no} />

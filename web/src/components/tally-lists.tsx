@@ -10,7 +10,7 @@ import { Change, SplitBar, SplitLegend } from "./bars";
 import { StartButton } from "./start";
 import { cx, percent, Tabs } from "./ui";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-link underline decoration-2 underline-offset-4";
 const round = (x: number) => Math.round(x * 10) / 10;
 
 /** Every subject of an exam. A tap opens its topics and what to do next. */
@@ -98,7 +98,7 @@ export function WeakTopics({ topics, summary: s, readOnly }: { topics: Tally[]; 
       <ol className="grid gap-4">
         {list.map((x, i) => (
           <li key={x.topic_id} className="box flex gap-4 p-4">
-            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded border-3 border-edge bg-sun font-head text-2xl leading-none font-extrabold text-black">
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded border-3 border-edge bg-miss font-head text-2xl leading-none font-extrabold text-black">
               {n(i + 1)}
             </span>
             <div className="grid min-w-0 flex-1 gap-1.5">

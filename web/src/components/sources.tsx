@@ -15,12 +15,12 @@ export function Sources({ items, search }: { items?: Source[]; search: string })
       ];
   return (
     <div>
-      <p className="font-semibold text-leaf">{t("sources")}</p>
+      <p className="font-semibold text-link">{t("sources")}</p>
       <ul className="mt-1 grid gap-1">
         {links.map((s) => (
           <li key={s.url}>
             {/* noreferrer: the other site does not learn where the visitor came from */}
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-leaf">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-link">
               <ExternalLink className="size-4 shrink-0" aria-hidden />
               <span>
                 <span className="font-medium underline underline-offset-4">{s.title}</span>

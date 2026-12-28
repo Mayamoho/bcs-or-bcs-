@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { logout, useMe } from "@/lib/session";
 import { Brand, RequireLogin, ThemeButton } from "../shell";
-import { cx } from "../ui";
+import { BackButton, cx } from "../ui";
 
 // [address, name, may editors open it?]
 const pages: [string, string, boolean][] = [
@@ -43,7 +43,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 // "/admin" is the start of every address here, so it must match exactly
                 const active = href === "/admin" ? path === href : path.startsWith(href);
                 return (
-                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-md border-2 px-3 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
+                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-md border-2 px-3 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "border-edge bg-deep font-semibold text-white" : "border-transparent hover:bg-sheet")}>
                     {name}
                   </Link>
                 );
@@ -51,7 +51,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </nav>
           <AccountLinks className="hidden md:mt-auto md:grid md:pt-6" />
         </div>
-        <main className="min-w-0 px-4 pt-3 pb-16 md:px-8 md:py-8">{children}</main>
+        <main className="min-w-0 px-4 pt-3 pb-16 md:px-8 md:pt-6 md:pb-8">
+          {/* the first page of the menu is the start */}
+          {path !== (editor ? "/admin/questions" : "/admin") && (
+            <div className="mb-4 md:mb-5">
+              <BackButton label="Back" />
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </RequireLogin>
   );

@@ -71,7 +71,7 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
       {/* payments, closed until somebody opens the list */}
       {paid.length > 0 && (
         <details>
-          <summary className="min-h-11 py-2 font-medium text-leaf">{t("payments")}</summary>
+          <summary className="min-h-11 py-2 font-medium text-link">{t("payments")}</summary>
           {paid.map((p) => (
             <p key={p.id} className="flex justify-between gap-4 py-1 tabular-nums">
               <span>

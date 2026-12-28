@@ -9,7 +9,7 @@ import { setLang, useText } from "@/lib/i18n";
 import { useMe } from "@/lib/session";
 import { switchTheme } from "@/lib/theme";
 import { BrandMark } from "./deshi";
-import { cx, Load, Loading } from "./ui";
+import { BackButton, cx, Load, Loading } from "./ui";
 
 export function Brand({ href = "/" }: { href?: string }) {
   return (
@@ -36,36 +36,44 @@ export function LangButton() {
 export function ThemeButton() {
   const { t } = useText();
   return (
-    <button type="button" aria-label={t("theme")} title={t("theme")} onClick={switchTheme} className="press inline-flex size-11 shrink-0 items-center justify-center rounded-lg border-3 border-edge bg-gold text-black">
+    <button type="button" aria-label={t("theme")} title={t("theme")} onClick={switchTheme} className="press inline-flex size-11 shrink-0 items-center justify-center rounded-lg border-3 border-edge bg-card">
       <Moon className="size-5 dark:hidden" strokeWidth={2.5} aria-hidden />
       <Sun className="hidden size-5 dark:block" strokeWidth={2.5} aria-hidden />
     </button>
   );
 }
 
-/** Header of pages that need no login. */
+/** Header of pages that need no login. Every page but the first one has a Back button below it. */
 export function PublicHeader() {
   const { t } = useText();
+  const path = usePathname();
   // tells whether the visitor is logged in already
   const me = useMe();
   return (
-    <header className="border-b-3 border-edge bg-card">
-      {/* below 360 pixels everything moves a little closer together, so nothing leaves the screen */}
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 max-[359px]:px-2">
-        <Brand />
-        <nav className="flex items-center gap-1 max-[359px]:gap-0 sm:gap-2">
-          <Link href="/pricing" className="hidden min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet sm:flex">
-            {t("pricing")}
-          </Link>
-          <LangButton />
-          {/* logged-in visitors go to their home page, all others to the login */}
-          <Link href={me.data ? "/home" : "/login"} className="flex min-h-11 items-center rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-sheet max-[359px]:mr-1 max-[359px]:px-1.5">
-            {me.data ? t("home") : t("login")}
-          </Link>
-          <ThemeButton />
-        </nav>
-      </div>
-    </header>
+    <>
+      <header className="border-b-3 border-edge bg-card">
+        {/* below 360 pixels everything moves a little closer together, so nothing leaves the screen */}
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 max-[359px]:px-2">
+          <Brand />
+          <nav className="flex items-center gap-1 max-[359px]:gap-0 sm:gap-2">
+            <Link href="/pricing" className="hidden min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet sm:flex">
+              {t("pricing")}
+            </Link>
+            <LangButton />
+            {/* logged-in visitors go to their home page, all others to the login */}
+            <Link href={me.data ? "/home" : "/login"} className="flex min-h-11 items-center rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-sheet max-[359px]:mr-1 max-[359px]:px-1.5">
+              {me.data ? t("home") : t("login")}
+            </Link>
+            <ThemeButton />
+          </nav>
+        </div>
+      </header>
+      {path !== "/" && (
+        <div className="mx-auto max-w-5xl px-4 pt-3">
+          <BackButton />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -81,7 +89,7 @@ export function RequireLogin({ children, staff }: { children: ReactNode; staff?:
   const wrongRole = staff && me.data?.role === "learner";
   // Leave the page. `next` brings the person back here after the login.
   useEffect(() => {
-    if (loggedOut) router.replace(`/login?next=${encodeURIComponent(path)}`);
+    if (loggedOut) router.replace(`/login?next=${encodeURIComponent(path + window.location.search)}`); // with ?plan=... of a chosen plan
     if (wrongRole) router.replace("/home");
   }, [loggedOut, wrongRole, router, path]);
   // show nothing of the page while leaving it
@@ -122,7 +130,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
               const active = path.startsWith(href);
               const extra = href === "/past" || href === "/play";
               return (
-                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start rounded-md border-2 md:gap-3 md:px-3 md:text-base", extra ? "hidden md:flex" : "flex", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
+                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start rounded-md border-2 md:gap-3 md:px-3 md:text-base", extra ? "hidden md:flex" : "flex", active ? "border-edge bg-deep font-semibold text-white" : "border-transparent hover:bg-sheet")}>
                   <Icon className="size-6 md:size-5" strokeWidth={active ? 2.5 : 1.75} aria-hidden />
                   {t(key)}
                 </Link>
@@ -131,7 +139,15 @@ export function LearnerShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
         {/* the page itself; the space below keeps the last line above the tabs of a phone */}
-        <main className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:py-8">{children}</main>
+        <main className="min-w-0 px-4 pt-4 pb-28 md:px-8 md:pt-6 md:pb-8">
+          {/* Home is the start, so there is nothing to go back to */}
+          {path !== "/home" && (
+            <div className="mb-4 md:mb-5">
+              <BackButton />
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </RequireLogin>
   );

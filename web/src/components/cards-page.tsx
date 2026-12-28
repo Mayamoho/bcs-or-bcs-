@@ -1,8 +1,7 @@
 "use client";
 // Flashcards: read, think, turn the card, and say honestly whether you knew it.
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, RotateCw, X } from "lucide-react";
-import Link from "next/link";
+import { Check, RotateCw, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { api } from "@/lib/api";
@@ -27,7 +26,6 @@ export function CardsPage() {
   const name = from === "mistakes" ? t("deckMistakes") : from === "past" ? (bcs ? t("bcsTag", { n: ordinal(bcs) }) : t("deckPast")) : t("deckMix");
   return (
     <div className="mx-auto max-w-2xl">
-      <BackToPlay />
       <h1 className="text-3xl sm:text-4xl">
         {t("cardsTitle")} <span className="text-xl font-bold text-soft">{name}</span>
       </h1>
@@ -50,16 +48,6 @@ export function CardsPage() {
       </Load>
       )}
     </div>
-  );
-}
-
-/** The way back to all quick exercises. */
-export function BackToPlay() {
-  const { t } = useText();
-  return (
-    <Link href="/play" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-leaf underline decoration-2 underline-offset-4">
-      <ArrowLeft className="size-4" aria-hidden /> {t("allPlay")}
-    </Link>
   );
 }
 
@@ -116,7 +104,7 @@ function Sitting({ cards, onMore }: { cards: Card[]; onMore: () => void }) {
       <div className="mt-4 flex items-center gap-3">
         <div aria-hidden className="flex h-4 flex-1 gap-0.5">
           {cards.map((c, i) => (
-            <span key={c.question_id} className={cx("flex-1 rounded-[2px] border border-edge", i < known.length ? (known[i] ? "bg-desh" : "bg-sun") : i === index ? "bg-gold" : "bg-card")} />
+            <span key={c.question_id} className={cx("flex-1 rounded-[2px] border border-edge", i < known.length ? (known[i] ? "bg-hit" : "bg-miss") : i === index ? "bg-marker" : "bg-card")} />
           ))}
         </div>
         <p className="font-head font-bold tabular-nums">
@@ -217,7 +205,7 @@ function Flashcard({ card: c, turned, onTurn, onRate }: { card: Card; turned: bo
               {c.explanation && <p>{c.explanation}</p>}
               {c.simple_example && (
                 <p className="rounded border-2 border-edge bg-sheet p-3">
-                  <b className="font-semibold text-leaf">{t("example")}:</b> {c.simple_example}
+                  <b className="font-semibold text-link">{t("example")}:</b> {c.simple_example}
                 </p>
               )}
               <Sources items={c.sources ?? []} search={c.body} />
@@ -232,7 +220,7 @@ function Flashcard({ card: c, turned, onTurn, onRate }: { card: Card; turned: bo
             <Button kind="danger" className="min-h-14! text-xl!" onClick={() => onRate(false)}>
               <X className="size-6 shrink-0" strokeWidth={3} aria-hidden /> {t("forgot")}
             </Button>
-            <Button className="min-h-14! text-xl!" onClick={() => onRate(true)}>
+            <Button kind="yes" className="min-h-14! text-xl!" onClick={() => onRate(true)}>
               <Check className="size-6 shrink-0" strokeWidth={3} aria-hidden /> {t("knew")}
             </Button>
           </div>

@@ -4,11 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CloudOff, Flag, Grid3x3, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useStay } from "@/lib/back";
 import { clock, countAnswers, type Answer } from "@/lib/exam";
 import { ExamRunner } from "@/lib/examRunner";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type ExamQuestion } from "@/lib/types";
-import { BcsTag, Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
+import { BackButton, BcsTag, Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
 
 /** The whole exam page: loads the exam, shows one question at a time and ends it. */
 export function ExamScreen({ id }: { id: string }) {
@@ -17,7 +18,7 @@ export function ExamScreen({ id }: { id: string }) {
   // React draws the page again whenever the runner reports a change.
   const state = useSyncExternalStore(runner.subscribe, runner.snapshot, runner.snapshot);
   const [index, setIndex] = useState(0); // which question is on the screen
-  const [sheet, setSheet] = useState<"palette" | "submit" | null>(null); // which window is open
+  const [sheet, setSheet] = useState<"palette" | "submit" | "leave" | null>(null); // which window is open
   const router = useRouter();
   const cache = useQueryClient();
   const { t } = useText();
@@ -44,6 +45,9 @@ export function ExamScreen({ id }: { id: string }) {
     if (state.phase === "loggedOut") router.replace(`/login?next=/exam/${id}`);
   }, [state.phase, id, router, cache]);
 
+  // Back closes an open window first. Without one it asks whether to leave the running exam.
+  const leave = useStay(state.phase === "running" || state.phase === "submitting", () => setSheet(sheet ? null : "leave"));
+
   // The ID is wrong, or the exam belongs to somebody else.
   if (state.phase === "missing")
     return (
@@ -58,7 +62,7 @@ export function ExamScreen({ id }: { id: string }) {
   if (state.phase === "submitting")
     return (
       <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <LoaderCircle className="size-8 animate-spin text-leaf" aria-hidden />
+        <LoaderCircle className="size-8 animate-spin text-link" aria-hidden />
         {state.timeUp && <p className="text-lg font-semibold">{t("timeUp")}</p>}
         {state.sync === "offline" && <p className="max-w-sm text-soft">{t("sendFail")}</p>}
       </div>
@@ -81,9 +85,10 @@ export function ExamScreen({ id }: { id: string }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8 lg:px-6">
       <main className="flex min-w-0 flex-1 flex-col">
-        {/* stays at the top: number of the question, saved or not, clock */}
+        {/* stays at the top: the way out, number of the question, saved or not, clock */}
         <header className="sticky top-0 z-10 border-b-3 border-edge bg-paper px-4 pt-3 pb-2.5">
           <div className="flex items-center justify-between gap-3">
+            <BackButton small />
             <Position now={index + 1} total={questions.length} />
             <SyncState sync={state.sync} />
             <Clock runner={runner} />
@@ -139,7 +144,33 @@ export function ExamScreen({ id }: { id: string }) {
           </div>
         </Dialog>
       )}
+      {sheet === "leave" && (
+        <LeaveDialog
+          text={t("leaveText")}
+          onStay={() => setSheet(null)}
+          onLeave={() => {
+            void runner.save(); // the last tap may still wait for its request
+            leave();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Asks before somebody leaves a running exam. Staying is the main button. */
+export function LeaveDialog({ text, onStay, onLeave }: { text: string; onStay: () => void; onLeave: () => void }) {
+  const { t } = useText();
+  return (
+    <Dialog title={t("leaveAsk")} onClose={onStay}>
+      <p className="mb-5">{text}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button kind="quiet" onClick={onLeave}>
+          {t("leave")}
+        </Button>
+        <Button onClick={onStay}>{t("keep")}</Button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -176,7 +207,7 @@ export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
   const seconds = useSyncExternalStore(tick, () => Math.ceil(runner.left() / 1000), () => 0);
   return (
     // red in the last minute
-    <p role="timer" aria-label={t("left")} className={cx("rounded border-3 border-edge px-3 font-head text-xl font-extrabold tabular-nums", seconds <= 60 ? "bg-sun text-black" : "bg-card")}>
+    <p role="timer" aria-label={t("left")} className={cx("rounded border-3 border-edge px-3 font-head text-xl font-extrabold tabular-nums", seconds <= 60 ? "bg-miss text-black" : "bg-card")}>
       {digits(clock(seconds * 1000))}
     </p>
   );
@@ -189,7 +220,7 @@ export function Ticks({ questions, answers, index }: { questions: ExamQuestion[]
       {questions.map((q, i) => {
         const a = answers[q.position];
         // yellow = marked for review, dark = answered
-        return <span key={q.position} className={cx("flex-1", i === index ? "h-4" : "h-2", a.marked ? "bg-gold" : a.selected ? "bg-ink" : i === index ? "bg-sun" : "bg-line")} />;
+        return <span key={q.position} className={cx("flex-1", i === index ? "h-4" : "h-2", a.marked ? "bg-marker" : a.selected ? "bg-ink" : i === index ? "bg-done" : "bg-line")} />;
       })}
     </div>
   );
@@ -213,7 +244,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
         {LETTERS.map((l) => {
           const chosen = answer.selected === l;
           return (
-            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-sun", chosen ? "bg-gold-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card hover:bg-sheet")}>
+            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring", chosen ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card hover:bg-sheet")}>
               <input type="radio" name={`q${question.position}`} className="sr-only" checked={chosen} onChange={() => onChange({ selected: l })} />
               <Bubble tone={chosen ? "ink" : "empty"}>{letter(l)}</Bubble>
               <span className="min-w-0 break-words">{question.options[l]}</span>
@@ -249,7 +280,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
 /** A small button that stays pressed, such as "Mark for review". */
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-edge px-4 font-medium", on ? "bg-gold text-black" : "bg-card")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-edge px-4 font-medium", on ? "bg-marker text-black" : "bg-card")}>
       {children}
     </button>
   );
@@ -270,7 +301,7 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           <span aria-hidden className="size-5 rounded-sm border-2 border-edge bg-card" /> {n(counts.left)} {t("notAnswered")}
         </li>
         <li className="flex items-center gap-1.5">
-          <Flag className="size-4 fill-gold" aria-hidden /> {n(counts.marked)} {t("marked")}
+          <Flag className="size-4 fill-marker" aria-hidden /> {n(counts.marked)} {t("marked")}
         </li>
       </ul>
       {/* one button per question, as many in a row as fit */}
@@ -280,9 +311,9 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           // read aloud by screen readers, for example "7, answered, marked"
           const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
           return (
-            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded border-2 border-edge font-semibold tabular-nums", a.selected ? "bg-ink text-card" : "bg-card text-ink", i === index && "outline-4 outline-offset-1 outline-sun")}>
+            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded border-2 border-edge font-semibold tabular-nums", a.selected ? "bg-ink text-card" : "bg-card text-ink", i === index && "outline-4 outline-offset-1 outline-ring")}>
               {n(q.position)}
-              {a.marked && <Flag className="absolute -top-1.5 -right-1.5 size-5 fill-gold text-black" aria-hidden />}
+              {a.marked && <Flag className="absolute -top-1.5 -right-1.5 size-5 fill-marker text-black" aria-hidden />}
             </button>
           );
         })}

@@ -19,7 +19,7 @@ export function GoalForm({ user, onSaved }: { user: User; onSaved: () => void })
   };
   return (
     <section className="box overflow-hidden">
-      <div className="bg-gold px-5 py-4 text-black">
+      <div className="bg-sheet px-5 py-4">
         <h2>{t("goalTitle")}</h2>
         {/* the countdown, as soon as there is a date */}
         {days >= 0 && user.exam_date ? (

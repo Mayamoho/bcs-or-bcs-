@@ -8,7 +8,6 @@ import { useText } from "@/lib/i18n";
 import { answersOf, bestOf, boardsOf, keepBest } from "@/lib/quick";
 import { useCards } from "@/lib/session";
 import type { Card, Deck } from "@/lib/types";
-import { BackToPlay } from "./cards-page";
 import { Button, cx, LimitError } from "./ui";
 
 export function MatchPage() {
@@ -26,7 +25,6 @@ export function MatchPage() {
   const [best] = useState(() => bestOf("match"));
   return (
     <div className="mx-auto max-w-3xl">
-      <BackToPlay />
       <h1 className="text-3xl sm:text-4xl">{t("matchTitle")}</h1>
       {game?.boards.length ? (
         <Game key={game.no} boards={game.boards} onAgain={() => start.mutate()} busy={start.isPending} />
@@ -71,11 +69,11 @@ function Game({ boards, onAgain, busy }: { boards: Card[][]; onAgain: () => void
   if (result)
     return (
       <section className="box mt-4 overflow-hidden">
-        <div className="on-bright grid justify-items-start gap-2 bg-desh p-6 text-black">
+        <div className="on-deep grid justify-items-start gap-2 bg-deep p-6 text-ink">
           <h2 className="text-4xl">{t("matchDone", { s: result.seconds })}</h2>
           <p className="text-lg">{t("wrongTries", { n: wrong })}</p>
           <p className="font-semibold">{result.record ? t("newBest") : bestOf("match") !== null && t("bestTime", { n: bestOf("match") ?? 0 })}</p>
-          <Button kind="danger" busy={busy} className="mt-2" onClick={onAgain}>
+          <Button busy={busy} className="mt-2" onClick={onAgain}>
             {t("playAgain")}
           </Button>
         </div>
@@ -123,7 +121,7 @@ function Board({ cards, onWrong, onDone }: { cards: Card[]; onWrong: () => void;
     if (next.length === cards.length) setTimeout(onDone, 450); // the last pair stays visible for a moment
   };
   const look = (id: number, chosen: boolean, wrong: boolean) =>
-    cx("flex min-h-16 w-full items-center gap-2 rounded-lg border-3 border-edge p-2.5 text-left leading-snug break-words sm:min-h-18 sm:p-3", found.includes(id) ? "bg-good-tint text-soft" : wrong ? "shake bg-bad-tint" : chosen ? "bg-gold text-black" : "press bg-card");
+    cx("flex min-h-16 w-full items-center gap-2 rounded-lg border-3 border-edge p-2.5 text-left leading-snug break-words sm:min-h-18 sm:p-3", found.includes(id) ? "bg-good-tint text-soft" : wrong ? "shake bg-bad-tint" : chosen ? "bg-marker text-black" : "press bg-card");
   return (
     <>
       <div className="grid grid-cols-[3fr_2fr] gap-3 sm:gap-5">

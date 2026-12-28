@@ -25,14 +25,14 @@ export default function LandingPage() {
     <>
       <PublicHeader />
       <main>
-        {/* The flag: a green field, and the red sun behind the question. */}
+        {/* A blue field. The two yellow things lead the eye: the button, and the sun behind the question. */}
         <section className="overflow-hidden border-b-3 border-edge bg-deep">
           <div className="mx-auto grid max-w-5xl gap-10 px-4 pt-10 pb-16 md:grid-cols-2 md:gap-14 md:pt-16 md:pb-20">
             <div className="on-deep text-ink">
               <h1 className="text-5xl leading-[1.12] sm:text-6xl sm:leading-[1.12]">{t("heroTitle")}</h1>
               <p className="mt-5 max-w-md text-lg">{t("heroText")}</p>
-              <div className="on-bright mt-7 flex flex-wrap gap-4">
-                <LinkButton href="/register" kind="danger">
+              <div className="mt-7 flex flex-wrap gap-4">
+                <LinkButton href="/register" kind="main">
                   {t("startFree")}
                 </LinkButton>
                 <LinkButton href="/try" kind="quiet">
@@ -46,7 +46,7 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="relative">
-              <span aria-hidden className="absolute -top-12 -right-14 aspect-square w-88 rounded-full border-3 border-black bg-[#f83a4b] md:-right-28 md:w-120" />
+              <span aria-hidden className="absolute -top-12 -right-14 aspect-square w-88 rounded-full border-3 border-black bg-marker md:-right-28 md:w-120" />
               <div className="relative">
                 <QuestionStream />
               </div>
@@ -107,7 +107,7 @@ export default function LandingPage() {
       </main>
       <footer className="border-t-3 border-edge">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-soft">
-          <Link href="/pricing" className="inline-flex min-h-11 items-center self-start font-medium text-leaf underline decoration-2 underline-offset-4">
+          <Link href="/pricing" className="inline-flex min-h-11 items-center self-start font-medium text-link underline decoration-2 underline-offset-4">
             {t("pricing")}
           </Link>
           <p>{t("footer")}</p>
@@ -124,7 +124,7 @@ function FreeToday() {
   const free = (data ?? []).filter((c) => c.free_daily_limit !== 0); // 0 = part of Pro
   if (!free.length) return null; // the server sleeps, and the page works without this part
   return (
-    <section className="border-b-3 border-edge bg-gold text-black">
+    <section className="border-b-3 border-edge bg-card">
       <div className="mx-auto max-w-5xl px-4 py-8">
         <h2>{t("freeDaily")}</h2>
         <ul className="mt-3 grid gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-6">

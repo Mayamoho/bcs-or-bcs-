@@ -13,7 +13,7 @@ export function ExamList({ items }: { items: Summary[] }) {
       {items.map((s) => (
         <li key={s.id}>
           <Link href={`/result/${s.id}`} className="flex min-h-16 items-center gap-3 px-3 py-2 hover:bg-sheet sm:px-4">
-            <span aria-hidden className={cx("w-15 shrink-0 rounded border-2 border-edge py-1 text-center font-head font-bold text-black tabular-nums", s.passed ? "bg-desh" : "bg-sun")}>
+            <span aria-hidden className={cx("w-15 shrink-0 rounded border-2 border-edge py-1 text-center font-head font-bold text-black tabular-nums", s.passed ? "bg-hit" : "bg-miss")}>
               {n(Math.round(s.percentage))}%
             </span>
             <span className="min-w-0 flex-1">

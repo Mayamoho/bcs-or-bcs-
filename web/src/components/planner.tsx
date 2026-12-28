@@ -42,7 +42,7 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
     <div>
       <p className="max-w-prose text-lg">{t("plannerText")}</p>
       <div className="box my-5 overflow-hidden">
-        <div className="bg-gold p-4 text-black sm:p-5">
+        <div className="on-deep bg-deep p-4 text-ink sm:p-5">
           <label htmlFor="target" className="flex flex-wrap items-baseline gap-x-3 text-lg font-semibold">
             {t("wantMarks")}
             <span>
@@ -74,7 +74,7 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
         )}
         {others.length > 0 && (
           <details className="border-t-3 border-edge">
-            <summary className="flex min-h-12 items-center px-4 font-medium text-leaf underline decoration-2 underline-offset-4 sm:px-5">{t("otherSubjects")}</summary>
+            <summary className="flex min-h-12 items-center px-4 font-medium text-link underline decoration-2 underline-offset-4 sm:px-5">{t("otherSubjects")}</summary>
             <ul className="divide-y-2 divide-line">{others.map(row)}</ul>
           </details>
         )}

@@ -1,50 +1,63 @@
 @import "tailwindcss";
 
-/* Neobrutalism in the colours of the flag: flat green and red, thick outlines, hard shadows.
+/* Neobrutalism on a study desk: blue like a ballpoint pen, and one highlighter yellow. Yellow and blue
+   are opposite colours, so the eye goes to the yellow first. The rule for the whole app: yellow
+   shows what to do next, where the learner is and what the learner marked. Mint and red only say right
+   and wrong.
    Every colour has a light and a dark value. The attribute data-theme on <html> decides. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* .on-bright: a green, red or yellow area. It looks the same in both themes, so it always uses the light values. */
+/* Buttons on a blue area are always bright, in both themes. */
 :root,
-.on-bright {
-  --paper: #e4f5ea; /* the page */
+.on-deep .press {
+  --paper: #dbe3ff; /* the page */
   --card: #ffffff; /* boxes, buttons, text fields */
-  --sheet: #cdf0db; /* tinted areas inside a box */
-  --line: #c5d6cc; /* empty part of a bar, thin lines */
+  --sheet: #e9eeff; /* tinted areas inside a box */
+  --line: #c9d1f2; /* empty part of a bar, thin lines */
   --edge: #000000; /* outlines and hard shadows */
   --ink: #000000; /* text and filled bubbles */
-  --soft: #3b4741; /* secondary text */
-  --leaf: #006a4e; /* links and green text: the green of the flag */
-  --deep: #007355; /* large green areas with white text */
-  --desh: #1fbf7a; /* buttons and bars, always with black text */
-  --sun: #f83a4b; /* the red of the flag, always with black text */
-  --gold: #ffc928; /* marked for review, highlights; always with black text */
-  --gold-tint: #fff0b3;
-  --good: #00573f;
-  --good-tint: #bff0d5;
-  --bad: #b0101f;
-  --bad-tint: #ffd6d8;
+  --soft: #363c5a; /* secondary text */
+  --link: #1f27c4; /* links and blue text */
+  --deep: #2a33d6; /* large blue areas, always with white text */
+  --done: #4457ff; /* the filled part of a progress bar */
+  --marker: #ffde00; /* the highlighter: what to do next, and what the learner marked; with black text */
+  --marker-tint: #fff5a8;
+  --hit: #5fe6b8; /* a right answer, with black text */
+  --miss: #fb5058; /* a wrong answer, with black text */
+  --good: #00573f; /* text about something good or bad */
+  --good-tint: #c6f5e4;
+  --bad: #a80f1e;
+  --bad-tint: #ffd9da;
+  --ring: #1f27c4; /* shows keyboard users where they are */
 }
-/* .on-deep: a dark green area. It always uses the dark values. */
+/* .on-deep: a blue area. It always uses the dark values. */
 [data-theme="dark"],
 .on-deep {
-  --paper: #0a261d;
-  --card: #103a2c;
-  --sheet: #1a4d3b;
-  --line: #356350;
-  --edge: #eafff4;
-  --ink: #f2fff8;
-  --soft: #b9d3c7;
-  --leaf: #6fe9b3;
-  --deep: #00573f;
-  --desh: #2ad48b;
-  --sun: #ff5664;
-  --gold: #ffc928;
-  --gold-tint: #5a4700;
-  --good: #6fe9b3;
-  --good-tint: #14553e;
+  --paper: #0b0d2b;
+  --card: #161a45;
+  --sheet: #242a66;
+  --line: #3d4585;
+  --edge: #eef0ff;
+  --ink: #f5f6ff;
+  --soft: #bcc3ea;
+  --link: #aab6ff;
+  --deep: #2a33d6;
+  --done: #7f8fff;
+  --marker: #ffde00;
+  --marker-tint: #4a4200;
+  --hit: #5fe6b8;
+  --miss: #ff6a70;
+  --good: #72e8c0;
+  --good-tint: #114d44;
   --bad: #ffa3a9;
-  --bad-tint: #6b1d2a;
+  --bad-tint: #651d2f;
+  --ring: #ffde00;
+}
+/* On blue the secondary text and the bars need more light than on the dark page. */
+.on-deep {
+  --soft: #dfe3ff;
+  --line: #161a45;
+  --done: #ffffff;
 }
 [data-theme="dark"] {
   color-scheme: dark; /* scroll bars, menus and check boxes of the browser */
@@ -61,16 +74,18 @@
   --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
-  --color-leaf: var(--leaf);
+  --color-link: var(--link);
   --color-deep: var(--deep);
-  --color-desh: var(--desh);
-  --color-sun: var(--sun);
-  --color-gold: var(--gold);
-  --color-gold-tint: var(--gold-tint);
+  --color-done: var(--done);
+  --color-marker: var(--marker);
+  --color-marker-tint: var(--marker-tint);
+  --color-hit: var(--hit);
+  --color-miss: var(--miss);
   --color-good: var(--good);
   --color-good-tint: var(--good-tint);
   --color-bad: var(--bad);
   --color-bad-tint: var(--bad-tint);
+  --color-ring: var(--ring);
 }
 
 @layer base {
@@ -98,7 +113,7 @@
     @apply text-lg;
   }
   :focus-visible {
-    @apply outline-4 outline-offset-2 outline-sun; /* keyboard users always see where they are */
+    @apply outline-4 outline-offset-2 outline-ring; /* keyboard users always see where they are */
   }
   button:not(:disabled),
   select,
@@ -109,7 +124,7 @@
     background: rgb(0 0 0 / 0.65);
   }
   ::selection {
-    background: var(--gold);
+    background: var(--marker);
     color: #000;
   }
 }
@@ -157,7 +172,7 @@
     cursor: pointer;
   }
   .check:checked {
-    background: var(--desh) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center / 80% no-repeat;
+    background: var(--hit) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='5'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center / 80% no-repeat;
   }
 
   /* One look for all sliders: a thick bar with a square handle for the thumb. */
@@ -167,7 +182,7 @@
     height: 2.75rem; /* easy to hit */
     background: transparent;
     cursor: pointer;
-    --track: linear-gradient(90deg, var(--desh) var(--at, 50%), var(--card) var(--at, 50%));
+    --track: linear-gradient(90deg, var(--done) var(--at, 50%), var(--card) var(--at, 50%));
   }
   .slider::-webkit-slider-runnable-track {
     height: 1rem;
@@ -188,7 +203,7 @@
     margin-top: -0.5rem;
     border: 3px solid var(--edge);
     border-radius: 0.375rem;
-    background: var(--sun);
+    background: var(--marker);
     box-shadow: 2px 2px 0 var(--edge);
   }
   .slider::-moz-range-thumb {
@@ -196,14 +211,14 @@
     height: 1.4rem;
     border: 3px solid var(--edge);
     border-radius: 0.375rem;
-    background: var(--sun);
+    background: var(--marker);
     box-shadow: 2px 2px 0 var(--edge);
   }
 }
 
 /* Wrong answers are striped, so they differ from right ones without colour, too. */
 @utility striped {
-  background: repeating-linear-gradient(135deg, var(--sun) 0 5px, color-mix(in srgb, var(--sun), black 35%) 5px 8px);
+  background: repeating-linear-gradient(135deg, var(--miss) 0 5px, color-mix(in srgb, var(--miss), black 35%) 5px 8px);
 }
 
 /* A bubble fills from the middle, the way a pen fills it. */

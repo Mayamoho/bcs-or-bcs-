@@ -8,7 +8,6 @@ import { useText } from "@/lib/i18n";
 import { bestOf, claimsOf, keepBest, pointsOf, type Claim } from "@/lib/quick";
 import { useCards } from "@/lib/session";
 import type { Deck } from "@/lib/types";
-import { BackToPlay } from "./cards-page";
 import { BcsTag, Button, cx, LimitError } from "./ui";
 
 const SECONDS = 60;
@@ -28,7 +27,6 @@ export function RapidPage() {
   const [best] = useState(() => bestOf("rapid"));
   return (
     <div className="mx-auto max-w-2xl">
-      <BackToPlay />
       <h1 className="text-3xl sm:text-4xl">{t("rapidTitle")}</h1>
       {game ? (
         <Round key={game.no} claims={game.claims} onAgain={() => start.mutate()} busy={start.isPending} />
@@ -87,7 +85,7 @@ function Round({ claims, onAgain, busy }: { claims: Claim[]; onAgain: () => void
     <>
       <div className="mt-4 flex items-center gap-3">
         <span className="bar block h-6 flex-1">
-          <span className={cx("block h-full", left <= 10 ? "bg-sun" : "bg-desh")} style={{ width: `${(left / SECONDS) * 100}%` }} />
+          <span className={cx("block h-full", left <= 10 ? "bg-miss" : "bg-done")} style={{ width: `${(left / SECONDS) * 100}%` }} />
         </span>
         <p role="timer" aria-label={t("left")} className="w-10 text-right font-head text-2xl leading-none font-extrabold tabular-nums">
           {n(Math.ceil(left))}
@@ -103,13 +101,13 @@ function Round({ claims, onAgain, busy }: { claims: Claim[]; onAgain: () => void
         </p>
         <h2 className="mt-1 min-h-20 font-sans text-xl leading-normal font-semibold whitespace-pre-line">{claim.card.body}</h2>
         <p className="mt-4 text-sm text-soft">{t("isIt")}</p>
-        <p className="mt-1 rounded border-3 border-edge bg-gold px-4 py-3 text-xl font-semibold break-words text-black">{claim.answer}</p>
+        <p className="mt-1 rounded border-3 border-edge bg-marker px-4 py-3 text-xl font-semibold break-words text-black">{claim.answer}</p>
       </article>
       <div className="mt-5 grid grid-cols-2 gap-3">
         <Button kind="danger" className="min-h-16! text-2xl!" onClick={() => call(false)}>
           <X className="size-7 shrink-0" strokeWidth={3} aria-hidden /> {t("sayNo")}
         </Button>
-        <Button className="min-h-16! text-2xl!" onClick={() => call(true)}>
+        <Button kind="yes" className="min-h-16! text-2xl!" onClick={() => call(true)}>
           <Check className="size-7 shrink-0" strokeWidth={3} aria-hidden /> {t("sayYes")}
         </Button>
       </div>
@@ -129,11 +127,11 @@ function RapidResult({ claims, calls, points, right, onAgain, busy }: { claims: 
   return (
     <div className="mt-4 grid gap-8">
       <section className="box overflow-hidden">
-        <div className="on-bright grid justify-items-start gap-2 bg-desh p-6 text-black">
+        <div className="on-deep grid justify-items-start gap-2 bg-deep p-6 text-ink">
           <h2 className="text-5xl">{t("points", { n: points })}</h2>
           <p className="text-lg">{t("rapidSum", { a: right, b: calls.length - right })}</p>
           <p className="font-semibold">{record ? t("newBest") : t("bestHere", { n: bestOf("rapid") ?? 0 })}</p>
-          <Button kind="danger" busy={busy} className="mt-2" onClick={onAgain}>
+          <Button busy={busy} className="mt-2" onClick={onAgain}>
             {t("playAgain")}
           </Button>
         </div>

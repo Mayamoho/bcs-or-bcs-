@@ -21,7 +21,7 @@ export function GuessTrainer() {
           const gone = out.includes(l);
           return (
             // at least one option always stays, because something must be the answer
-            <button key={l} type="button" aria-pressed={gone} aria-label={t("crossOut", { l: letter(l) })} disabled={!gone && out.length === 3} onClick={() => toggle(l)} className={cx("press size-14 rounded-full border-3 border-edge font-head text-xl font-bold", gone ? "bg-card text-soft line-through" : "bg-desh text-black")}>
+            <button key={l} type="button" aria-pressed={gone} aria-label={t("crossOut", { l: letter(l) })} disabled={!gone && out.length === 3} onClick={() => toggle(l)} className={cx("press size-14 rounded-full border-3 border-edge font-head text-xl font-bold", gone ? "bg-card text-soft line-through" : "bg-sheet")}>
               {letter(l)}
             </button>
           );

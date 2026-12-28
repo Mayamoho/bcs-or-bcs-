@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "বিসিএস প্রিলিমিনারি প্রস্তুতি, আসল নেগেটিভ মার্কিংসহ",
     start_url: "/home",
     display: "standalone",
-    background_color: "#e4f5ea",
-    theme_color: "#007355",
+    background_color: "#dbe3ff",
+    theme_color: "#2a33d6",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

@@ -1,9 +1,10 @@
 "use client";
 // Small building blocks used on every page.
-import { LoaderCircle } from "lucide-react";
+import { ArrowLeft, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ApiError, messageOf } from "@/lib/api";
+import { useBack } from "@/lib/back";
 import { useText } from "@/lib/i18n";
 import type { Letter } from "@/lib/types";
 
@@ -12,12 +13,14 @@ export const cx = (...names: (string | false | null | undefined)[]) => names.fil
 
 // ---------------------------------------------------------------- buttons
 
-/** Four looks: the main action, a second choice, a red one for danger and for the first page, and a plain text link. */
+/** Yellow is for the one thing to do next. All other buttons are quiet. Mint and red only answer
+    "right or wrong?", and red also deletes. */
 const kinds = {
-  main: "press border-3 border-edge bg-desh text-black",
+  main: "press border-3 border-edge bg-marker text-black",
   quiet: "press border-3 border-edge bg-card text-ink",
-  danger: "press border-3 border-edge bg-sun text-black",
-  text: "text-leaf underline decoration-2 underline-offset-4",
+  yes: "press border-3 border-edge bg-hit text-black",
+  danger: "press border-3 border-edge bg-miss text-black",
+  text: "text-link underline decoration-2 underline-offset-4",
 };
 type Kind = keyof typeof kinds;
 
@@ -39,6 +42,19 @@ export function Button({ kind, busy, className, children, ...rest }: ComponentPr
 /** A link that looks like a button. It opens another page. */
 export function LinkButton({ kind, className, ...rest }: ComponentProps<typeof Link> & { kind?: Kind; className?: string }) {
   return <Link {...rest} className={buttonClass(kind, className)} />;
+}
+
+/** One step back. It stands at the top left of every page. In a narrow place it is only the arrow. */
+export function BackButton({ small, label }: { small?: boolean; label?: string }) {
+  const { t } = useText();
+  const back = useBack();
+  const word = label ?? t("back");
+  return (
+    <button type="button" onClick={back} aria-label={small ? word : undefined} className={cx("press inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border-3 border-edge bg-card font-head leading-none font-bold", small ? "size-11" : "pr-4 pl-2.5")}>
+      <ArrowLeft className="size-5 shrink-0" strokeWidth={3} aria-hidden />
+      {!small && word}
+    </button>
+  );
 }
 
 // ---------------------------------------------------------------- forms
@@ -127,8 +143,8 @@ export function useLetter() {
 const tones = {
   empty: "bg-card text-ink",
   ink: "bg-ink text-card",
-  good: "bg-desh text-black",
-  bad: "bg-sun text-black",
+  good: "bg-hit text-black",
+  bad: "bg-miss text-black",
 };
 export type Tone = keyof typeof tones;
 
@@ -146,7 +162,7 @@ export function BcsTag({ no }: { no: number }) {
   const { t, ordinal } = useText();
   if (!no) return null;
   return (
-    <span title={t("pastTagNote", { n: ordinal(no) })} className="rounded border-2 border-edge bg-gold px-1.5 text-xs leading-5 font-semibold whitespace-nowrap text-black">
+    <span title={t("pastTagNote", { n: ordinal(no) })} className="rounded border-2 border-edge bg-card px-1.5 text-xs leading-5 font-semibold whitespace-nowrap text-ink">
       {t("bcsTag", { n: ordinal(no) })}
     </span>
   );
@@ -165,7 +181,7 @@ export function Loading() {
   }, []);
   return (
     <div role="status" className="flex flex-col items-center gap-3 px-4 py-20 text-center text-soft">
-      <LoaderCircle className="size-8 animate-spin text-leaf" aria-hidden />
+      <LoaderCircle className="size-8 animate-spin text-link" aria-hidden />
       <p>{slow ? t("waking") : t("loading")}</p>
     </div>
   );
@@ -195,6 +211,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   // the real <dialog> element of the page
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const { t } = useText();
   // open the window when it appears, close it when it goes away
   useEffect(() => {
     const box = ref.current;
@@ -213,9 +230,14 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       className={cx("fixed inset-x-0 mx-auto mt-auto mb-0 max-h-[88dvh] w-full overflow-y-auto rounded-t-xl border-3 border-edge bg-card p-0 text-ink sm:my-auto sm:rounded-xl", wide ? "max-w-2xl" : "max-w-md")}
     >
       <div className="p-5">
-        <h2 id={id} className="mb-3">
-          {title}
-        </h2>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h2 id={id} className="min-w-0 self-center break-words">
+            {title}
+          </h2>
+          <button type="button" aria-label={t("closeBox")} onClick={onClose} className="flex size-11 shrink-0 items-center justify-center rounded-lg border-3 border-edge bg-card hover:bg-sheet">
+            <X className="size-5" strokeWidth={3} aria-hidden />
+          </button>
+        </div>
         {children}
       </div>
     </dialog>
@@ -269,7 +291,7 @@ export function LimitError({ error }: { error: unknown }) {
 export function ProLock({ text }: { text: string }) {
   const { t } = useText();
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border-3 border-dashed border-edge bg-gold-tint p-5">
+    <div className="flex flex-col items-start gap-3 rounded-lg border-3 border-dashed border-edge bg-marker-tint p-5">
       <p>{text}</p>
       <LinkButton href="/pricing">{t("goPro")}</LinkButton>
     </div>

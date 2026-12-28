@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { useStay } from "@/lib/back";
 import { useText } from "@/lib/i18n";
 import { useSubscription } from "@/lib/session";
 import type { Payment, Plan, Quote } from "@/lib/types";
@@ -24,7 +25,7 @@ export function CheckoutPage({ planCode }: { planCode: string }) {
   return (
     <div className="max-w-md">
       {/* says clearly that this is a test payment */}
-      <p className="mb-5 rounded-lg border-2 border-edge bg-gold-tint px-4 py-3 text-sm">{t("testNote")}</p>
+      <p className="mb-5 rounded-lg border-2 border-edge bg-marker-tint px-4 py-3 text-sm">{t("testNote")}</p>
       {payment ? (
         <PayStep payment={payment} onChange={setPayment} />
       ) : (
@@ -74,7 +75,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
         <legend className="mb-2 font-medium">{t("method")}</legend>
         <div className="grid gap-3">
           {methods.map(([value, name]) => (
-            <label key={value} className={cx("flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge px-3 has-focus-visible:outline-4 has-focus-visible:outline-sun", method === value ? "bg-gold-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card")}>
+            <label key={value} className={cx("flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge px-3 has-focus-visible:outline-4 has-focus-visible:outline-ring", method === value ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card")}>
               <input
                 type="radio"
                 name="method"
@@ -144,6 +145,11 @@ function PayStep({ payment, onChange }: { payment: Payment; onChange: (p: Paymen
       await cache.invalidateQueries(); // limits and locks change at once
       onChange(p);
     },
+  });
+  // Back on the payment page leads to the order and not out of the checkout.
+  useStay(payment.status === "pending" && !finish.isPending, () => {
+    void api(`/checkout/${payment.id}/complete`, "POST", { outcome: "cancelled" }).catch(() => {}); // this order is given up
+    onChange(null);
   });
   // Step 3: paid. Shows until when Pro is active.
   if (payment.status === "succeeded")

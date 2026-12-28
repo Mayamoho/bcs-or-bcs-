@@ -5,10 +5,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Grid3x3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useStay } from "@/lib/back";
 import { countAnswers, timeLeft, type Answer } from "@/lib/exam";
 import { useText } from "@/lib/i18n";
 import type { DemoQuestion, DemoResult, ExamQuestion, ReviewItem } from "@/lib/types";
-import { Clock, Palette, Position, Question, Ticks } from "./exam-screen";
+import { Clock, LeaveDialog, Palette, Position, Question, Ticks } from "./exam-screen";
 import { Sheet } from "./result-view";
 import { ReviewCard } from "./review-card";
 import { PublicHeader } from "./shell";
@@ -42,7 +43,7 @@ function Run({ questions, onAgain }: { questions: ExamQuestion[]; onAgain: () =>
   const { t } = useText();
   const [answers, setAnswers] = useState<Record<number, Answer>>(() => Object.fromEntries(questions.map((q) => [q.position, { selected: null, marked: false, guess: false }])));
   const [index, setIndex] = useState(0); // which question is on the screen
-  const [sheet, setSheet] = useState<"palette" | "submit" | null>(null); // which window is open
+  const [sheet, setSheet] = useState<"palette" | "submit" | "leave" | null>(null); // which window is open
   // performance.now() ignores changes of the phone's clock, like in the real exam
   const [clock] = useState(() => {
     const deadline = performance.now() + minutes * 60_000;
@@ -60,6 +61,10 @@ function Run({ questions, onAgain }: { questions: ExamQuestion[]; onAgain: () =>
     return () => clearTimeout(timer);
   }, [answers, clock, data, mutate]);
 
+  // Nothing of this exam is stored, so Back asks first, as soon as there is an answer to lose.
+  const started = Object.values(answers).some((a) => a.selected || a.marked);
+  const leave = useStay(started && !data, () => setSheet(sheet ? null : "leave"));
+
   if (data) return <Marked questions={questions} answers={answers} result={data} onAgain={onAgain} />;
 
   const question = questions[index];
@@ -74,7 +79,7 @@ function Run({ questions, onAgain }: { questions: ExamQuestion[]; onAgain: () =>
     setAnswers({ ...answers, [question.position]: next });
   };
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col">
+    <main className="mx-auto flex min-h-[calc(100dvh-7.5rem)] max-w-2xl flex-col">
       <h1 className="sr-only">{t("miniTitle")}</h1>
       <div className="px-4 pt-2 pb-2">
         <div className="flex items-center justify-between gap-3">
@@ -114,6 +119,7 @@ function Run({ questions, onAgain }: { questions: ExamQuestion[]; onAgain: () =>
           </div>
         </Dialog>
       )}
+      {sheet === "leave" && <LeaveDialog text={t("leaveMini")} onStay={() => setSheet(null)} onLeave={leave} />}
     </main>
   );
 }
@@ -136,7 +142,7 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
       <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="text-7xl leading-none tabular-nums">{n(r.score)}</span>
         <span className="text-2xl font-medium text-soft">/ {n(r.full_marks)}</span>
-        <span className={cx("rounded border-3 border-edge px-3 text-2xl leading-normal text-black", r.passed ? "bg-desh" : "bg-sun")}>
+        <span className={cx("rounded border-3 border-edge px-3 text-2xl leading-normal text-black", r.passed ? "bg-hit" : "bg-miss")}>
           {n(r.percentage)}%, {t(r.passed ? "passed" : "failed").toLowerCase()}
         </span>
       </h1>
@@ -145,7 +151,7 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
       </p>
       {guesses.length > 0 && <p className="mt-2 font-medium">{t("gNet", { n: guesses.length, m: (net > 0 ? "+" : net < 0 ? "−" : "") + n(Math.abs(net)) })}</p>}
       <Sheet review={review} onPick={(x) => document.getElementById(`q${x.position}`)?.scrollIntoView({ block: "start" })} />
-      <section className="box mt-6 bg-gold p-5 text-black">
+      <section className="box on-deep mt-6 bg-deep p-5 text-ink">
         <p className="font-head text-xl leading-snug font-bold">{missed > 0 ? t("miniMissed", { n: missed }) : t("miniPerfect")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <LinkButton href="/register">{t("register")}</LinkButton>
@@ -160,8 +166,8 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
           <li key={x.position} id={`q${x.position}`} className="scroll-mt-4">
             <ReviewCard item={x} attemptId="" isPro={false} forAdmin />
             {/* the everyday example that Pro learners get from the coach */}
-            <p className="mt-3 rounded border-2 border-edge bg-gold-tint px-4 py-3">
-              <b className="text-leaf">{t("simply")}: </b>
+            <p className="mt-3 rounded border-2 border-edge bg-marker-tint px-4 py-3">
+              <b className="text-link">{t("simply")}: </b>
               {r.items[i].simple_example}
             </p>
           </li>

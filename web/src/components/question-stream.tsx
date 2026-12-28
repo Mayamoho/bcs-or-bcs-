@@ -35,16 +35,16 @@ export default function QuestionStream() {
       {/* The ride of this visit: every right answer is one station on metro line 6. */}
       <div className="mb-4 min-h-14">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold text-leaf">{marks.length === 0 ? t("tryOne") : t("nextStop", { s: stations[(right + 1) % stations.length][lang] })}</span>
+          <span className="font-semibold text-link">{marks.length === 0 ? t("tryOne") : t("nextStop", { s: stations[(right + 1) % stations.length][lang] })}</span>
           <span role="status" className="shrink-0 font-head text-lg font-extrabold tabular-nums">
             {marks.length > 0 && t("yourScore", { n: signed(score, n) })}
           </span>
         </div>
         <div aria-hidden className="relative mx-4 mt-3">
           <span className="bar block h-4">
-            <span className="block h-full bg-desh transition-[width] duration-500" style={{ width: ride }} />
+            <span className="block h-full bg-done transition-[width] duration-500" style={{ width: ride }} />
           </span>
-          <span className="absolute top-1/2 flex size-8 -translate-1/2 items-center justify-center rounded-md border-2 border-edge bg-sun text-black transition-[left] duration-500" style={{ left: ride }}>
+          <span className="absolute top-1/2 flex size-8 -translate-1/2 items-center justify-center rounded-md border-2 border-edge bg-marker text-black transition-[left] duration-500" style={{ left: ride }}>
             <TrainFront className="size-4" />
           </span>
         </div>
@@ -68,8 +68,8 @@ export default function QuestionStream() {
           <div className="mt-4 grid gap-3">
             <p className={cx("font-head text-xl font-extrabold", chosen === q.correct ? "text-good" : "text-bad")}>{t(chosen === q.correct ? "plusOne" : "minusHalf")}</p>
             <p>{q.explanation}</p>
-            <p className="rounded-lg border-2 border-edge bg-gold-tint px-3 py-2">
-              <b className="text-leaf">{t("simply")}: </b>
+            <p className="rounded-lg border-2 border-edge bg-marker-tint px-3 py-2">
+              <b className="text-link">{t("simply")}: </b>
               {q.example}
             </p>
             <div className="flex flex-wrap gap-2">

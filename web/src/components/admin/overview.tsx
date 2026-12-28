@@ -115,7 +115,7 @@ function DayBars({ title, days, value, format = String }: { title: string; days:
         {days.map((d) => (
           <li key={d.date} tabIndex={0} aria-label={`${day(d.date)}: ${format(value(d))}`} className="group relative flex h-full flex-1 items-end">
             {/* at least 3 pixels high, so a small number is still visible */}
-            <span className="w-full border-2 border-b-0 border-edge bg-desh group-hover:bg-gold group-focus:bg-gold" style={{ height: value(d) ? `max(${(value(d) / most) * 100}%, 3px)` : 0 }} />
+            <span className="w-full border-2 border-b-0 border-edge bg-done group-hover:bg-marker group-focus:bg-marker" style={{ height: value(d) ? `max(${(value(d) / most) * 100}%, 3px)` : 0 }} />
             {/* the exact number, on hover or keyboard focus */}
             <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded bg-ink px-2.5 py-1 text-sm whitespace-nowrap text-card group-hover:block group-focus:block">
               <b>{format(value(d))}</b> {day(d.date)}
@@ -145,7 +145,7 @@ function Funnel({ steps: rows }: { steps: { name: string; users: number }[] }) {
             <span className="font-semibold tabular-nums">{r.users}</span>
           </div>
           <div aria-hidden className="bar mt-1 h-5">
-            <div className="h-full bg-desh" style={{ width: `${(r.users / most) * 100}%` }} />
+            <div className="h-full bg-done" style={{ width: `${(r.users / most) * 100}%` }} />
           </div>
         </li>
       ))}

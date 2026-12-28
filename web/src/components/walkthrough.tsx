@@ -47,7 +47,7 @@ export function Walkthrough() {
       <ol className="grid content-start gap-3">
         {chapters.map(([start, title, text], i) => (
           <li key={title}>
-            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-lg border-3 border-edge p-3 text-left", i === now ? "bg-desh text-black" : "bg-card hover:bg-sheet")}>
+            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-lg border-3 border-edge p-3 text-left", i === now ? "bg-deep text-white" : "bg-card hover:bg-sheet")}>
               <span aria-hidden className="w-7 text-center font-head text-3xl leading-none font-extrabold">
                 {n(i + 1)}
               </span>

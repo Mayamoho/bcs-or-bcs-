@@ -22,7 +22,7 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
   return (
     <article className="box p-4 sm:p-5">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-        {r.is_marked && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
+        {r.is_marked && <Flag className="size-4 fill-marker text-ink" aria-label={t("marked")} />}
         {n(r.position)}. {[subject(r), topic(r)].filter(Boolean).join(", ")} <BcsTag no={r.bcs_no} />
       </p>
       <h3 className="mt-1 mb-3 font-sans leading-normal font-semibold whitespace-pre-line">{r.body}</h3>
@@ -91,7 +91,7 @@ function ExplanationBox({ answer, question }: { answer: AiAnswer<Explanation>; q
           .filter(([, text]) => text)
           .map(([title, text]) => (
             <div key={title}>
-              <dt className="font-semibold text-leaf">{t(title)}</dt>
+              <dt className="font-semibold text-link">{t(title)}</dt>
               <dd className="max-w-prose whitespace-pre-line">{text}</dd>
             </div>
           ))}

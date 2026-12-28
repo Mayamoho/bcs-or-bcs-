@@ -9,10 +9,10 @@ import { Change, SplitBar, SplitLegend } from "./bars";
 import { StartButton } from "./start";
 import { cx, menuClass } from "./ui";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-link underline decoration-2 underline-offset-4";
 
 /** Looks of a square: you get the mark, you lose it, or nobody knows yet. */
-const squares = { get: "border-edge bg-desh", lose: "border-edge striped", open: "border-dashed border-edge bg-card" };
+const squares = { get: "border-edge bg-hit", lose: "border-edge striped", open: "border-dashed border-edge bg-card" };
 
 /** One square for each mark. Ten form a group, so they are easy to count. */
 function Squares({ get, lose, open, label }: { get: number; lose: number; open: number; label: string }) {
@@ -63,7 +63,7 @@ export function MarksList({ subjects, tallies, score }: { subjects: Subject[]; t
           const lose = s.syllabus_marks - gets[i];
           return (
             <li key={s.id} className="grid gap-2.5 p-4 sm:px-5">
-              {i === 0 && lose > 0 && <p className="justify-self-start rounded border-2 border-edge bg-gold px-2.5 py-0.5 text-sm font-semibold text-black">{t("startHere")}</p>}
+              {i === 0 && lose > 0 && <p className="justify-self-start rounded border-2 border-edge bg-marker px-2.5 py-0.5 text-sm font-semibold text-black">{t("startHere")}</p>}
               <div className="grid items-center justify-items-start gap-x-4 gap-y-3 min-[380px]:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="grid gap-2">
                   <h3 className="flex flex-wrap items-baseline gap-x-3 leading-tight">
@@ -102,7 +102,7 @@ export function MarksList({ subjects, tallies, score }: { subjects: Subject[]; t
 }
 
 /** The colour of each group. The title says the same in words. */
-const bands = { weak: "bg-sun text-black", fair: "bg-gold text-black", strong: "bg-desh text-black", new: "bg-sheet" };
+const bands = { weak: "bg-miss text-black", fair: "bg-marker-tint", strong: "bg-hit text-black", new: "bg-sheet" };
 
 /** All topics in four groups: study first, practise more, known, and too early to say. */
 export function TopicGroups({ subjects, topics, shelves }: { subjects: Tally[]; topics: Tally[]; shelves?: Shelves }) {

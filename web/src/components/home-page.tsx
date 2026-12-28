@@ -37,7 +37,7 @@ export function HomePage() {
       <h1 className="mt-1">{t(greeting(), { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
       <p className="mt-1 text-soft">
         {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
-        {plan.data && <span className="ml-3 rounded border-2 border-edge bg-gold px-2.5 py-0.5 text-sm font-semibold text-black">{t(plan.data.is_pro ? "pro" : "free")}</span>}
+        {plan.data && <span className="ml-3 rounded border-2 border-edge bg-card px-2.5 py-0.5 text-sm font-semibold text-ink">{t(plan.data.is_pro ? "pro" : "free")}</span>}
       </p>
       {/* the three kinds of exam that can be started here */}
       <Load query={exams}>
@@ -68,7 +68,7 @@ export function HomePage() {
       <section className="mt-12">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2>{t("lastExams")}</h2>
-          {!!overview.data?.streak_days && <p className="rounded border-2 border-edge bg-sun px-2.5 py-0.5 font-semibold text-black">{t("streak", { n: overview.data.streak_days })}</p>}
+          {!!overview.data?.streak_days && <p className="rounded border-2 border-edge bg-deep px-2.5 py-0.5 font-semibold text-white">{t("streak", { n: overview.data.streak_days })}</p>}
         </div>
         <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <NewLearner />)}</Load>
       </section>
@@ -93,7 +93,7 @@ function MorePractice() {
         {tiles.map(([href, Icon, title, text]) => (
           <li key={href}>
             <Link href={href} className="press flex h-full flex-col gap-1.5 rounded-lg border-3 border-edge bg-card p-3.5 sm:p-4">
-              <span aria-hidden className="mb-1 flex size-11 items-center justify-center rounded border-3 border-edge bg-gold text-black">
+              <span aria-hidden className="mb-1 flex size-11 items-center justify-center rounded border-3 border-edge bg-sheet">
                 <Icon className="size-6" />
               </span>
               <span className="font-head text-lg leading-tight font-bold">{title}</span>
@@ -112,7 +112,7 @@ function NewLearner() {
   return (
     <div>
       <p className="text-soft">{t("noExams")}</p>
-      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-leaf underline underline-offset-4">
+      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">
         {t("newHere")}
       </Link>
     </div>
@@ -132,7 +132,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
   const usedUp = mode.remaining_today === 0;
   return (
     <section className="box overflow-hidden">
-      <div className={cx("flex h-full flex-col p-5", hero && "on-bright bg-desh text-black")}>
+      <div className={cx("flex h-full flex-col p-5", hero && "on-deep bg-deep text-ink")}>
         <h2 className={hero ? "text-4xl" : undefined}>{text.mode(mode.mode)}</h2>
         <p className={cx("mt-1", !hero && "text-soft")}>{pitch}</p>
         {/* number of questions, minutes and marks */}
@@ -147,7 +147,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
           {mode.running_attempt_id ? (
             <>
               <p>{t("running")}</p>
-              <LinkButton href={`/exam/${mode.running_attempt_id}`} kind={hero ? "danger" : "main"}>{t("continue")}</LinkButton>
+              <LinkButton href={`/exam/${mode.running_attempt_id}`}>{t("continue")}</LinkButton>
             </>
           ) : mode.pro_only ? (
             <LinkButton kind="quiet" href="/pricing">
@@ -175,7 +175,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
                     ))}
                 </Select>
               )}
-              <Button kind={hero ? "danger" : "main"} className={hero ? "min-h-14! text-xl!" : ""} busy={start.isPending} onClick={() => start.mutate({ mode: mode.mode, ...(subject ? { subject_id: subject } : {}) })}>
+              <Button kind={hero ? "main" : "quiet"} className={hero ? "min-h-14! text-xl!" : ""} busy={start.isPending} onClick={() => start.mutate({ mode: mode.mode, ...(subject ? { subject_id: subject } : {}) })}>
                 {t("start")}
               </Button>
               {/* null means unlimited, then nothing is shown */}
@@ -210,7 +210,7 @@ function SubjectMix() {
       {/* on a phone one bar is enough, so the start button stays in sight */}
       <div aria-hidden className="bar flex h-7 gap-0.5 bg-black lg:hidden">
         {subjects.map((s, i) => (
-          <span key={s.id} className={["bg-card", "bg-gold", "bg-sun"][i % 3]} style={{ flexGrow: s.syllabus_marks }} />
+          <span key={s.id} className={["bg-white", "bg-link", "bg-line"][i % 3]} style={{ flexGrow: s.syllabus_marks }} />
         ))}
       </div>
       <ul className="hidden gap-1.5 text-sm lg:grid xl:grid-cols-2 xl:gap-x-5">
@@ -218,8 +218,8 @@ function SubjectMix() {
           <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-2 leading-tight">
             <span>{subject(s)}</span>
             <b className="tabular-nums">{n(s.syllabus_marks)}</b>
-            <span aria-hidden className="col-span-2 mt-1 h-2.5 rounded-sm border-2 border-black bg-transparent">
-              <span className="block h-full bg-card" style={{ width: `${(s.syllabus_marks / 30) * 100}%` }} />
+            <span aria-hidden className="col-span-2 mt-1 h-2.5 rounded-sm border-2 border-edge">
+              <span className="block h-full bg-ink" style={{ width: `${(s.syllabus_marks / 30) * 100}%` }} />
             </span>
           </li>
         ))}

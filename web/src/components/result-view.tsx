@@ -79,7 +79,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
         <div className="grid content-start grid-cols-1 gap-12">
           <section>
             <h2 className="mb-2 flex items-center gap-2 text-3xl">
-              <Flag className="size-5 fill-gold" aria-hidden />
+              <Flag className="size-5 fill-marker" aria-hidden />
               {t("markedTitle")}
             </h2>
             {lists.marked.length ? (
@@ -144,7 +144,7 @@ function ScoreHeader({ summary: s }: { summary: Summary }) {
       <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="text-7xl leading-none tabular-nums">{n(s.score)}</span>
         <span className="text-2xl font-medium text-soft">/ {n(s.full_marks)}</span>
-        <span className={cx("rounded border-3 border-edge px-3 text-2xl leading-normal text-black", s.passed ? "bg-desh" : "bg-sun")}>
+        <span className={cx("rounded border-3 border-edge px-3 text-2xl leading-normal text-black", s.passed ? "bg-hit" : "bg-miss")}>
           {n(s.percentage)}%, {t(s.passed ? "passed" : "failed").toLowerCase()}
         </span>
       </h1>
@@ -174,8 +174,8 @@ function ScoreHeader({ summary: s }: { summary: Summary }) {
 
 // Three states that differ in fill and line, not only in colour.
 const marks = {
-  correct: "border-edge bg-desh text-black",
-  wrong: "border-edge bg-sun text-black line-through",
+  correct: "border-edge bg-hit text-black",
+  wrong: "border-edge bg-miss text-black line-through",
   skipped: "border-dashed border-edge bg-card text-ink",
 };
 
