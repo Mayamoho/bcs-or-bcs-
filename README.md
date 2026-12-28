@@ -159,7 +159,7 @@ The design decisions, patterns, caching rules and growth path are in the [SDD](d
 
 ## Database
 
-20 tables in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
+24 tables. The first 20 are in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
 
 ```mermaid
 erDiagram
@@ -177,6 +177,9 @@ erDiagram
     users ||--o{ vault_items : collects
     questions ||--o{ vault_items : "waits in"
     questions ||--o{ ai_explanations : "is explained by"
+    questions ||--o{ question_sources : "is confirmed by"
+    users ||--o{ flashcards : repeats
+    questions ||--o{ flashcards : "is learned with"
     users ||--o{ ai_strategies : receives
 ```
 
@@ -186,6 +189,23 @@ Three rules live in the database itself, so no race condition can break them:
 - an attempt keeps its own copy of the rules and the answer key, so later edits cannot change an old result;
 - a payment creates at most one subscription (unique key).
 
+## API
+
+The API speaks JSON under `/api/v1`. The [API reference](docs/API.md) describes every address with its body, answers, limits and error codes. The most important ones:
+
+| Address | What it does |
+|---|---|
+| `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | account and session |
+| `GET /me`, `PUT /me/goal`, `GET /subscription` | profile, study goal, subscription dates |
+| `GET /plans`, `POST /checkout`, `POST /checkout/{id}/complete` | plans and simulated payment |
+| `GET /exams`, `POST /attempts`, `PATCH /attempts/{id}/answers`, `POST /attempts/{id}/submit` | start an exam, save answers, finish it |
+| `GET /attempts/{id}/result`, `GET /analytics/overview` | results and progress |
+| `GET /vault/shelves`, `GET /vault`, `GET /past-papers`, `GET /cards` | Mistake Vault, past BCS facts, flashcards |
+| `POST /ai/explain`, `/ai/study-strategy`, `/ai/ask` | AI for Pro learners |
+| `/admin/...` | questions, subjects, topics, users, subscriptions, results, rules, limits, plans |
+
+Every error has the same form: `{"error": {"code", "message", "fields", "request_id"}}`.
+
 ## Subscription limits
 
 | | Free | Pro |
@@ -193,15 +213,16 @@ Three rules live in the database itself, so no race condition can break them:
 | Quick Commute Run | 3 a day | unlimited |
 | Full Mock Exam | 1 a day | unlimited |
 | Daily Practice (10 questions) | 5 a day | unlimited |
+| Past BCS Practice (20 questions) | 1 a day | unlimited |
+| Flashcards, quick games | 20 cards and 5 games a day | unlimited |
 | Mistake Vault | collects mistakes | retry until mastered |
-| Results | score, subjects, all answers | also topics, progress, Guess Coach |
-| AI Coach | no | 30 requests a day |
+| Results | score, subjects, all answers | also topics, lost marks, target planner, Guess Coach |
+| AI: explanations, study plan, Ask the coach | no | 30 requests a day |
 
 - Every limit is checked **in the API**. Hiding a button is never the protection. The answer is HTTP 402 with a code such as `PLAN_LIMIT`, and the app shows the plans.
 - A day starts at midnight in Dhaka.
-- An admin can change these numbers without a release. The first page and the plans page read them from the API (`GET /exam-rules`), so they always show what is true.
+- An admin can change these numbers under "Exam rules and limits", without a new release. The first page and the plans page read them from the API (`GET /exam-rules` and `GET /quick-rules`), so they always show what is true.
 - Pro status is calculated from the subscription dates, so it ends by itself on the expiry date. A renewal starts when the current period ends, so no paid day is lost.
-- Admins change all limits under "Exam rules and limits", without a new release.
 
 **Checkout.** The payment page is a simulation and says so. It never asks for a card number, PIN or OTP. It has the three outcomes of a real gateway: paid, failed and cancelled. The price always comes from the server, and pressing "Pay" twice creates one subscription. A real provider such as SSLCommerz can be added behind the `Gateway` interface.
 
@@ -228,11 +249,11 @@ flowchart LR
 ```
 
 - **The key stays on the server.** It is read from `GEMINI_API_KEY` in the Go API. The browser never receives it, and CI searches the browser files for it.
-- **Fallback mode.** Without a key, or when Gemini fails twice or writes something too long or unreadable, the built-in coach answers with a hand-written everyday example for each question and a plan calculated from the learner's results. After three failures in a row, Gemini is skipped for a minute, so learners do not wait for a broken service.
-- **Our code decides, the AI writes.** For the study plan the API itself chooses the weak subjects, their order, the numbers and the advice on guessing. Gemini only writes the headline, tips and tasks around these facts. In a live test it had claimed that 39% is below 33%.
+- **Fallback mode.** Without a key, or when Gemini fails twice or writes something too long, unreadable or in the wrong language, the built-in coach answers: with a hand-written everyday example for each question, a plan calculated from the learner's results, and an answer to typed questions by their key words. After three failures in a row, Gemini is skipped for a minute, so learners do not wait for a broken service.
+- **Our code decides, the AI writes.** For the study plan the API itself chooses the weak subjects, their order, the numbers, the steps of each day and the advice on guessing. Gemini only writes the headline, a short letter, tips and tasks around these facts. In a live test it had claimed that 39% is below 33%.
 - **Sources come from people.** Language models often invent addresses, and Google Search in the Gemini API is not part of the free tier. So the links under an explanation come from our question bank. Admins can change them for each question.
 - **Saving cost.** An explanation is stored for the question, the chosen option and the language. The next learner with the same mistake gets it at once. Answers also store the version of our instructions, so after a change old answers are replaced by themselves.
-- **Privacy.** Prompts contain question text and numbers, never a name or email. On the free tier Google may use this content to improve its products.
+- **Privacy.** Prompts contain question text, numbers and the question that a learner types, never a name or email. The page asks learners to leave out personal details. On the free tier Google may use this content to improve its products.
 - Each answer says whether the AI or the built-in coach wrote it.
 
 ## Tests

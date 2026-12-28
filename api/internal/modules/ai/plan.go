@@ -45,13 +45,15 @@ func (w writer) say(text words, values ...any) string {
 	return digits(fmt.Sprintf(text.in(w.lang), values...), w.lang)
 }
 
-// subject and topic return names in the chosen language.
+// subject returns the name in the chosen language.
 func (w writer) subject(t contracts.Tally) string {
 	if w.lang == "bn" && t.SubjectBn != "" {
 		return t.SubjectBn
 	}
 	return t.Subject
 }
+
+// topic does the same for a topic.
 func (w writer) topic(t contracts.Tally) string {
 	if w.lang == "bn" && t.TopicBn != "" {
 		return t.TopicBn
