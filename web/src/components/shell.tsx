@@ -13,7 +13,7 @@ import { cx, Load, Loading } from "./ui";
 
 export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex min-h-12 shrink-0 items-center gap-2 font-head text-xl font-extrabold whitespace-nowrap">
+    <Link href={href} className="inline-flex min-h-12 shrink-0 items-center gap-2 font-head text-xl font-extrabold whitespace-nowrap max-[359px]:text-lg">
       <BrandMark />
       BCS or BCS
     </Link>
@@ -26,7 +26,7 @@ export function LangButton() {
   // the language that the button switches to
   const other = lang === "bn" ? "en" : "bn";
   return (
-    <button type="button" lang={other} onClick={() => setLang(other)} className="min-h-11 rounded-lg px-2.5 font-medium hover:bg-sheet">
+    <button type="button" lang={other} onClick={() => setLang(other)} className="min-h-11 rounded-lg px-2.5 font-medium hover:bg-sheet max-[359px]:px-1.5">
       {other === "bn" ? "বাংলা" : "English"}
     </button>
   );
@@ -50,15 +50,16 @@ export function PublicHeader() {
   const me = useMe();
   return (
     <header className="border-b-3 border-edge bg-card">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
+      {/* below 360 pixels everything moves a little closer together, so nothing leaves the screen */}
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 max-[359px]:px-2">
         <Brand />
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex items-center gap-1 max-[359px]:gap-0 sm:gap-2">
           <Link href="/pricing" className="hidden min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet sm:flex">
             {t("pricing")}
           </Link>
           <LangButton />
           {/* logged-in visitors go to their home page, all others to the login */}
-          <Link href={me.data ? "/home" : "/login"} className="flex min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet">
+          <Link href={me.data ? "/home" : "/login"} className="flex min-h-11 items-center rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-sheet max-[359px]:mr-1 max-[359px]:px-1.5">
             {me.data ? t("home") : t("login")}
           </Link>
           <ThemeButton />

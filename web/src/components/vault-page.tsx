@@ -90,7 +90,7 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
       </div>
     );
   return (
-    <div className="mt-5 grid gap-10">
+    <div className="mt-5 grid grid-cols-1 gap-10">
       <section className="box overflow-hidden">
         <div className="on-deep grid gap-4 bg-deep p-5 text-ink sm:p-6">
           <p className="font-head text-4xl leading-tight font-extrabold">{t("vaultDone", { a: v.mastered, b: all })}</p>

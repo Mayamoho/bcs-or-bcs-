@@ -25,7 +25,7 @@ export function MePage() {
       <h1>{t("me")}</h1>
       <Load query={me}>
         {(user) => (
-          <div className="mt-5 grid gap-10">
+          <div className="mt-5 grid grid-cols-1 gap-10">
             {/* staff get a link to the admin app */}
             {user.role !== "learner" && (
               <LinkButton href="/admin" kind="quiet" className="justify-self-start">

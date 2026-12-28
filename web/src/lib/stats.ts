@@ -39,9 +39,9 @@ export function wholeMarks(rows: { value: number; most: number }[], total: numbe
   return out;
 }
 
-/** The groups of the topic list. Three answers or fewer say nothing yet. */
+/** The groups of the topic list. One or two answers say nothing yet. */
 export const TOPIC_GROUPS = ["weak", "fair", "strong", "new"] as const;
-export const groupOf = (x: Tally): (typeof TOPIC_GROUPS)[number] => (x.total < 4 ? "new" : x.accuracy < 0.5 ? "weak" : x.accuracy < 0.75 ? "fair" : "strong");
+export const groupOf = (x: Tally): (typeof TOPIC_GROUPS)[number] => (x.total < 3 ? "new" : x.accuracy < 0.5 ? "weak" : x.accuracy < 0.75 ? "fair" : "strong");
 
 /** A subject on the way to the target. Tenths are right answers out of ten. */
 export type Leg = { id: number; marks: number; tally?: Tally; now: number; goal: number };

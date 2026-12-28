@@ -40,7 +40,7 @@ export function ProgressPage() {
               <LinkButton href="/home">{t("takeExam")}</LinkButton>
             </div>
           ) : (
-            <div className="mt-4 grid gap-12">
+            <div className="mt-4 grid grid-cols-1 gap-12">
               <Journey overview={o} />
 
               {/* Pro: where marks are lost, the way to the target, and the topics. Free: a hint to the plans. */}
@@ -66,7 +66,7 @@ export function ProgressPage() {
 
               <Numbers overview={o} />
 
-              <div className="grid gap-12 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
                 <Section title={t("calendar")}>
                   <StudyCalendar days={o.days} />
                 </Section>
@@ -79,7 +79,7 @@ export function ProgressPage() {
                 )}
               </div>
 
-              <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
+              <div className="grid grid-cols-1 gap-12 lg:grid-cols-[3fr_2fr]">
                 <Section title={t("whyGuess")}>
                   <GuessLab />
                 </Section>

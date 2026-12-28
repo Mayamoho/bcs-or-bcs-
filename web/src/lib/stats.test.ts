@@ -31,7 +31,7 @@ test("whole marks add up to the score at the top of the page", () => {
 
 test("a topic with few answers is not called weak or strong", () => {
   expect([0, 0.4, 0.5, 0.74, 0.75, 1].map((accuracy) => groupOf(tally({ accuracy })))).toEqual(["weak", "weak", "fair", "fair", "strong", "strong"]);
-  expect(groupOf(tally({ total: 3, accuracy: 0 }))).toBe("new");
+  expect(groupOf(tally({ total: 2, accuracy: 0 }))).toBe("new");
 });
 
 test("the easiest way reaches the target and no more", () => {

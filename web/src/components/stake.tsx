@@ -113,7 +113,7 @@ export function TopicGroups({ subjects, topics, shelves }: { subjects: Tally[]; 
   const groups = TOPIC_GROUPS.map((key) => ({ key, items: list.filter((x) => groupOf(x) === key) })).filter((g) => g.items.length);
   return (
     <>
-      <p className="mb-3 max-w-prose text-lg">{t("topicMapText")}</p>
+      <p className="mb-3 max-w-prose text-lg">{t(topics.some((x) => groupOf(x) === "weak") ? "topicMapText" : "topicsEarly")}</p>
       <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className={menuClass}>
           <option value={0}>{t("allSubjects")}</option>

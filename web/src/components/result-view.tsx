@@ -47,7 +47,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
   if (lists.guessed.length) tabs.push(["guessed", `${t("showGuessed")} ${n(lists.guessed.length)}`]);
 
   return (
-    <div className="grid gap-12">
+    <div className="grid grid-cols-1 gap-12">
       {/* 1. The score, where the marks went, and the marked sheet. */}
       <section>
         <ScoreHeader summary={s} />
@@ -70,13 +70,13 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
       </section>
 
       {/* 3. Weak topics on the left, marks and guesses on the right. */}
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <section>
           <h2 className="mb-3 text-3xl">{t("byTopic")}</h2>
           {/* topics are part of Pro */}
           {result.is_pro ? <WeakTopics topics={result.topics ?? []} summary={s} readOnly={forAdmin} /> : <ProLock text={t("lockProgress")} />}
         </section>
-        <div className="grid content-start gap-12">
+        <div className="grid content-start grid-cols-1 gap-12">
           <section>
             <h2 className="mb-2 flex items-center gap-2 text-3xl">
               <Flag className="size-5 fill-gold" aria-hidden />

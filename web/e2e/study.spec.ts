@@ -79,6 +79,7 @@ test("an explanation carries links that open in a new tab", async ({ page }) => 
 test("the progress page explains all 200 marks and the way to a target", async ({ page }) => {
   await newLearner(page, { pro: true });
   await finishExam(page);
+  await finishExam(page, "full_mock"); // enough answers to tell which topics are weak
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Where your 200 marks go" })).toBeVisible();
   // what you get, what you lose and what is unknown give 200, and so do the squares

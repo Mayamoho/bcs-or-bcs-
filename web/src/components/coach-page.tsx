@@ -26,7 +26,7 @@ export function CoachPage() {
   return (
     <>
       <h1>{t("coachTitle")}</h1>
-      <div className="mt-4 grid gap-12">
+      <div className="mt-4 grid grid-cols-1 gap-12">
         <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
           <Missions />
           {me.data && <GoalForm user={me.data} onSaved={() => setNewGoal(true)} />}
@@ -73,7 +73,7 @@ function Week({ user, newGoal, onMade }: { user: string; newGoal: boolean; onMad
   const noData = make.error instanceof ApiError && make.error.code === "NOT_ENOUGH_DATA";
   const toggle = (day: number) => saved && keep({ ...saved, done: saved.done.includes(day) ? saved.done.filter((d) => d !== day) : [...saved.done, day] });
   return (
-    <div className="grid gap-12">
+    <div className="grid grid-cols-1 gap-12">
       <section>
         <h2 className="text-3xl">{t("weekPlan")}</h2>
         <p className="mt-1 mb-4 max-w-prose text-soft">{t("coachIntro")}</p>
@@ -311,7 +311,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
           })}
         </ul>
       </section>
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         {/* strong subjects, if there are any */}
         {s.strengths.length > 0 && (
           <section>

@@ -1,6 +1,6 @@
 "use client";
 // Flashcards: read, think, turn the card, and say honestly whether you knew it.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, RotateCw, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -74,6 +74,7 @@ function Sitting({ cards, onMore }: { cards: Card[]; onMore: () => void }) {
 
   // The next card appears at once. If the server cannot save the answer, the card comes back.
   const save = useMutation({
+    mutationKey: ["review"],
     mutationFn: (x: { id: number; at: number; known: boolean }) => api<{ days: number }>(`/cards/${x.id}`, "POST", { known: x.known }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["cards"] }),
     onError: (_, x) => {
@@ -82,6 +83,7 @@ function Sitting({ cards, onMore }: { cards: Card[]; onMore: () => void }) {
       setTurned(true);
     },
   });
+  const saving = useIsMutating({ mutationKey: ["review"] }) > 0; // the next deck depends on the last answers
   const rate = (yes: boolean) => {
     if (!card || !turned) return;
     save.mutate({ id: card.question_id, at: index, known: yes });
@@ -134,7 +136,9 @@ function Sitting({ cards, onMore }: { cards: Card[]; onMore: () => void }) {
           <h2 className="text-3xl">{t("deckDone", { a: right, b: cards.length })}</h2>
           {right < cards.length && <p>{t("deckDoneText")}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={onMore}>{t("moreCards")}</Button>
+            <Button busy={saving} onClick={onMore}>
+              {t("moreCards")}
+            </Button>
             <LinkButton href="/play" kind="quiet">
               {t("allPlay")}
             </LinkButton>

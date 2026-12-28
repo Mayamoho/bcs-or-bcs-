@@ -41,6 +41,11 @@ export const layoutProblems = (page: Page) =>
       const box = p.el.closest("button, a.press, .box, .bar, dialog, td, th")?.getBoundingClientRect();
       if (!scrolls && box && (p.r.left < box.left - 2 || p.r.right > box.right + 2)) out.add(`outside its box: "${p.text}"`);
     }
+    // menus and buttons are no text, but they can push a page out of the screen, too
+    for (const el of document.querySelectorAll("select, input, textarea, button, video")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 2 && r.right > wide + 1 && !el.closest(".overflow-x-auto") && el.checkVisibility()) out.add(`outside the screen: <${el.tagName.toLowerCase()}> ${el.textContent!.trim().slice(0, 30)}`);
+    }
     pieces.sort((a, b) => a.r.top - b.r.top);
     for (let i = 0; i < pieces.length; i++)
       for (let k = i + 1; k < pieces.length && pieces[k].r.top < pieces[i].r.bottom; k++) {
