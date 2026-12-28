@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { FormEvent } from "react";
+import { Suspense, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { safeNext } from "@/lib/session";
@@ -19,7 +19,6 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const cache = useQueryClient();
   const isNew = mode === "register";
-  const wanted = useSearchParams().toString(); // "next=/checkout", if somebody came from there
   // sends the form; the API answers with the user and sets the session cookies
   const send = useMutation({
     mutationFn: (form: Record<string, unknown>) => api<User>(`/auth/${mode}`, "POST", form),
@@ -27,7 +26,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       cache.clear(); // nothing of another account may stay on the screen
       cache.setQueryData(["me"], user);
       // go to the page the person wanted, or to the start page of the role
-      router.replace(safeNext(wanted, user.role === "learner" ? "/home" : "/admin"));
+      router.replace(safeNext(window.location.search, user.role === "learner" ? "/home" : "/admin"));
     },
   });
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -60,14 +59,30 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             {t(isNew ? "register" : "login")}
           </Button>
         </form>
-        {/* The way to the other form. `replace`: Back leads out of both forms at once. */}
+        {/* the way to the other form */}
         <p className="mt-6">
           {t(isNew ? "haveAccount" : "noAccount")}{" "}
-          <Link className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4" replace href={{ pathname: isNew ? "/login" : "/register", query: wanted }}>
-            {t(isNew ? "login" : "register")}
-          </Link>
+          {/* only this link needs the address, so the page itself is there before any script runs */}
+          <Suspense fallback={<OtherForm isNew={isNew} />}>
+            <OtherFormWithAddress isNew={isNew} />
+          </Suspense>
         </p>
       </main>
     </>
   );
+}
+
+/** From login to registration and back. `replace`: Back leads out of both forms at once. */
+function OtherForm({ isNew, query }: { isNew: boolean; query?: string }) {
+  const { t } = useText();
+  return (
+    <Link className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4" replace href={{ pathname: isNew ? "/login" : "/register", query }}>
+      {t(isNew ? "login" : "register")}
+    </Link>
+  );
+}
+
+/** The same link, but it keeps the page the person wanted, for example "next=/checkout". */
+function OtherFormWithAddress({ isNew }: { isNew: boolean }) {
+  return <OtherForm isNew={isNew} query={useSearchParams().toString()} />;
 }
