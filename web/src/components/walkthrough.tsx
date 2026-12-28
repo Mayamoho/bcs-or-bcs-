@@ -8,9 +8,9 @@ import { cx } from "./ui";
 // [start in seconds, title, text]
 const chapters = [
   [0, "w1", "w1t"],
-  [18.7, "w2", "w2t"],
-  [59.4, "w3", "w3t"],
-  [90.6, "w4", "w4t"],
+  [14, "w2", "w2t"],
+  [52.9, "w3", "w3t"],
+  [91.6, "w4", "w4t"],
 ] as const;
 
 export function Walkthrough() {

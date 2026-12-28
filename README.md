@@ -4,7 +4,7 @@
 
 A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, and meet their mistakes again in the **Mistake Vault** until they master them. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
-![The first page, home and a result by subject in light mode, the expected score and the vault by topic in dark mode, on a phone](docs/screenshots/phone.png)
+![The first page, home and the 200 marks of the real exam in light mode, a flashcard and the findings of the coach in dark mode, on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
