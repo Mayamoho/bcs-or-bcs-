@@ -1,8 +1,8 @@
 "use client";
 // The parts that make the app Bangladeshi: brand mark, Bangla date, saying of the day, and the metro line.
-import { Landmark, MapPin, TrainFront } from "lucide-react";
+import { Flag, TrainFront } from "lucide-react";
 import { useState } from "react";
-import { banglaDate, GOAL, PSC, sayingOf, stationOf, stations } from "@/lib/bangla";
+import { banglaDate, sayingOf, stationOf, stations } from "@/lib/bangla";
 import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
 import { cx } from "./ui";
@@ -68,51 +68,53 @@ export function RideDemo() {
 /** The place of a score on the line, in percent. The last station stands for 150 marks. */
 const at = (score: number) => `${(Math.min(Math.max(score, 0), 150) / 150) * 100}%`;
 
-/** Metro line 6 as a scale for the expected score: ten marks from station to station. */
-export function MetroLine({ score, low, high }: { score: number; low?: number; high?: number }) {
+/** Metro line 6 as a scale for the expected score: ten marks from station to station. The line
+    itself has only pictures. All words stand below it, so they can never lie on each other. */
+export function MetroLine({ score, low, high, goal = 120 }: { score: number; low?: number; high?: number; goal?: number }) {
   const { t, n, lang } = useText();
   const here = stationOf(score);
-  const goal = GOAL * 10;
   const name = (i: number) => stations[i][lang];
+  const words = { you: `${name(here)}, ${n(Math.round(score))}`, goal: `${name(stationOf(goal))}, ${n(goal)}` };
   return (
     <div>
-      <div className="relative mx-4 h-39 sm:h-34" role="img" aria-label={`${t("yourStation")}: ${name(here)}. ${t("goalStation")}: ${name(GOAL)}, ${n(goal)}`}>
+      <div className="relative mx-5 h-31" role="img" aria-label={`${t("yourStation")}: ${words.you}. ${t("goalStation")}: ${words.goal}`}>
         {/* the likely range, the track, and the way that is done */}
         {low !== undefined && high !== undefined && <span className="absolute top-11 h-9 rounded border-2 border-dashed border-edge" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
         <span className="bar absolute inset-x-0 top-13 h-5">
           <span className="block h-full bg-desh" style={{ width: at(score) }} />
         </span>
-        {/* one mark for each station; PSC and the goal are longer */}
         {stations.map((s, i) => (
-          <span key={s.en} className={cx("absolute w-0.5 -translate-x-1/2 bg-edge", i === PSC || i === GOAL ? "top-13 h-8" : "top-18 h-2")} style={{ left: at(i * 10) }} />
+          <span key={s.en} className="absolute top-18 h-2 w-0.5 -translate-x-1/2 bg-edge" style={{ left: at(i * 10) }} />
         ))}
-        {/* the train of the learner */}
+        {/* the train of the learner above the track, the flag of the target below it */}
         <span className="absolute top-1 flex -translate-x-1/2 flex-col items-center" style={{ left: at(score) }}>
-          <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-sun text-black">
-            <TrainFront className="size-6" />
-          </span>
+          <TrainTile />
           <span className="h-2.5 w-1 bg-edge" />
         </span>
-        <span className="absolute top-22 flex -translate-x-1/2 flex-col items-center text-center text-xs leading-tight whitespace-nowrap sm:text-sm" style={{ left: at(PSC * 10) }}>
-          <MapPin className="size-4" />
-          <b>{name(PSC)}</b>
-          <span className="text-soft">{t("pscHere")}</span>
-        </span>
-        <span className="absolute top-22 right-0 flex max-w-22 flex-col items-end text-right text-xs leading-tight sm:max-w-none sm:text-sm">
-          <Landmark className="size-4" />
-          <b>{name(GOAL)}</b>
-          <span className="text-soft">{t("goalStation")}</span>
+        <span className="absolute top-18 flex -translate-x-1/2 flex-col items-center" style={{ left: at(goal) }}>
+          <span className="h-2.5 w-1 bg-edge" />
+          <FlagTile />
         </span>
       </div>
-      <p className="mt-3 text-lg">
-        {t("yourStation")}: <b>{name(here)}</b>. {score >= goal ? t("arrived") : t("nextStation", { s: name(GOAL), n: Math.ceil(goal - score) })}
-      </p>
+      <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+        {([[<TrainTile key="you" />, t("yourStation"), words.you], [<FlagTile key="goal" />, t("goalStation"), words.goal]] as const).map(([picture, title, text]) => (
+          <li key={title} className="flex items-center gap-3">
+            <span aria-hidden>{picture}</span>
+            <p className="leading-tight">
+              <span className="block text-sm text-soft">{title}</span>
+              <b className="font-semibold">{text}</b>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-lg font-semibold">{score >= goal ? t("arrived") : t("nextStation", { n: Math.max(goal - Math.round(score), 1) })}</p>
       <details className="mt-1">
         <summary className="inline-flex min-h-11 items-center font-medium underline decoration-2 underline-offset-4">{t("allStations")}</summary>
         <p className="mb-2 max-w-prose text-soft">{t("lineNote")}</p>
-        <ol className="grid grid-cols-2 gap-x-5 sm:grid-cols-4">
+        {/* as many columns as really fit into the box */}
+        <ol className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-5">
           {stations.map((s, i) => (
-            <li key={s.en} className={cx("flex justify-between border-b-2 border-line px-1 py-1", i === here && "bg-gold font-semibold text-black")}>
+            <li key={s.en} className={cx("flex justify-between gap-3 border-b-2 border-line px-1 py-1", i === here && "bg-gold font-semibold text-black")}>
               {s[lang]} <span className="tabular-nums">{n(i * 10)}</span>
             </li>
           ))}
@@ -121,3 +123,14 @@ export function MetroLine({ score, low, high }: { score: number; low?: number; h
     </div>
   );
 }
+
+const TrainTile = () => (
+  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-sun text-black">
+    <TrainFront className="size-6" />
+  </span>
+);
+const FlagTile = () => (
+  <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-gold text-black">
+    <Flag className="size-6" />
+  </span>
+);

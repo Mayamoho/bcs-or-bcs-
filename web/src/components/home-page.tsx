@@ -1,11 +1,12 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
 import { useQuery } from "@tanstack/react-query";
+import { Layers, Link2, ScrollText, Timer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { useExams, useMe, useSubjects, useSubscription } from "@/lib/session";
+import { useCards, useExams, useMe, useSubjects, useSubscription } from "@/lib/session";
 import type { ModeStatus, Overview } from "@/lib/types";
 import { Saying, Today } from "./deshi";
 import { ExamList } from "./exam-list";
@@ -54,6 +55,7 @@ export function HomePage() {
           );
         }}
       </Load>
+      <MorePractice />
       {/* the work for today, the journey so far, and a proverb */}
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">
@@ -71,6 +73,36 @@ export function HomePage() {
         <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <NewLearner />)}</Load>
       </section>
     </>
+  );
+}
+
+/** Four more ways to practise, each with one tap. */
+function MorePractice() {
+  const { t } = useText();
+  const due = useCards().data?.due ?? 0;
+  const tiles = [
+    ["/past", ScrollText, t("pastTitle"), t("pastPitch")],
+    ["/play/cards", Layers, t("cardsTitle"), due ? t("dueN", { n: due }) : t("m_cards_new")],
+    ["/play/rapid", Timer, t("rapidTitle"), t("rapidShort")],
+    ["/play/match", Link2, t("matchTitle"), t("matchShort")],
+  ] as const;
+  return (
+    <section className="mt-10">
+      <h2 className="mb-3">{t("morePractice")}</h2>
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {tiles.map(([href, Icon, title, text]) => (
+          <li key={href}>
+            <Link href={href} className="press flex h-full flex-col gap-1.5 rounded-lg border-3 border-edge bg-card p-3.5 sm:p-4">
+              <span aria-hidden className="mb-1 flex size-11 items-center justify-center rounded border-3 border-edge bg-gold text-black">
+                <Icon className="size-6" />
+              </span>
+              <span className="font-head text-lg leading-tight font-bold">{title}</span>
+              <span className="text-sm text-soft">{text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

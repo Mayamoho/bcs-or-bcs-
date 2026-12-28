@@ -11,7 +11,7 @@ import { VAULT_SETS, type Shelves, type SubjectShelf, type TopicShelf, type Vaul
 import { Meter } from "./bars";
 import { Sources } from "./sources";
 import { StartButton, type StartBody } from "./start";
-import { Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs } from "./ui";
+import { BcsTag, Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs } from "./ui";
 
 /** Which questions are on the screen: a subject, a topic or a set. Nothing means the shelves. */
 type Scope = { subject_id?: number; topic_id?: number; set?: VaultSet };
@@ -162,11 +162,13 @@ function SubjectRow({ shelf: s, retry, onOpen, startOpen }: { shelf: SubjectShel
     <li className="box">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid w-full gap-2 p-4 text-left">
         <span className="flex items-center gap-3">
-          <span className="min-w-0 flex-1">
-            <span className="block font-head text-xl leading-tight font-bold">{subject(s)}</span>
-            <Waiting count={s} />
+          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4">
+            <span>
+              <span className="block font-head text-xl leading-tight font-bold">{subject(s)}</span>
+              <Waiting count={s} />
+            </span>
+            <span className="text-sm text-soft">{t("inReal", { n: s.syllabus_marks })}</span>
           </span>
-          <span className="shrink-0 text-sm text-soft">{t("inReal", { n: s.syllabus_marks })}</span>
           <ChevronDown className={cx("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
         </span>
         {all > 0 && <Meter share={s.mastered / all} label={t("vaultDone", { a: s.mastered, b: all })} />}
@@ -279,6 +281,7 @@ function QuestionCard({ item: x, target, withTopic }: { item: VaultItem; target:
         {x.saved && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
         {withTopic && `${subject(x)}, ${topic(x)}`}
         {missed > 0 && <span>{t("missed", { n: missed })}</span>}
+        <BcsTag no={x.bcs_no} />
       </p>
       <p className="mt-0.5 text-lg font-medium whitespace-pre-line">{x.body}</p>
       {/* how many of the needed right answers in a row are done */}

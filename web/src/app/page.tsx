@@ -15,8 +15,8 @@ import { useExamRules } from "@/lib/session";
 // would differ from the one in the browser. An empty sheet holds the place meanwhile.
 const QuestionStream = dynamic(() => import("@/components/question-stream"), { ssr: false, loading: () => <div className="box min-h-120" /> });
 
-/** The five features: name of the title, name of the text. */
-const features = [["f1", "f1t"], ["f2", "f2t"], ["f3", "f3t"], ["f4", "f4t"], ["f5", "f5t"]] as const;
+/** The six features: name of the title, name of the text. */
+const features = [["f1", "f1t"], ["f2", "f2t"], ["f3", "f3t"], ["f4", "f4t"], ["f5", "f5t"], ["f6", "f6t"]] as const;
 
 /** The page that visitors see first. */
 export default function LandingPage() {
@@ -127,7 +127,7 @@ function FreeToday() {
     <section className="border-b-3 border-edge bg-gold text-black">
       <div className="mx-auto max-w-5xl px-4 py-8">
         <h2>{t("freeDaily")}</h2>
-        <ul className="mt-3 grid gap-x-10 gap-y-3 sm:grid-cols-3">
+        <ul className="mt-3 grid gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-6">
           {free.map((c) => (
             <li key={c.mode} className="flex items-center gap-4">
               <b className="font-head text-6xl leading-none font-extrabold tabular-nums">{c.free_daily_limit === null ? "∞" : n(c.free_daily_limit)}</b>

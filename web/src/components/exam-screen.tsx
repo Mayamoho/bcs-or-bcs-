@@ -8,7 +8,7 @@ import { clock, countAnswers, type Answer } from "@/lib/exam";
 import { ExamRunner } from "@/lib/examRunner";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type ExamQuestion } from "@/lib/types";
-import { Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
+import { BcsTag, Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
 
 /** The whole exam page: loads the exam, shows one question at a time and ends it. */
 export function ExamScreen({ id }: { id: string }) {
@@ -201,7 +201,9 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
   const letter = useLetter();
   return (
     <section className="flex flex-1 flex-col px-4 py-4">
-      <p className="mb-1 text-sm text-soft">{subject(question)}</p>
+      <p className="mb-1 flex flex-wrap items-center gap-2 text-sm text-soft">
+        {subject(question)} <BcsTag no={question.bcs_no} />
+      </p>
       <h1 id="question" className="font-sans text-xl leading-normal font-semibold whitespace-pre-line sm:text-2xl sm:leading-normal">
         {question.body}
       </h1>

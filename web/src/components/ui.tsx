@@ -141,6 +141,17 @@ export function Bubble({ tone = "empty", size = "size-9", className, children }:
   );
 }
 
+/** "46th BCS": this exam asked the fact. The wording is ours, and the title says so. */
+export function BcsTag({ no }: { no: number }) {
+  const { t, ordinal } = useText();
+  if (!no) return null;
+  return (
+    <span title={t("pastTagNote", { n: ordinal(no) })} className="rounded border-2 border-edge bg-gold px-1.5 text-xs leading-5 font-semibold whitespace-nowrap text-black">
+      {t("bcsTag", { n: ordinal(no) })}
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------- waiting and problems
 
 /** Shown while data loads. After five seconds it explains the slow start of the free server. */
@@ -243,6 +254,15 @@ export function Pager({ page, size, total, onPage }: { page: number; size: numbe
       </Button>
     </nav>
   );
+}
+
+/** Is this the answer of the API that the Free plan has nothing left for today? */
+export const isLimit = (error: unknown) => error instanceof ApiError && error.code === "PLAN_LIMIT";
+
+/** A problem of quick practice. At the daily limit it shows the way to the plans. */
+export function LimitError({ error }: { error: unknown }) {
+  const { t } = useText();
+  return isLimit(error) ? <ProLock text={t("noneLeft")} /> : <FormError error={error} />;
 }
 
 /** Explains what Pro adds at the place where it is missing. */

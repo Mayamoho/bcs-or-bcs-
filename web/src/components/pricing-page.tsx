@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { useExamRules } from "@/lib/session";
+import { useExamRules, useQuickRules } from "@/lib/session";
 import type { ExamConfig, Plan } from "@/lib/types";
 import { PublicHeader } from "./shell";
 import { cx, LinkButton, Load } from "./ui";
@@ -17,6 +17,7 @@ const share = (limit: number | null): Share => (limit === null ? "all" : limit |
 export function PricingPage() {
   const { t, n, mode } = useText();
   const rules = useExamRules().data ?? [];
+  const quick = useQuickRules().data;
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<Plan[]>("/plans"), staleTime: 5 * 60_000 });
   return (
     <>
@@ -65,6 +66,8 @@ export function PricingPage() {
               {rules.filter((c) => c.mode !== "vault_retry").map((c: ExamConfig) => (
                 <Row key={c.mode} label={mode(c.mode)} free={share(c.free_daily_limit)} pro={share(c.pro_daily_limit)} exam />
               ))}
+              {quick && <Row label={t("c_cards")} free={share(quick.cards_free_daily)} pro="all" exam />}
+              {quick && <Row label={t("c_rounds")} free={share(quick.rounds_free_daily)} pro="all" exam />}
               <Row label={t("c_basic")} free="all" pro="all" />
               <Row label={t("c_vault")} free="none" pro="all" />
               <Row label={t("c_deep")} free="none" pro="all" />

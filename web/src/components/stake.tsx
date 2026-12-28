@@ -1,152 +1,181 @@
 "use client";
-// Marks at stake for each subject, and the map of all topics.
-import { ChevronDown } from "lucide-react";
+// Where the 200 marks go, one square for each mark, and the topics sorted by what to do next.
 import Link from "next/link";
 import { useState } from "react";
 import { useText } from "@/lib/i18n";
-import { level, topicStake } from "@/lib/stats";
-import type { Shelves, Tally } from "@/lib/types";
-import { Change, SplitBar } from "./bars";
+import { expected, groupOf, TOPIC_GROUPS, topicStake, wholeMarks } from "@/lib/stats";
+import type { Shelves, Subject, Tally } from "@/lib/types";
+import { Change, SplitBar, SplitLegend } from "./bars";
 import { StartButton } from "./start";
-import { cx, menuClass, percent } from "./ui";
+import { cx, menuClass } from "./ui";
 
 const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
-const round = (x: number) => Math.round(x * 10) / 10;
 
-/** Each subject as long as its marks in the real exam: what is safe and what is at risk. */
-export function StakeList({ subjects, topics }: { subjects: Tally[]; topics: Tally[] }) {
-  const { t, n, subject, topic } = useText();
-  const [open, setOpen] = useState<number | null>(subjects[0]?.subject_id ?? null);
-  const stake = (x: Tally) => x.marks_at_stake ?? 0;
-  const total = subjects.reduce((sum, x) => sum + stake(x), 0);
-  const top3 = subjects.slice(0, 3).reduce((sum, x) => sum + stake(x), 0); // the API sends the largest first
-  const widest = Math.max(...subjects.map((x) => x.syllabus_marks ?? 0), 1);
+/** Looks of a square: you get the mark, you lose it, or nobody knows yet. */
+const squares = { get: "border-edge bg-desh", lose: "border-edge striped", open: "border-dashed border-edge bg-card" };
+
+/** One square for each mark. Ten form a group, so they are easy to count. */
+function Squares({ get, lose, open, label }: { get: number; lose: number; open: number; label: string }) {
+  const kinds = [...Array<"get">(get).fill("get"), ...Array<"lose">(lose).fill("lose"), ...Array<"open">(open).fill("open")];
+  const tens = Array.from({ length: Math.ceil(kinds.length / 10) }, (_, i) => kinds.slice(i * 10, i * 10 + 10));
+  return (
+    <span role="img" aria-label={label} className="flex flex-wrap gap-x-2.5 gap-y-1.5">
+      {tens.map((ten, i) => (
+        <span key={i} className="flex gap-0.75">
+          {ten.map((kind, j) => (
+            <span key={j} className={cx("size-3.5 rounded-[3px] border-2 sm:size-4.5", squares[kind])} />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Every subject of the real exam with the marks to expect today. The largest loss comes first. */
+export function MarksList({ subjects, tallies, score }: { subjects: Subject[]; tallies: Tally[]; score: number }) {
+  const { t, subject } = useText();
+  // the API sends the largest loss first; subjects without practice follow
+  const known = tallies.flatMap((tally) => {
+    const s = subjects.find((x) => x.id === tally.subject_id && x.syllabus_marks > 0);
+    return s ? [{ s, tally }] : [];
+  });
+  const fresh = subjects.filter((s) => s.syllabus_marks > 0 && !known.some((k) => k.s.id === s.id));
+  // whole marks that add up to the score at the top of the page
+  const gets = wholeMarks(known.map(({ s, tally }) => ({ value: expected(s.syllabus_marks, tally), most: s.syllabus_marks })), score);
+  const got = gets.reduce((a, b) => a + b, 0);
+  const open = fresh.reduce((sum, s) => sum + s.syllabus_marks, 0);
+  const lost = known.reduce((sum, k) => sum + k.s.syllabus_marks, 0) - got;
   return (
     <>
-      <p className="mb-4 max-w-prose">{t("stakeText", { n: Math.round(total), p: total ? Math.round((top3 / total) * 100) : 0 })}</p>
-      <ul className="box divide-y-2 divide-edge overflow-hidden">
-        {subjects.map((x) => {
-          const marks = x.syllabus_marks ?? 0;
-          const shown = open === x.subject_id;
-          const parts = topics.filter((p) => p.subject_id === x.subject_id).map((p) => ({ p, marks: topicStake(p, x) })).filter((p) => p.marks > 0.05).sort((a, b) => b.marks - a.marks);
+      <p className="max-w-prose text-lg">
+        {t("stakeText", { a: got, b: lost })} {open > 0 && t("unknownMarks", { n: open })}
+      </p>
+      <ul className="my-4 flex flex-wrap gap-x-5 gap-y-1">
+        {(["get", "lose", "open"] as const).filter((k) => k !== "open" || open > 0).map((k) => (
+          <li key={k} className="flex items-center gap-2">
+            <span aria-hidden className={cx("size-4.5 rounded-[3px] border-2", squares[k])} /> {t(`${k}L`)}
+          </li>
+        ))}
+        <li className="text-soft">{t("oneSquare")}</li>
+      </ul>
+      <ul className="box divide-y-3 divide-edge overflow-hidden">
+        {known.map(({ s, tally }, i) => {
+          const lose = s.syllabus_marks - gets[i];
           return (
-            <li key={x.subject_id} className={cx(shown && "bg-sheet")}>
-              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : x.subject_id)} className="grid w-full gap-1.5 px-4 py-3 text-left">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="flex flex-wrap items-baseline gap-x-3 font-medium">
-                    {subject(x)} <Change tally={x} />
-                  </span>
-                  <span className="shrink-0">
-                    <b className="font-head text-2xl leading-none font-extrabold text-bad tabular-nums">{n(round(stake(x)))}</b> <span className="text-sm text-soft">{t("ofMarks", { n: marks })}</span>
-                  </span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="flex-1">
-                    {/* the length is the weight of the subject: 30 marks are three times as long as 10 */}
-                    <span role="img" aria-label={`${t("safe")} ${n(round(marks - stake(x)))}, ${t("atRisk")} ${n(round(stake(x)))}`} className="bar flex h-7 gap-0.5 bg-edge" style={{ width: `${(marks / widest) * 100}%` }}>
-                      <span className="bg-desh" style={{ flexGrow: marks - stake(x) }} />
-                      <span className="striped" style={{ flexGrow: stake(x) }} />
-                    </span>
-                  </span>
-                  <ChevronDown className={cx("size-5 shrink-0 transition-transform", shown && "rotate-180")} aria-hidden />
-                </span>
-              </button>
-              {shown && (
-                <div className="grid gap-3 px-4 pb-5">
-                  <ul className="grid gap-1 border-l-4 border-edge pl-3">
-                    {parts.slice(0, 5).map(({ p, marks: m }) => (
-                      <li key={p.topic_id} className="flex justify-between gap-3">
-                        <span>
-                          {topic(p)} <span className="text-sm text-soft">{t("accuracy", { n: percent(p.accuracy) })}</span>
-                        </span>
-                        <span className="font-semibold tabular-nums">{n(round(m))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <StartButton body={{ mode: "daily_practice", subject_id: x.subject_id }}>{t("practise")}</StartButton>
+            <li key={s.id} className="grid gap-2.5 p-4 sm:px-5">
+              {i === 0 && lose > 0 && <p className="justify-self-start rounded border-2 border-edge bg-gold px-2.5 py-0.5 text-sm font-semibold text-black">{t("startHere")}</p>}
+              <div className="grid items-center justify-items-start gap-x-4 gap-y-3 min-[380px]:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="grid gap-2">
+                  <h3 className="flex flex-wrap items-baseline gap-x-3 leading-tight">
+                    {subject(s)} <Change tally={tally} />
+                  </h3>
+                  <Squares get={gets[i]} lose={lose} open={0} label={`${t("youGet", { n: gets[i] })}, ${t("youLose", { n: lose })}`} />
+                  <p className="flex flex-wrap gap-x-5 font-semibold">
+                    <span className="text-good">{t("youGet", { n: gets[i] })}</span>
+                    <span className="text-bad">{t("youLose", { n: lose })}</span>
+                  </p>
                 </div>
-              )}
+                <StartButton kind={i === 0 ? "main" : "quiet"} body={{ mode: "daily_practice", subject_id: s.id }}>
+                  {t("practiseTopic")}
+                </StartButton>
+              </div>
             </li>
           );
         })}
+        {fresh.map((s) => (
+          <li key={s.id} className="grid items-center justify-items-start gap-x-4 gap-y-3 p-4 min-[380px]:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
+            <div className="grid gap-2">
+              <h3 className="leading-tight">{subject(s)}</h3>
+              <Squares get={0} lose={0} open={s.syllabus_marks} label={t("openL")} />
+              <p className="font-semibold text-soft">{t("openL")}</p>
+            </div>
+            {s.questions > 0 && (
+              <StartButton kind="quiet" body={{ mode: "daily_practice", subject_id: s.id }}>
+                {t("practiseTopic")}
+              </StartButton>
+            )}
+          </li>
+        ))}
       </ul>
-      <p aria-hidden className="mt-4 flex gap-4 text-sm text-soft">
-        <span className="flex items-center gap-1.5">
-          <span className="h-4 w-6 rounded-sm border-2 border-edge bg-desh" /> {t("safe")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="striped h-4 w-6 rounded-sm border-2 border-edge" /> {t("atRisk")}
-        </span>
-      </p>
     </>
   );
 }
 
-/** Colour and word for each level. The word is always there, so nobody needs to see the colour. */
-const looks = {
-  weak: { word: "weakL", box: "bg-bad-tint", text: "text-bad" },
-  fair: { word: "fairL", box: "bg-gold-tint", text: "text-ink" },
-  strong: { word: "strongL", box: "bg-good-tint", text: "text-good" },
-} as const;
+/** The colour of each group. The title says the same in words. */
+const bands = { weak: "bg-sun text-black", fair: "bg-gold text-black", strong: "bg-desh text-black", new: "bg-sheet" };
 
-/** All topics as tiles, the most expensive ones first. A tap shows what to do. */
-export function TopicMap({ subjects, topics, shelves }: { subjects: Tally[]; topics: Tally[]; shelves?: Shelves }) {
-  const { t, n, subject, topic } = useText();
+/** All topics in four groups: study first, practise more, known, and too early to say. */
+export function TopicGroups({ subjects, topics, shelves }: { subjects: Tally[]; topics: Tally[]; shelves?: Shelves }) {
+  const { t, n, subject } = useText();
   const [only, setOnly] = useState(0); // one subject, or 0 for all
-  const [open, setOpen] = useState<number | null>(null);
-  const [all, setAll] = useState(false);
   const cost = (x: Tally) => topicStake(x, subjects.find((s) => s.subject_id === x.subject_id));
-  const list = topics.filter((x) => !only || x.subject_id === only).sort((a, b) => cost(b) - cost(a));
-  const shown = all || only ? list : list.slice(0, 12);
+  const list = topics.filter((x) => !only || x.subject_id === only).sort((a, b) => cost(b) - cost(a)); // the most marks first
+  const groups = TOPIC_GROUPS.map((key) => ({ key, items: list.filter((x) => groupOf(x) === key) })).filter((g) => g.items.length);
   return (
     <>
-      <p className="mb-3 max-w-prose text-soft">{t("topicMapText")}</p>
-      <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className={cx(menuClass, "mb-4")}>
-        <option value={0}>{t("allSubjects")}</option>
-        {subjects.map((s) => (
-          <option key={s.subject_id} value={s.subject_id}>
-            {subject(s)}
-          </option>
+      <p className="mb-3 max-w-prose text-lg">{t("topicMapText")}</p>
+      <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className={menuClass}>
+          <option value={0}>{t("allSubjects")}</option>
+          {subjects.map((s) => (
+            <option key={s.subject_id} value={s.subject_id}>
+              {subject(s)}
+            </option>
+          ))}
+        </select>
+        <SplitLegend />
+      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        {groups.map((g) => (
+          <section key={g.key} className="box overflow-hidden">
+            <div className={cx("border-b-3 border-edge px-4 py-3", bands[g.key])}>
+              <h3 className="flex items-baseline justify-between gap-3 text-xl">
+                {t(`g_${g.key}`)} <span className="text-2xl tabular-nums">{n(g.items.length)}</span>
+              </h3>
+              <p className="text-sm">{t(`g_${g.key}_t`)}</p>
+            </div>
+            <TopicRows key={only} items={g.items} shelves={shelves} />
+          </section>
         ))}
-      </select>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        {shown.map((x) => {
-          const look = looks[level(x.accuracy)];
-          const active = open === x.topic_id;
-          const waiting = shelves?.subjects.flatMap((s) => s.topics).find((s) => s.id === x.topic_id)?.active ?? 0;
-          return (
-            <li key={x.topic_id} className={cx("rounded-lg border-3 border-edge", look.box, active && "col-span-full shadow-[5px_5px_0_var(--edge)]")}>
-              <button type="button" aria-expanded={active} onClick={() => setOpen(active ? null : (x.topic_id ?? null))} className="grid w-full gap-0.5 p-3 text-left">
-                <span className="leading-tight font-semibold">{topic(x)}</span>
-                <span className="text-xs text-soft">{subject(x)}</span>
-                <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
-                  <span className={cx("text-sm font-semibold", look.text)}>{t(look.word)}</span>
-                  <b className="font-head text-2xl leading-none font-extrabold tabular-nums">{n(percent(x.accuracy))}%</b>
-                </span>
-              </button>
-              {active && (
-                <div className="grid gap-2 px-3 pb-3">
-                  <SplitBar tally={x} />
-                  <p>
-                    {t("met", { a: x.correct, b: x.total })}, {t("worth", { n: round(cost(x)) })} <Change tally={x} />
-                  </p>
-                  <div className="flex flex-wrap items-start gap-x-4">
-                    <StartButton body={{ mode: "daily_practice", topic_id: x.topic_id }}>{t("practiseTopic")}</StartButton>
-                    {waiting > 0 && (
-                      <Link href={`/vault?topic=${x.topic_id}`} className={linkClass}>
-                        {t("seeMistakes", { n: waiting })}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
+      </div>
+    </>
+  );
+}
+
+/** The topics of one group. The first four are enough to begin with. */
+function TopicRows({ items, shelves }: { items: Tally[]; shelves?: Shelves }) {
+  const { t, subject, topic } = useText();
+  const [all, setAll] = useState(false);
+  const waiting = (id?: number) => shelves?.subjects.flatMap((s) => s.topics).find((x) => x.id === id)?.active ?? 0;
+  return (
+    <>
+      <ul className="divide-y-2 divide-line">
+        {(all ? items : items.slice(0, 4)).map((x) => (
+          <li key={x.topic_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+            <div className="grid min-w-0 flex-1 basis-48 gap-1">
+              <p className="leading-snug">
+                <b className="font-semibold">{topic(x)}</b> <span className="text-sm text-soft">{subject(x)}</span>
+              </p>
+              <SplitBar tally={{ ...x, before: null }} />
+              <p className="flex flex-wrap items-center gap-x-3 text-sm">
+                <span className="font-semibold">{t("met", { a: x.correct, b: x.total })}</span>
+                <Change tally={x} />
+                {waiting(x.topic_id) > 0 && (
+                  <Link href={`/vault?topic=${x.topic_id}`} className={linkClass}>
+                    {t("seeMistakes", { n: waiting(x.topic_id) })}
+                  </Link>
+                )}
+              </p>
+            </div>
+            <StartButton kind="quiet" body={{ mode: "daily_practice", topic_id: x.topic_id }}>
+              {t("practiseTopic")}
+            </StartButton>
+          </li>
+        ))}
       </ul>
-      {!only && list.length > 12 && (
-        <button type="button" className={cx(linkClass, "mt-2")} onClick={() => setAll(!all)}>
-          {all ? t("fewTopics") : t("moreTopics", { n: list.length })}
+      {items.length > 4 && (
+        <button type="button" className={cx(linkClass, "px-4 pb-2")} onClick={() => setAll(!all)}>
+          {all ? t("fewTopics") : t("moreTopics", { n: items.length })}
         </button>
       )}
     </>

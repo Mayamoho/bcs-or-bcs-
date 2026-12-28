@@ -1,6 +1,6 @@
 "use client";
 // The frame around the pages: brand, navigation and the login check.
-import { Archive, ChartNoAxesColumn, GraduationCap, House, Moon, Sun, UserRound } from "lucide-react";
+import { Archive, ChartNoAxesColumn, GraduationCap, House, Moon, ScrollText, Sun, UserRound, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -88,9 +88,12 @@ export function RequireLogin({ children, staff }: { children: ReactNode; staff?:
   return <Load query={me}>{() => children}</Load>;
 }
 
-/** The five learner pages: address, name in the dictionary, icon. */
+/** The learner pages: address, name in the dictionary, icon. A phone has room for five tabs, so
+    past exams and quick practice are in the menu of a computer only. Home leads to both. */
 const tabs = [
   ["/home", "home", House],
+  ["/past", "pastNav", ScrollText],
+  ["/play", "play", Zap],
   ["/vault", "vault", Archive],
   ["/progress", "progress", ChartNoAxesColumn],
   ["/coach", "coach", GraduationCap],
@@ -116,8 +119,9 @@ export function LearnerShell({ children }: { children: ReactNode }) {
             {tabs.map(([href, key, Icon]) => {
               // marks the page that is open
               const active = path.startsWith(href);
+              const extra = href === "/past" || href === "/play";
               return (
-                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start rounded-md border-2 md:gap-3 md:px-3 md:text-base", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
+                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start rounded-md border-2 md:gap-3 md:px-3 md:text-base", extra ? "hidden md:flex" : "flex", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
                   <Icon className="size-6 md:size-5" strokeWidth={active ? 2.5 : 1.75} aria-hidden />
                   {t(key)}
                 </Link>

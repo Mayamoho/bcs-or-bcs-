@@ -29,9 +29,10 @@ export function Overview() {
       <PageHead title="Overview" />
       <Load query={query}>
         {({ totals: t, days, funnel, partners }) => (
-          <div className="grid gap-10">
+          // grid-cols-1 keeps wide tables inside a narrow phone; they scroll on their own
+          <div className="grid grid-cols-1 gap-10">
             {/* eight totals */}
-            <dl className="box grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
+            <dl className="box grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">
               <Total label="Users" value={t.users} />
               <Total label="Active Pro" value={t.active_pro} />
               <Total label="Revenue" value={taka(t.revenue_bdt)} />
@@ -44,13 +45,13 @@ export function Overview() {
             {/* three small charts */}
             <section>
               <h2 className="mb-4">Last {days?.length ?? 0} days</h2>
-              <div className="grid gap-8 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                 <DayBars title="Sign-ups" days={days ?? []} value={(d) => d.sign_ups} />
                 <DayBars title="Exams finished" days={days ?? []} value={(d) => d.exams} />
                 <DayBars title="Revenue" days={days ?? []} value={(d) => d.revenue_bdt} format={taka} />
               </div>
             </section>
-            <div className="grid gap-10 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
               {/* how many learners reach each step */}
               <section>
                 <h2 className="mb-1">From sign-up to payment</h2>

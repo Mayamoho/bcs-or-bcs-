@@ -23,7 +23,7 @@ export function MiniExam() {
     queryFn: async () => {
       const { questions } = await api<{ questions: DemoQuestion[] }>("/demo/questions");
       // the shape that the question screen of the real exam expects
-      return questions.map((q, i): ExamQuestion => ({ ...q, position: i + 1, selected_option: null, is_marked: false, is_guess: false }));
+      return questions.map((q, i): ExamQuestion => ({ ...q, bcs_no: 0, position: i + 1, selected_option: null, is_marked: false, is_guess: false }));
     },
     staleTime: Infinity, // never swap the questions during the exam
     gcTime: 0, // but forget them when the visitor leaves

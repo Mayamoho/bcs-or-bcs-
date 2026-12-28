@@ -1,11 +1,11 @@
 "use client";
-// Progress over all exams: the journey to the goal, work done, targets, marks at stake and topics.
+// Progress over all exams: the expected score, where marks are lost, the way to the target, topics, and the work done.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { useSubjects } from "@/lib/session";
+import { useMe, useSubjects } from "@/lib/session";
 import { REAL } from "@/lib/stats";
 import type { List, Overview, Shelves, Summary } from "@/lib/types";
 import { StudyCalendar } from "./calendar";
@@ -15,7 +15,7 @@ import { ExamList } from "./exam-list";
 import { GuessLab } from "./guess-lab";
 import { GuessPanel } from "./guess-panel";
 import { Planner } from "./planner";
-import { StakeList, TopicMap } from "./stake";
+import { MarksList, TopicGroups } from "./stake";
 import { cx, LinkButton, Load, Pager, ProLock } from "./ui";
 
 /** The page with all results over time. */
@@ -25,6 +25,7 @@ export function ProgressPage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
   const subjects = useSubjects();
+  const me = useMe();
   // the old page of the list stays visible while the next one loads
   const history = useQuery({ queryKey: ["history", page], queryFn: () => api<List<Summary>>(`/attempts?page=${page}&size=10`), placeholderData: keepPreviousData });
   return (
@@ -41,6 +42,28 @@ export function ProgressPage() {
           ) : (
             <div className="mt-4 grid gap-12">
               <Journey overview={o} />
+
+              {/* Pro: where marks are lost, the way to the target, and the topics. Free: a hint to the plans. */}
+              {o.is_pro ? (
+                <>
+                  {subjects.data && (
+                    <Section title={t("stakeTitle")}>
+                      <MarksList subjects={subjects.data} tallies={o.subjects ?? []} score={o.projection?.score ?? 0} />
+                    </Section>
+                  )}
+                  {subjects.data && me.data && (
+                    <Section title={t("planner")}>
+                      <Planner subjects={subjects.data} tallies={o.subjects ?? []} user={me.data} />
+                    </Section>
+                  )}
+                  <Section title={t("topicMap")}>
+                    <TopicGroups subjects={o.subjects ?? []} topics={o.topics ?? []} shelves={shelves.data} />
+                  </Section>
+                </>
+              ) : (
+                <ProLock text={t("lockProgress")} />
+              )}
+
               <Numbers overview={o} />
 
               <div className="grid gap-12 lg:grid-cols-2">
@@ -55,25 +78,6 @@ export function ProgressPage() {
                   </Section>
                 )}
               </div>
-
-              {/* Pro: targets, marks at stake and topics. Free: a hint to the plans. */}
-              {o.is_pro ? (
-                <>
-                  <Section title={t("stakeTitle")}>
-                    <StakeList subjects={o.subjects ?? []} topics={o.topics ?? []} />
-                  </Section>
-                  {subjects.data && (
-                    <Section title={t("planner")}>
-                      <Planner subjects={subjects.data} tallies={o.subjects ?? []} />
-                    </Section>
-                  )}
-                  <Section title={t("topicMap")}>
-                    <TopicMap subjects={o.subjects ?? []} topics={o.topics ?? []} shelves={shelves.data} />
-                  </Section>
-                </>
-              ) : (
-                <ProLock text={t("lockProgress")} />
-              )}
 
               <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
                 <Section title={t("whyGuess")}>
@@ -117,6 +121,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** The expected score of the real exam as a journey on metro line 6. */
 export function Journey({ overview: o, short }: { overview: Overview; short?: boolean }) {
   const { t, n } = useText();
+  const goal = useMe().data?.target_score;
   const real = o.projection;
   const score = real ? real.score : Math.max(o.average_percent, 0) * 2; // Free: the average, simply doubled
   return (
@@ -128,7 +133,7 @@ export function Journey({ overview: o, short }: { overview: Overview; short?: bo
           <span className="text-xl">{t("outOf")}</span>
           {real && <span>{t("range", { a: Math.round(real.low), b: Math.round(real.high) })}</span>}
         </p>
-        <MetroLine score={score} low={real?.low} high={real?.high} />
+        <MetroLine score={score} low={real?.low} high={real?.high} goal={goal} />
         {short && (
           <Link href="/progress" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             {t("seeProgress")}

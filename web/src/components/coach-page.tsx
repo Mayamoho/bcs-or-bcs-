@@ -1,15 +1,17 @@
 "use client";
-// The Coach: the work for today, a plan for seven days, weak subjects with books, and the exam day.
+// The Coach: the goal, the work for today, questions to the coach, habits, a plan for seven days, and weak subjects.
 import { useMutation } from "@tanstack/react-query";
-import { BookOpen, ExternalLink } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, Clock, Dumbbell, ExternalLink, Eye, Layers, ListChecks, ScrollText, Zap } from "lucide-react";
 import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { loadPlan, savePlan, type SavedPlan } from "@/lib/plan";
 import { reading } from "@/lib/reading";
 import { useMe, useSubjects, useSubscription } from "@/lib/session";
-import type { AiAnswer, Strategy } from "@/lib/types";
+import type { AiAnswer, Finding, Step, Strategy } from "@/lib/types";
+import { AskCoach } from "./ask-coach";
 import { Meter } from "./bars";
+import { GoalForm } from "./goal-form";
 import { GuessLab } from "./guess-lab";
 import { Missions } from "./missions";
 import { StartButton } from "./start";
@@ -20,15 +22,27 @@ export function CoachPage() {
   const { t, lang } = useText();
   const plan = useSubscription();
   const me = useMe();
+  const [newGoal, setNewGoal] = useState(false); // changed after the plan was made
   return (
     <>
       <h1>{t("coachTitle")}</h1>
       <div className="mt-4 grid gap-12">
-        <Missions />
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <Missions />
+          {me.data && <GoalForm user={me.data} onSaved={() => setNewGoal(true)} />}
+        </div>
         <Load query={plan}>
           {(p) =>
             // Free learners read what Pro adds
-            !p.is_pro ? <ProLock text={t("lockCoach")} /> : me.data && <Week key={`${me.data.id}-${lang}`} user={me.data.id} /> // one plan per person and language
+            !p.is_pro ? (
+              <ProLock text={t("lockCoach")} />
+            ) : (
+              <>
+                <AskCoach />
+                {/* one plan per person and language */}
+                {me.data && <Week key={`${me.data.id}-${lang}`} user={me.data.id} newGoal={newGoal} onMade={() => setNewGoal(false)} />}
+              </>
+            )
           }
         </Load>
         <section>
@@ -41,7 +55,7 @@ export function CoachPage() {
 }
 
 /** Asks for a plan, keeps it on this device and shows it. */
-function Week({ user }: { user: string }) {
+function Week({ user, newGoal, onMade }: { user: string; newGoal: boolean; onMade: () => void }) {
   const { t, lang } = useText();
   const [saved, setSaved] = useState<SavedPlan | null>(() => loadPlan(user, lang));
   const keep = (next: SavedPlan) => {
@@ -50,7 +64,10 @@ function Week({ user }: { user: string }) {
   };
   const make = useMutation({
     mutationFn: () => api<AiAnswer<Strategy>>("/ai/study-strategy", "POST", { language: lang }),
-    onSuccess: (answer) => keep({ answer, made: new Date().toISOString(), done: [] }),
+    onSuccess: (answer) => {
+      keep({ answer, made: new Date().toISOString(), done: [] });
+      onMade();
+    },
   });
   // the learner has answered too few questions for a plan
   const noData = make.error instanceof ApiError && make.error.code === "NOT_ENOUGH_DATA";
@@ -67,7 +84,8 @@ function Week({ user }: { user: string }) {
           </div>
         ) : (
           <>
-            <Button kind={saved ? "quiet" : "main"} busy={make.isPending} onClick={() => make.mutate()}>
+            {saved && newGoal && <p className="mb-3 font-medium">{t("goalChanged")}</p>}
+            <Button kind={saved && !newGoal ? "quiet" : "main"} busy={make.isPending} onClick={() => make.mutate()}>
               {t(make.isPending ? "explaining" : saved ? "newPlan" : "makePlan")}
             </Button>
             <div className="mt-3 empty:hidden">
@@ -75,65 +93,153 @@ function Week({ user }: { user: string }) {
             </div>
           </>
         )}
-        {saved && <Days plan={saved} onToggle={toggle} />}
+        {saved && <Letter plan={saved} />}
       </section>
+      {saved && <Findings items={saved.answer.content.findings} />}
+      {saved && <Days plan={saved} onToggle={toggle} />}
       {saved && <Weaknesses strategy={saved.answer.content} />}
     </div>
   );
 }
 
-/** The seven days with real weekdays. A day can be started and ticked off. */
-function Days({ plan, onToggle }: { plan: SavedPlan; onToggle: (day: number) => void }) {
-  const { t, date, lang, n } = useText();
+/** The letter of the coach: where the learner stands and what to do first. */
+function Letter({ plan }: { plan: SavedPlan }) {
+  const { t, n, date } = useText();
   const s = plan.answer.content;
-  const share = plan.done.length / 7;
+  return (
+    <div aria-live="polite" className="box mt-6 overflow-hidden">
+      <div className="on-deep bg-deep p-5 text-ink sm:p-6">
+        <p className="max-w-prose font-head text-2xl leading-snug font-bold">{s.headline}</p>
+        <p className="mt-3 max-w-prose text-lg whitespace-pre-line">{s.note}</p>
+        <Meter share={s.goal.now / s.goal.target} label={s.goal.text} className="mt-4 h-6!" />
+        <p className="mt-1 flex justify-between gap-4">
+          <span>
+            {t("yourStation")}: <b>{n(Math.round(s.goal.now))}</b>
+          </span>
+          <span>
+            {t("goalStation")}: <b>{n(s.goal.target)}</b>
+          </span>
+        </p>
+        <p className="mt-3 text-sm text-soft">
+          {t("planMade", { d: date(plan.made) })}. {t(plan.answer.origin === "gemini" ? "byGemini" : "byCoach")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The colour of each level. The word is always there, too. */
+const levels = { good: "bg-desh", watch: "bg-gold", bad: "bg-sun" };
+
+/** Habits that win or lose marks, each with its number and what to do. */
+function Findings({ items }: { items: Finding[] }) {
+  const { t } = useText();
+  return (
+    <section>
+      <h2 className="text-3xl">{t("findingsTitle")}</h2>
+      <p className="mt-1 mb-4 max-w-prose text-soft">{t("findingsText")}</p>
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((f) => (
+          <li key={f.key} className="box flex flex-col p-4 sm:p-5">
+            <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span className="font-semibold">{f.title}</span>
+              <span className={cx("rounded border-2 border-edge px-2 text-sm font-semibold text-black", levels[f.level])}>{t(`lv_${f.level}`)}</span>
+            </p>
+            <p className="mt-1 font-head text-3xl leading-tight font-extrabold tabular-nums">{f.value}</p>
+            <p className="mt-1 text-soft">{f.detail}</p>
+            <p className="mt-2 border-t-2 border-line pt-2 font-medium">{f.action}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The seven days with real weekdays. The first open day is unfolded. */
+function Days({ plan, onToggle }: { plan: SavedPlan; onToggle: (day: number) => void }) {
+  const { t, lang, n } = useText();
+  const s = plan.answer.content;
   const label = t("dayDone", { a: plan.done.length });
+  const [open, setOpen] = useState(() => s.daily_plan.find((d) => !plan.done.includes(d.day))?.day ?? 1);
   const weekday = (day: number) => new Date(Date.parse(plan.made) + (day - 1) * 86_400_000).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "long", timeZone: "Asia/Dhaka" });
   return (
-    <div aria-live="polite" className="mt-6">
-      <div className="box overflow-hidden">
-        <div className="on-deep bg-deep p-5 text-ink sm:p-6">
-          <p className="max-w-prose font-head text-2xl leading-snug font-bold">{s.headline}</p>
-          <div className="mt-4 flex items-center gap-3">
-            <Meter share={share} label={label} className="h-6!" />
-            <span className="shrink-0 text-sm">{label}</span>
-          </div>
-          <p className="mt-2 text-sm text-soft">
-            {t("planMade", { d: date(plan.made) })}. {t(plan.answer.origin === "gemini" ? "byGemini" : "byCoach")}
-          </p>
-        </div>
+    <section>
+      <h2 className="text-3xl">{t("plan7")}</h2>
+      <div className="mt-2 flex items-center gap-3">
+        <Meter share={plan.done.length / 7} label={label} />
+        <span className="shrink-0 text-sm text-soft">{label}</span>
       </div>
-      <ol className="mt-6">
+      <ol className="mt-5">
         {s.daily_plan.map((d) => {
           const done = plan.done.includes(d.day);
+          const shown = open === d.day;
           return (
-            <li key={d.day} className="grid grid-cols-[auto_1fr] gap-x-4">
+            <li key={d.day} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4">
               {/* the line of the week: one tile per day */}
               <div className="flex flex-col items-center">
                 <span className={cx("flex size-11 items-center justify-center rounded border-3 border-edge font-head text-2xl font-extrabold text-black", done ? "bg-desh" : "bg-gold")}>{n(d.day)}</span>
                 {d.day < 7 && <span className="w-1 flex-1 bg-edge" />}
               </div>
               <div className="min-w-0 pb-6">
-                <p className="text-sm text-soft">{weekday(d.day)}</p>
-                <h3 className="text-xl">{d.focus}</h3>
-                <p className="mt-0.5 max-w-prose">{d.task}</p>
-                <div className="mt-2 flex flex-wrap items-start gap-3">
-                  {!!d.mode && !done && (
-                    <StartButton kind="quiet" body={{ mode: d.mode, ...(d.subject_id && { subject_id: d.subject_id }) }}>
-                      {t("start")}
-                    </StartButton>
-                  )}
-                  <label className="inline-flex min-h-12 cursor-pointer items-center gap-2">
-                    <input type="checkbox" checked={done} onChange={() => onToggle(d.day)} className="check" />
-                    {t("tick")}
-                  </label>
-                </div>
+                <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? 0 : d.day)} className="flex w-full items-center justify-between gap-3 text-left">
+                  <span>
+                    <span className="block text-sm text-soft">
+                      {weekday(d.day)}, {t("dayMinutes", { n: d.steps.reduce((sum, x) => sum + x.minutes, 0) })}
+                    </span>
+                    <span className="block font-head text-xl leading-tight font-extrabold">{d.focus}</span>
+                  </span>
+                  <ChevronDown className={cx("size-6 shrink-0 transition-transform", shown && "rotate-180")} aria-hidden />
+                </button>
+                {shown && (
+                  <>
+                    <p className="mt-1 max-w-prose">{d.task}</p>
+                    <ul className="box mt-3 mb-4 divide-y-2 divide-line">
+                      {d.steps.map((x, i) => (
+                        <StepRow key={i} step={x} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <label className="inline-flex min-h-12 cursor-pointer items-center gap-2">
+                  <input type="checkbox" checked={done} onChange={() => onToggle(d.day)} className="check" />
+                  {t("tick")}
+                </label>
               </div>
             </li>
           );
         })}
       </ol>
-    </div>
+    </section>
+  );
+}
+
+const stepIcons = { read: BookOpen, cards: Layers, practice: Dumbbell, vault: Archive, past: ScrollText, run: Zap, mock: ListChecks, review: Eye };
+
+/** One part of a day: minutes, what to do, and a button when the app can start it. */
+function StepRow({ step: x }: { step: Step }) {
+  const { t } = useText();
+  const Icon = stepIcons[x.kind] ?? Clock;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3.5 sm:px-4">
+      <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
+        <Icon className="mt-0.5 size-6 shrink-0 text-leaf" aria-hidden />
+        <p>
+          <b className="font-semibold whitespace-nowrap">{t("dayMinutes", { n: x.minutes })}</b>
+          <span className="block">{x.text}</span>
+        </p>
+      </div>
+      {x.kind === "cards" ? (
+        <LinkButton kind="quiet" href={`/play/cards${x.subject_id ? `?subject=${x.subject_id}` : "?from=mistakes"}`}>
+          {t("openCards")}
+        </LinkButton>
+      ) : (
+        x.mode && (
+          <StartButton kind="quiet" body={{ mode: x.mode, ...(x.topic_id ? { topic_id: x.topic_id } : x.subject_id ? { subject_id: x.subject_id } : {}) }}>
+            {t("start")}
+          </StartButton>
+        )
+      )}
+    </li>
   );
 }
 
@@ -159,6 +265,24 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                   <Meter share={w.accuracy ?? 0} label={t("accuracy", { n: percent(w.accuracy ?? 0) })} className="mt-1" />
                 </div>
                 <p className="max-w-prose">{w.detail}</p>
+                {w.topics.length > 0 && (
+                  <div>
+                    <p className="font-semibold">{t("weakTopics")}</p>
+                    <ul className="mt-1 divide-y-2 divide-line">
+                      {w.topics.map((x) => (
+                        <li key={x.topic_id} className="flex items-baseline justify-between gap-3 py-1">
+                          <span>{x.name}</span>
+                          <span className="shrink-0 font-semibold">{t("met", { a: x.right, b: x.total })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div>
+                  <p className="font-semibold">{t("howTo")}</p>
+                  <p>{w.method}</p>
+                </div>
+                <p className="font-semibold text-good">{t("gainNote", { n: w.gain })}</p>
                 {shelf && (
                   <div className="rounded border-2 border-edge bg-sheet p-4">
                     <p className="flex items-center gap-2 font-semibold">

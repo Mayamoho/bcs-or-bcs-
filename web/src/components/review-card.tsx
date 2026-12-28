@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type AiAnswer, type Explanation, type ReviewItem } from "@/lib/types";
 import { Sources } from "./sources";
-import { Bubble, Button, cx, Dialog, FormError, LinkButton, Select, TextArea, useLetter } from "./ui";
+import { BcsTag, Bubble, Button, cx, Dialog, FormError, LinkButton, Select, TextArea, useLetter } from "./ui";
 
 /** One question: the options, the explanation, the AI button and the report link. */
 export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: ReviewItem; attemptId: string; isPro: boolean; forAdmin?: boolean }) {
@@ -23,7 +23,7 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
     <article className="box p-4 sm:p-5">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
         {r.is_marked && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
-        {n(r.position)}. {[subject(r), topic(r)].filter(Boolean).join(", ")}
+        {n(r.position)}. {[subject(r), topic(r)].filter(Boolean).join(", ")} <BcsTag no={r.bcs_no} />
       </p>
       <h3 className="mt-1 mb-3 font-sans leading-normal font-semibold whitespace-pre-line">{r.body}</h3>
       {/* The four options. Green is the right answer, red is a wrong choice. */}

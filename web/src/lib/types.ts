@@ -1,12 +1,12 @@
 // Shapes of the API answers. They mirror the Go structs with the same names.
 
 export type Role = "learner" | "editor" | "admin";
-export type Mode = "full_mock" | "quick_run" | "daily_practice" | "vault_retry";
+export type Mode = "full_mock" | "quick_run" | "daily_practice" | "past_bcs" | "vault_retry";
 export type Letter = "A" | "B" | "C" | "D";
 export const LETTERS: Letter[] = ["A", "B", "C", "D"];
 
-/** The account of the person who is logged in. */
-export type User = { id: string; name: string; email: string; target_bcs: number; role: Role; status: "active" | "suspended"; created_at: string; last_login_at: string | null };
+/** The account of the person who is logged in. The goal is for the coach. */
+export type User = { id: string; name: string; email: string; target_bcs: number; exam_date: string | null; daily_minutes: number; target_score: number; role: Role; status: "active" | "suspended"; created_at: string; last_login_at: string | null };
 
 /** One page of a longer list. */
 export type List<T> = { items: T[]; total: number; page: number; size: number };
@@ -32,6 +32,7 @@ export type ExamQuestion = {
   id: number;
   subject: string;
   subject_bn: string;
+  bcs_no: number; // the BCS that asked this fact, 0 = none
   body: string;
   options: Record<Letter, string>;
   selected_option: Letter | null;
@@ -117,6 +118,7 @@ export type ReviewItem = {
   topic: string;
   topic_bn: string;
   topic_id: number;
+  bcs_no: number;
   body: string;
   options: Record<Letter, string>;
   selected_option: Letter | null;
@@ -142,8 +144,12 @@ export type Overview = {
   guess: GuessReport | null;
   totals: { questions: number; minutes: number; lost_marks: number; pace_seconds: number; wrong_answers: number };
   days: { date: string; exams: number; questions: number; minutes: number }[] | null;
+  habits: Habits | null; // how the learner works
   projection: { score: number; low: number; high: number; subjects: number; marks: number } | null; // for the real exam
 };
+
+/** Numbers about the way a learner works. */
+export type Habits = { pace_seconds: number; time_outs: number; skip_share: number; minus_per_100: number; repeated_misses: number; active_days: number };
 
 /** A page that confirms the answer of a question. */
 export type Source = { title: string; publisher: string; url: string };
@@ -165,6 +171,7 @@ export type VaultItem = {
   subject_bn: string;
   topic: string;
   topic_bn: string;
+  bcs_no: number;
   body: string;
   answer: string;
   explanation: string;
@@ -180,16 +187,53 @@ export type VaultPage = { active: number; mastered: number; mastery_target: numb
 
 /** The five parts of "Explain simply". */
 export type Explanation = { summary: string; why_correct: string; why_wrong: string; example: string; memory_tip: string };
+/** One part of a study day. Mode is the exam to start, or empty. */
+export type Step = { kind: "read" | "cards" | "practice" | "vault" | "past" | "run" | "mock" | "review"; minutes: number; text: string; mode: Mode | ""; subject_id: number; topic_id: number };
+/** One habit that wins or loses marks. */
+export type Finding = { key: string; title: string; value: string; level: "good" | "watch" | "bad"; detail: string; action: string };
+/** A weak subject: its numbers, its topics and how to study it. */
+export type Weakness = { title: string; detail: string; method: string; subject_id: number; accuracy: number; marks: number; marks_at_stake: number; gain: number; topics: { topic_id: number; name: string; right: number; total: number }[] };
 /** The study plan for seven days. */
 export type Strategy = {
   headline: string;
-  weaknesses: { title: string; detail: string; subject_id: number; accuracy: number; marks_at_stake: number }[];
+  note: string;
+  goal: { now: number; target: number; days_left: number; per_week: number; text: string };
+  findings: Finding[];
+  weaknesses: Weakness[];
   strengths: string[];
-  daily_plan: { day: number; focus: string; task: string; mode: Mode; subject_id: number }[];
+  daily_plan: { day: number; focus: string; task: string; steps: Step[] }[];
   exam_tactic: string;
 };
+/** The answer to a typed question, with an exercise that fits. */
+export type CoachReply = { answer: string; mode: Mode | "cards" | ""; subject_id: number };
 /** An answer of the AI Coach, and who wrote it. */
 export type AiAnswer<T> = { origin: "gemini" | "coach"; content: T; sources?: Source[] };
+
+/** A question with its answer, for flashcards and quick games. */
+export type Card = {
+  question_id: number;
+  subject: string;
+  subject_bn: string;
+  subject_id: number;
+  topic: string;
+  topic_bn: string;
+  bcs_no: number;
+  body: string;
+  options: Record<Letter, string>;
+  correct_option: Letter;
+  explanation: string;
+  simple_example: string;
+  sources: Source[] | null;
+  box: number; // 0 = new
+};
+/** null means unlimited. */
+export type Deck = { cards: Card[]; left_today: number | null };
+/** Cards in box 1 to 5, and what is left of the Free plan today. */
+export type CardSummary = { boxes: number[]; due: number; reviewed_today: number; cards_left: number | null; rounds_left: number | null };
+/** Daily limits of the Free plan. */
+export type QuickRules = { cards_free_daily: number; rounds_free_daily: number };
+/** One past exam: how many of its facts we have, and how many the learner has answered correctly. */
+export type PastPaper = { bcs_no: number; questions: number; right: number };
 
 export type Plan = { code: string; name: string; price_bdt: number; duration_days: number; is_highlighted: boolean; is_active: boolean; sort_order: number };
 /** The price before and after a partner code, in taka. */
@@ -233,6 +277,7 @@ export type AdminQuestion = {
   simple_example: string;
   language: string;
   source: string;
+  bcs_no: number;
   updated_at: string;
   sources: Source[];
 };

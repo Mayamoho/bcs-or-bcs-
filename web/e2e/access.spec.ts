@@ -30,7 +30,7 @@ for (const [lang, theme] of [["en", "dark"], ["bn", "light"]] as const)
     await newLearner(page, { pro: true });
     const result = await finishExam(page);
     const exam = await startExam(page, "quick_run");
-    await check(page, ["/home", "/vault", "/progress", "/coach", "/me", "/pricing", "/checkout?plan=pro_month", `/result/${result}`, `/exam/${exam.id}`]);
+    await check(page, ["/home", "/vault", "/progress", "/coach", "/past", "/play", "/play/cards", "/play/rapid", "/play/match", "/me", "/pricing", "/checkout?plan=pro_month", `/result/${result}`, `/exam/${exam.id}`]);
   });
 
 for (const theme of ["light", "dark"] as const)

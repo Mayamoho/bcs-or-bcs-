@@ -4,23 +4,25 @@ import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { useExams } from "@/lib/session";
+import { useCards, useExams } from "@/lib/session";
 import { missions, type Mission } from "@/lib/stats";
 import type { Overview, Shelves } from "@/lib/types";
 import { Meter } from "./bars";
 import { StartButton } from "./start";
-import { cx, Load } from "./ui";
+import { cx, LinkButton, Load, Loading } from "./ui";
 
 export function Missions() {
   const { t, subject } = useText();
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
   const exams = useExams();
+  const cards = useCards();
   // title and reason of a job
   const words = (m: Mission) => {
     const name = m.name ? subject(m.name) : t("anySubject");
     if (m.kind === "vault") return [t("m_vault", { n: m.count ?? 0, s: name }), t("m_vault_t")];
     if (m.kind === "practice") return [t("m_practice", { s: name }), t(m.name ? "m_practice_t" : "m_practice_new")];
+    if (m.kind === "cards") return [t("m_cards", { n: m.count ?? 0 }), cards.data?.due ? t("m_cards_t", { n: cards.data.due }) : t("m_cards_new")];
     return m.kind === "mock" ? [t("m_mock"), t("m_mock_t")] : [t("m_run"), t("m_run_t")];
   };
   return (
@@ -32,7 +34,9 @@ export function Missions() {
             {(v) => (
               <Load query={exams}>
                 {(modes) => {
-                  const list = missions(o, v, modes, new Date());
+                  if (cards.isPending) return <Loading />;
+                  // without flashcards the rest of the work is still there
+                  const list = missions(o, v, modes, cards.data ?? null, new Date());
                   const done = list.filter((m) => m.done).length;
                   const label = t("missionsDone", { a: done, b: list.length });
                   return (
@@ -57,6 +61,10 @@ export function Missions() {
                               </div>
                               {m.done ? (
                                 <span className="font-semibold text-good">{t("doneToday")}</span>
+                              ) : m.kind === "cards" ? (
+                                <LinkButton href="/play/cards" kind="quiet">
+                                  {t("start")}
+                                </LinkButton>
                               ) : (
                                 <StartButton kind="quiet" body={{ mode: m.mode, ...(m.subject_id && { subject_id: m.subject_id }), ...(m.topic_id && { topic_id: m.topic_id }) }}>
                                   {t("start")}

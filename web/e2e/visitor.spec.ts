@@ -85,12 +85,12 @@ test("the walkthrough film is there and its chapters jump", async ({ page }) => 
 test("the first page and the plans show the free limits that the API really uses", async ({ page }) => {
   const rules = await call<ExamConfig[]>(page.request, "GET", "/exam-rules");
   const free = Object.fromEntries(rules.map((r) => [r.mode, r.free_daily_limit]));
-  expect(free).toEqual({ quick_run: 3, full_mock: 1, daily_practice: 5, vault_retry: 0 });
+  expect(free).toEqual({ quick_run: 3, full_mock: 1, daily_practice: 5, past_bcs: 1, vault_retry: 0 });
   await page.goto("/");
   const strip = page.locator("section").filter({ has: page.getByRole("heading", { name: "Free, every day" }) });
-  await expect(strip.getByRole("listitem")).toHaveText([/^3.*Quick Commute Run/, /^1.*Full Mock Exam/, /^5.*Daily Practice/]);
+  await expect(strip.getByRole("listitem")).toHaveText([/^3.*Quick Commute Run/, /^1.*Full Mock Exam/, /^5.*Daily Practice/, /^1.*Past BCS Practice/]);
   await page.goto("/pricing");
-  for (const [name, limit] of [["Quick Commute Run", 3], ["Full Mock Exam", 1], ["Daily Practice", 5]]) await expect(page.getByRole("row", { name: `${name} ${limit} a day Unlimited` })).toBeVisible();
+  for (const [name, limit] of [["Quick Commute Run", 3], ["Full Mock Exam", 1], ["Daily Practice", 5], ["Past BCS Practice", 1], ["Flashcards", 20], ["Quick games", 5]]) await expect(page.getByRole("row", { name: `${name} ${limit} a day Unlimited` })).toBeVisible();
 });
 
 test("light and dark: follows the device, changes with one tap, and stays", async ({ page }) => {

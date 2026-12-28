@@ -215,6 +215,28 @@
 .filled {
   animation: fill 0.16s ease-out;
 }
+/* A flashcard shows its other side. */
+@keyframes turn {
+  from {
+    transform: perspective(60rem) rotateX(-80deg);
+  }
+}
+.turn {
+  transform-origin: top;
+  animation: turn 0.22s ease-out;
+}
+/* Two tiles that do not belong together. */
+@keyframes shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+.shake {
+  animation: shake 0.14s 2;
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

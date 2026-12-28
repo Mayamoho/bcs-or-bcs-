@@ -10,7 +10,8 @@ const key = (user: string, lang: string) => `${prefix}${user}-${lang}`;
 export function loadPlan(user: string, lang: string): SavedPlan | null {
   try {
     const plan = JSON.parse(localStorage.getItem(key(user, lang)) ?? "null") as SavedPlan | null;
-    return plan?.answer?.content?.daily_plan?.length === 7 ? plan : null;
+    const s = plan?.answer?.content;
+    return s?.goal && s.findings && s.daily_plan?.length === 7 && s.daily_plan.every((d) => d.steps) ? plan : null; // a plan of an older release has no steps
   } catch {
     return null;
   }

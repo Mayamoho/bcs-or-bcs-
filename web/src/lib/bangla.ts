@@ -26,17 +26,15 @@ export const stations: { bn: string; en: string }[] = [
   { bn: "মিরপুর ১০", en: "Mirpur 10" },
   { bn: "কাজীপাড়া", en: "Kazipara" },
   { bn: "শেওড়াপাড়া", en: "Shewrapara" },
-  { bn: "আগারগাঁও", en: "Agargaon" }, // the Public Service Commission is here
+  { bn: "আগারগাঁও", en: "Agargaon" },
   { bn: "বিজয় সরণি", en: "Bijoy Sarani" },
   { bn: "ফার্মগেট", en: "Farmgate" },
   { bn: "কারওয়ান বাজার", en: "Karwan Bazar" },
   { bn: "শাহবাগ", en: "Shahbagh" },
   { bn: "ঢাকা বিশ্ববিদ্যালয়", en: "Dhaka University" },
-  { bn: "বাংলাদেশ সচিবালয়", en: "Bangladesh Secretariat" }, // where a cadre officer may work one day
+  { bn: "বাংলাদেশ সচিবালয়", en: "Bangladesh Secretariat" },
   { bn: "মতিঝিল", en: "Motijheel" },
 ];
-export const PSC = 8;
-export const GOAL = 14;
 
 /** The station that a score out of 200 has reached. */
 export const stationOf = (score: number) => Math.min(Math.max(Math.floor(score / 10), 0), stations.length - 1);

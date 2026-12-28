@@ -1,60 +1,128 @@
 "use client";
-// "What if": one slider per subject shows what better results are worth in the real exam.
+// The way to a target: one slider for the marks, and what each subject has to bring.
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
+import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { expected, planned } from "@/lib/stats";
-import type { Subject, Tally } from "@/lib/types";
-import { Button, percent } from "./ui";
+import { type Leg, legMarks, legOf, nextGoal, route } from "@/lib/stats";
+import type { Subject, Tally, User } from "@/lib/types";
+import { Button, cx, FormError } from "./ui";
 
 const round = (x: number) => Math.round(x * 10) / 10;
+const LOWEST = 40;
+const HIGHEST = 180;
 
-export function Planner({ subjects, tallies }: { subjects: Subject[]; tallies: Tally[] }) {
-  const { t, n, subject } = useText();
-  const [targets, setTargets] = useState<Record<number, number>>({}); // subject -> percent; empty = as it is now
-  const rows = subjects.filter((s) => s.syllabus_marks > 0).map((s) => {
-    const tally = tallies.find((x) => x.subject_id === s.id);
-    const now = percent(tally?.accuracy ?? 0);
-    const target = targets[s.id] ?? now;
-    return { s, tally, now, target, marks: target === now ? expected(s.syllabus_marks, tally) : planned(s.syllabus_marks, target / 100, tally), before: expected(s.syllabus_marks, tally) };
+/** Saves the goal of the learner. The coach and the metro line use the same numbers. */
+export function useSaveGoal() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (goal: Pick<User, "daily_minutes" | "target_score"> & { exam_date: string }) => api<User>("/me/goal", "PUT", goal),
+    onSuccess: (u) => cache.setQueryData(["me"], u),
   });
-  const total = rows.reduce((sum, r) => sum + r.marks, 0);
-  const gain = round(total - rows.reduce((sum, r) => sum + r.before, 0));
-  // where ten points more bring the most marks
-  const best = [...rows].filter((r) => r.now <= 90).map((r) => ({ r, win: planned(r.s.syllabus_marks, (r.now + 10) / 100, r.tally) - planned(r.s.syllabus_marks, r.now / 100, r.tally) })).sort((a, b) => b.win - a.win || a.r.now - b.r.now)[0];
+}
+
+export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tallies: Tally[]; user: User }) {
+  const { t, n } = useText();
+  const [target, setTarget] = useState(Math.min(user.target_score, HIGHEST));
+  const [own, setOwn] = useState<Record<number, number>>({}); // subject -> goal that the learner has changed
+  const save = useSaveGoal();
+  const start = subjects.filter((s) => s.syllabus_marks > 0).map((s) => legOf(s.id, s.syllabus_marks, tallies.find((x) => x.subject_id === s.id)));
+  const total = (legs: Leg[]) => Math.max(legs.reduce((sum, x) => sum + legMarks(x), 0), 0);
+  const now = total(start);
+  const easiest = route(start, target);
+  const best = total(easiest); // lower than the target only if the target is out of reach
+  const legs = easiest.map((x) => ({ ...x, goal: own[x.id] ?? x.goal }));
+  const win = (x: Leg) => legMarks(x) - legMarks({ ...x, goal: x.now });
+  // The easiest way decides which subjects are in the list. Buttons change numbers, but no row jumps away.
+  const chosen = legs.filter((_, i) => easiest[i].goal > easiest[i].now).sort((a, b) => win(easiest.find((x) => x.id === b.id)!) - win(easiest.find((x) => x.id === a.id)!));
+  const others = legs.filter((_, i) => easiest[i].goal === easiest[i].now);
+  const row = (x: Leg) => <Row key={x.id} leg={x} name={subjects.find((s) => s.id === x.id)!} win={win(x)} onChange={(goal) => setOwn({ ...own, [x.id]: goal })} />;
   return (
     <div>
-      <p className="max-w-prose text-soft">{t("plannerText")}</p>
-      {best && <p className="mt-1 font-medium">{t("bestWin", { s: subject(best.r.s), n: round(best.win) })}</p>}
-      {/* the result stays in view while the sliders move */}
-      <div role="status" className="sticky top-0 z-5 my-4 flex flex-wrap items-center gap-x-5 gap-y-1 box bg-gold px-4 py-2 text-black">
-        <p>
-          {t("target200")}: <b className="font-head text-3xl tabular-nums">{n(round(Math.max(total, 0)))}</b> <span>{t("outOf")}</span>
-        </p>
-        {gain !== 0 && <p className="font-semibold">{t(gain > 0 ? "gain" : "loss", { n: Math.abs(gain) })}</p>}
-        {Object.keys(targets).length > 0 && (
-          <Button kind="text" className="min-h-0! px-0! py-0! text-black!" onClick={() => setTargets({})}>
-            {t("resetPlan")}
-          </Button>
+      <p className="max-w-prose text-lg">{t("plannerText")}</p>
+      <div className="box my-5 overflow-hidden">
+        <div className="bg-gold p-4 text-black sm:p-5">
+          <label htmlFor="target" className="flex flex-wrap items-baseline gap-x-3 text-lg font-semibold">
+            {t("wantMarks")}
+            <span>
+              <b className="font-head text-5xl leading-none font-extrabold tabular-nums">{n(target)}</b> {t("outOf")}
+            </span>
+          </label>
+          <input
+            id="target"
+            type="range"
+            min={LOWEST}
+            max={HIGHEST}
+            step={5}
+            value={target}
+            onChange={(e) => {
+              setTarget(Number(e.target.value));
+              setOwn({}); // another target, another way
+            }}
+            className="slider"
+            style={{ "--at": `${((target - LOWEST) / (HIGHEST - LOWEST)) * 100}%` } as React.CSSProperties}
+          />
+          <p className="font-medium">{now >= target ? t("routeReached", { a: Math.round(now) }) : t("routeNow", { a: Math.round(now), b: Math.max(target - Math.round(now), 1) })}</p>
+        </div>
+        {chosen.length > 0 && (
+          <div className="border-t-3 border-edge">
+            <h3 className="px-4 pt-4 text-xl sm:px-5">{t("routeTitle")}</h3>
+            <p className="px-4 pb-1 text-soft sm:px-5">{t("routeText")}</p>
+            <ol className="divide-y-2 divide-line">{chosen.map(row)}</ol>
+          </div>
         )}
+        {others.length > 0 && (
+          <details className="border-t-3 border-edge">
+            <summary className="flex min-h-12 items-center px-4 font-medium text-leaf underline decoration-2 underline-offset-4 sm:px-5">{t("otherSubjects")}</summary>
+            <ul className="divide-y-2 divide-line">{others.map(row)}</ul>
+          </details>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-edge bg-sheet p-4 sm:px-5">
+          <p role="status" className="font-head text-xl font-bold">
+            {best < target - 1 && !Object.keys(own).length ? t("tooHigh", { n: Math.round(best) }) : t("makes", { n: Math.round(total(legs)) })}
+          </p>
+          <Button busy={save.isPending} onClick={() => save.mutate({ exam_date: user.exam_date ?? "", daily_minutes: user.daily_minutes, target_score: target })}>
+            {t("saveTarget")}
+          </Button>
+        </div>
       </div>
-      <ul className="grid gap-x-10 gap-y-2 md:grid-cols-2">
-        {rows.map(({ s, now, target, marks, tally }) => (
-          <li key={s.id}>
-            <label htmlFor={`plan-${s.id}`} className="flex items-baseline justify-between gap-3">
-              <span className="font-medium">{subject(s)}</span>
-              <span className="shrink-0 tabular-nums">
-                <b>{n(target)}%</b> <span className="text-soft">{t("gotMarks", { a: round(marks), b: s.syllabus_marks })}</span>
-              </span>
-            </label>
-            <div className="relative">
-              <input id={`plan-${s.id}`} type="range" min={0} max={100} step={1} value={target} onChange={(e) => setTargets({ ...targets, [s.id]: Number(e.target.value) })} aria-valuetext={`${n(target)}%`} className="slider" style={{ "--at": `${target}%` } as React.CSSProperties} />
-              {/* where the learner is now, as soon as the handle has left that place */}
-              {Math.abs(target - now) > 4 && <span aria-hidden className="pointer-events-none absolute top-1/2 h-7 w-1.5 -translate-1/2 rounded-sm bg-gold ring-2 ring-edge" style={{ left: `calc(0.875rem + (100% - 1.75rem) * ${now / 100})` }} />}
-            </div>
-            <p className="-mt-1 text-sm text-soft">{tally ? `${t("now")}: ${n(now)}%` : t("untested")}</p>
-          </li>
-        ))}
-      </ul>
+      <p role="status" className="font-medium text-good empty:hidden">
+        {save.isSuccess && user.target_score === target && t("targetSaved", { n: target })}
+      </p>
+      <FormError error={save.error} />
     </div>
+  );
+}
+
+/** One subject: right answers out of ten now and later, and the marks this brings. */
+function Row({ leg: x, name, win, onChange }: { leg: Leg; name: Subject; win: number; onChange: (goal: number) => void }) {
+  const { t, subject } = useText();
+  const more = x.goal > x.now;
+  const button = "press inline-flex size-11 items-center justify-center rounded-lg border-3 border-edge bg-card disabled:opacity-40";
+  const s = subject(name);
+  return (
+    <li className="grid gap-x-5 gap-y-1.5 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
+      <div>
+        <p className="leading-tight font-semibold">{s}</p>
+        <p className="flex flex-wrap items-center gap-x-2">
+          <span className="text-soft">{x.tally ? t("nowTen", { n: x.now }) : t("untested")}</span>
+          {more && (
+            <>
+              <ArrowRight className="size-4" aria-hidden /> <b className="font-semibold">{t("goalTen", { n: x.goal })}</b>
+            </>
+          )}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label={t("oneLess", { s })} disabled={!more} onClick={() => onChange(!x.tally && x.goal === 5 ? 0 : x.goal - 1)} className={button}>
+          <Minus className="size-5" strokeWidth={3} aria-hidden />
+        </button>
+        <button type="button" aria-label={t("oneMore", { s })} disabled={x.goal >= 10} onClick={() => onChange(nextGoal(x))} className={button}>
+          <Plus className="size-5" strokeWidth={3} aria-hidden />
+        </button>
+        <span className={cx("ml-2 min-w-24 font-head text-lg font-bold tabular-nums", more ? "text-good" : "text-soft")}>{t("plusMarks", { n: round(win) })}</span>
+      </div>
+    </li>
   );
 }
