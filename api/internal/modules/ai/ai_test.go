@@ -48,6 +48,130 @@ func TestCoachAlwaysAnswers(t *testing.T) {
 	}
 }
 
+// busy is a learner with every habit that the coach can see.
+var busy = contracts.LearnerStats{Attempts: 12, Answered: 500, Total: 700, Expected: 77.4,
+	Subjects: []contracts.Tally{
+		{SubjectID: 1, Subject: "Bangladesh Affairs", SubjectBn: "বাংলাদেশ বিষয়াবলি", SyllabusMarks: 25, Total: 60, Correct: 25, Wrong: 30, Skipped: 5, Accuracy: 0.42, MarksAtStake: 20.8},
+		{SubjectID: 2, Subject: "General Science", SyllabusMarks: 15, Total: 40, Correct: 32, Wrong: 6, Skipped: 2, Accuracy: 0.8, MarksAtStake: 4}},
+	Topics: []contracts.Tally{{SubjectID: 1, TopicID: 7, Topic: "History", TopicBn: "ইতিহাস", Accuracy: 0.3, Correct: 6, Total: 20}, {SubjectID: 1, TopicID: 8, Topic: "Constitution", TopicBn: "সংবিধান", Accuracy: 0.5, Correct: 5, Total: 10}},
+	Guess:  contracts.GuessReport{Guesses: 40, GuessCorrect: 8, GuessAccuracy: 0.2, SureAnswers: 300, SureCorrect: 160, SureAccuracy: 0.53, NetMarks: -8, Advice: "skip"},
+	Habits: contracts.Habits{Pace: 44, TimeOuts: 2, SkipShare: 0.3, MinusMarks: 14, Repeated: 12, ActiveDays: 3}}
+
+// Every day must fill the time a learner has, whether that is 15 minutes or five hours.
+func TestPlanFitsTheTime(t *testing.T) {
+	for _, minutes := range []int{15, 30, 45, 60, 90, 180, 300} {
+		s, err := (Coach{}).Strategy(context.Background(), StrategyRequest{Stats: busy, Goal: contracts.Goal{Score: 120, Minutes: minutes, DaysLeft: 90}, Language: "en"})
+		if err != nil || s.check() != nil {
+			t.Fatalf("%d minutes: %v %v", minutes, err, s.check())
+		}
+		for _, d := range s.DailyPlan {
+			sum := 0
+			for _, step := range d.Steps {
+				if step.Minutes < 5 || step.Text == "" {
+					t.Errorf("%d minutes, day %d: step %+v", minutes, d.Day, step)
+				}
+				sum += step.Minutes
+			}
+			// A learning day fits exactly. Days with a fixed exercise may be a little longer.
+			if learning := d.Steps[0].Kind == "read"; (learning && minutes >= 20 && sum != minutes) || (!learning && d.Day != 7 && sum > max(minutes, 20)+15) {
+				t.Errorf("%d minutes: day %d takes %d", minutes, d.Day, sum)
+			}
+		}
+		if a, b := s.DailyPlan[0].Steps[0].Text, s.DailyPlan[1].Steps[0].Text; !strings.Contains(a, "History") || !strings.Contains(b, "Constitution") {
+			t.Errorf("the second day must take the next weak topic: %q, %q", a, b)
+		}
+	}
+}
+
+func TestFindingsAndGoal(t *testing.T) {
+	ask := func(st contracts.LearnerStats, goal contracts.Goal, lang string) Strategy {
+		s, err := (Coach{}).Strategy(context.Background(), StrategyRequest{Stats: st, Goal: goal, Language: lang})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	for _, lang := range []string{"en", "bn"} {
+		s := ask(busy, contracts.Goal{Score: 120, Minutes: 60, DaysLeft: 98}, lang)
+		levels := ""
+		for _, f := range s.Findings {
+			levels += f.Level + " "
+			if strings.Contains(f.Title+f.Value+f.Detail+f.Action, "%!") || strings.Contains(f.Detail+f.Action, "%%") {
+				t.Errorf("a broken number in %+v", f)
+			}
+		}
+		if len(s.Findings) != 8 || strings.Contains(levels, "watch bad") || strings.Contains(levels, "good bad") {
+			t.Errorf("%s: %d findings in the order %s", lang, len(s.Findings), levels)
+		}
+		if s.Goal.PerWeek != 3 || s.Goal.Now != 77.4 { // 42.6 marks in 14 weeks
+			t.Errorf("goal = %+v", s.Goal)
+		}
+		if lang == "bn" && strings.ContainsAny(s.Note+s.Goal.Text, "0123456789") {
+			t.Errorf("Latin digits in a Bangla text: %s", s.Note)
+		}
+	}
+	if g := ask(busy, contracts.Goal{Score: 120, DaysLeft: -1}, "en").Goal; g.PerWeek != 0 || !strings.Contains(g.Text, "exam date") {
+		t.Errorf("without a date: %+v", g)
+	}
+	for days, want := range map[int]string{0: "today", 3: "few days", 7: "7 days are left"} {
+		if g := ask(busy, contracts.Goal{Score: 120, DaysLeft: days}, "en").Goal; !strings.Contains(g.Text, want) {
+			t.Errorf("%d days: %+v", days, g)
+		}
+	}
+	for marks, want := range map[float64]string{0: "0", 0.04: "0", 2.5: "+2.5", -8: "−8"} {
+		if got := signed(marks); got != want {
+			t.Errorf("signed(%v) = %s", marks, got)
+		}
+	}
+	if g := ask(busy, contracts.Goal{Score: 70, DaysLeft: 10}, "en").Goal; !strings.Contains(g.Text, "reached") {
+		t.Errorf("target reached: %+v", g)
+	}
+	if g := ask(busy, contracts.Goal{Score: 180, DaysLeft: 14}, "en").Goal; !strings.Contains(g.Text, "steep") {
+		t.Errorf("an impossible target must be named: %+v", g)
+	}
+}
+
+// Without an AI service a typed question still gets an answer with the learner's own numbers.
+func TestCoachAnswersQuestions(t *testing.T) {
+	for question, want := range map[string]struct{ text, mode string }{
+		"Should I guess more?":          {"8 of your 40 guesses", ""},
+		"I am too slow. What can I do?": {"time was over", contracts.ModeQuickRun},
+		"What should I do today?":       {"History", contracts.ModeDailyPractice},
+		"কোন বিষয় আমার সবচেয়ে দুর্বল?": {"বাংলাদেশ বিষয়াবলি", contracts.ModeDailyPractice},
+		"পড়া মনে থাকে না, কী করব?":      {"১২টি প্রশ্ন", "cards"},
+		"Tell me something, please":        {"Your largest leak", contracts.ModeDailyPractice},
+		"How do I use past BCS questions?": {"examiners", contracts.ModePastBCS},
+	} {
+		lang := "en"
+		if strings.Contains(question, "া") {
+			lang = "bn"
+		}
+		r, err := (Coach{}).Ask(context.Background(), AskRequest{StrategyRequest{Stats: busy, Goal: contracts.Goal{Score: 120, Minutes: 60, DaysLeft: 98}, Language: lang}, question})
+		if err != nil || !strings.Contains(r.Answer, want.text) || r.Mode != want.mode || !readable(r.Answer, maxLetter) {
+			t.Errorf("%s\n got %+v, %v", question, r, err)
+		}
+	}
+}
+
+// Gemini writes the answer, but the exercise next to it comes from our code.
+func TestGeminiAnswersQuestions(t *testing.T) {
+	var body struct {
+		Input string `json:"input"`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = io.WriteString(w, reply("completed", `{"answer":"From Gemini.","mode":"full_mock"}`))
+	}))
+	defer srv.Close()
+	r, err := NewGemini(srv.URL, "k", "m").Ask(context.Background(), AskRequest{StrategyRequest{Stats: busy, Goal: contracts.Goal{Score: 120, DaysLeft: 98}, Language: "en"}, "I am too slow"})
+	if err != nil || r.Answer != "From Gemini." || r.Mode != contracts.ModeQuickRun {
+		t.Errorf("reply = %+v, %v", r, err)
+	}
+	if !strings.Contains(body.Input, "I am too slow") || !strings.Contains(body.Input, `"suggestion"`) {
+		t.Errorf("input = %s", body.Input)
+	}
+}
+
 // reply wraps a text the way the Interactions API does.
 func reply(status, text string) string {
 	b, _ := json.Marshal(map[string]any{"object": "interaction", "status": status, "steps": []any{
@@ -151,7 +275,7 @@ func TestGeminiCannotChangeTheFacts(t *testing.T) {
 	request := StrategyRequest{Stats: st, Language: "en"}
 	facts, _ := Coach{}.Strategy(context.Background(), request)
 	answer := func(advice, tasks int) string {
-		b, _ := json.Marshal(map[string]any{"headline": "AI headline", "exam_tactic": "Always guess!", "strengths": []string{"Everything"},
+		b, _ := json.Marshal(map[string]any{"headline": "AI headline", "note": "AI note", "exam_tactic": "Always guess!", "strengths": []string{"Everything"},
 			"advice": slices.Repeat([]string{"AI advice."}, advice), "tasks": slices.Repeat([]string{"AI task."}, tasks)})
 		return string(b)
 	}
@@ -160,8 +284,11 @@ func TestGeminiCannotChangeTheFacts(t *testing.T) {
 	defer srv.Close()
 	g := NewGemini(srv.URL, "k", "m")
 	plan, err := g.Strategy(context.Background(), request)
-	if err != nil || plan.Headline != "AI headline" || plan.DailyPlan[0].Task != "AI task." {
+	if err != nil || plan.Headline != "AI headline" || plan.Note != "AI note" || plan.DailyPlan[0].Task != "AI task." {
 		t.Fatalf("the text must come from Gemini: %+v, %v", plan, err)
+	}
+	if plan.Goal != facts.Goal || !slices.Equal(plan.Findings, facts.Findings) || !slices.Equal(plan.DailyPlan[0].Steps, facts.DailyPlan[0].Steps) {
+		t.Errorf("Gemini changed the goal, a finding or a step: %+v", plan)
 	}
 	if plan.ExamTactic != facts.ExamTactic || !slices.Equal(plan.Strengths, facts.Strengths) || plan.DailyPlan[6].Focus != facts.DailyPlan[6].Focus {
 		t.Errorf("Gemini changed a fact: %+v", plan)
@@ -214,6 +341,7 @@ func (f *fake) Explain(context.Context, ExplainRequest) (Explanation, error) {
 	return Explanation{Summary: "from fake"}, f.err
 }
 func (f *fake) Strategy(context.Context, StrategyRequest) (Strategy, error) { return Strategy{}, f.err }
+func (f *fake) Ask(context.Context, AskRequest) (Reply, error)              { return Reply{}, f.err }
 
 func TestChainFallsBackAndRecovers(t *testing.T) {
 	f := &fake{err: errors.New("down")}

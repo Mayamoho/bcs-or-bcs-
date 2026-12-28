@@ -13,6 +13,12 @@ var Official []byte
 //go:embed sample_questions.csv
 var Sample []byte
 
+// Past holds questions about facts that a past BCS exam asked. The column bcs_no names the exam.
+// Wording, options and explanations are our own.
+//
+//go:embed past_questions.csv
+var Past []byte
+
 // Examples holds one simple example for each official question, by external reference.
 //
 //go:embed official_examples.csv

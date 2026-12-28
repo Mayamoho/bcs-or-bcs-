@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-
-	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 )
 
 // Coach is the built-in helper. It uses fixed rules and the text of the question
@@ -114,78 +112,4 @@ func (Coach) Explain(_ context.Context, r ExplainRequest) (Explanation, error) {
 			letter(r.Selected, l)+") "+q.Option(r.Selected), right)
 	}
 	return out, nil
-}
-
-// Strategy builds a seven-day plan from the learner's numbers.
-func (Coach) Strategy(_ context.Context, r StrategyRequest) (Strategy, error) {
-	l, st := r.Language, r.Stats
-	name := func(t contracts.Tally) string { // subject name in the chosen language
-		if l == "bn" && t.SubjectBn != "" {
-			return t.SubjectBn
-		}
-		return t.Subject
-	}
-	// weakTopics names up to two topics of a subject, weakest first.
-	weakTopics := func(subject int) string {
-		var names []string
-		for _, t := range st.Topics {
-			if t.SubjectID == subject && t.Accuracy < 0.8 && len(names) < 2 {
-				if l == "bn" && t.TopicBn != "" {
-					names = append(names, t.TopicBn)
-				} else {
-					names = append(names, t.Topic)
-				}
-			}
-		}
-		if len(names) == 0 {
-			return words{"mixed questions", "মিশ্র প্রশ্ন"}.in(l)
-		}
-		return strings.Join(names, ", ")
-	}
-	var out Strategy
-	var focus []contracts.Tally // the subjects to work on, most marks at stake first
-	for _, s := range st.Subjects {
-		if s.Accuracy >= 0.7 && len(out.Strengths) < 3 {
-			out.Strengths = append(out.Strengths, name(s))
-		}
-		if len(focus) < 3 {
-			focus = append(focus, s)
-		}
-	}
-	if len(focus) == 0 {
-		return out, errBadOutput // the service asks for more practice before it comes here
-	}
-	for _, s := range focus {
-		out.Weaknesses = append(out.Weaknesses, Point{Title: name(s), SubjectID: s.SubjectID, Accuracy: s.Accuracy, AtStake: s.MarksAtStake, Detail: digits(fmt.Sprintf(
-			words{"You got %.0f%% right. About %.0f marks are at stake here in the real exam. Start with: %s.", "আপনি %.0f%% ঠিক করেছেন। আসল পরীক্ষায় এখানে প্রায় %.0f নম্বর ঝুঁকিতে। শুরু করুন: %s।"}.in(l),
-			s.Accuracy*100, s.MarksAtStake, weakTopics(s.SubjectID)), l)})
-	}
-	at := func(i int) contracts.Tally { return focus[i%len(focus)] } // repeats when there are fewer than three
-	study := words{"Read the basics of %s for 30 minutes, then do one Daily Practice set in this subject.", "%s: মূল বিষয়গুলো ৩০ মিনিট পড়ুন, তারপর এই বিষয়ে একটি ডেইলি প্র্যাকটিস দিন।"}.in(l)
-	again := words{"Write down the rules you missed in %s, then practise again without notes.", "%s: যে নিয়মগুলো ভুল হয়েছে সেগুলো লিখুন, তারপর না দেখে আবার অনুশীলন করুন।"}.in(l)
-	out.Headline = fmt.Sprintf(words{"Put your first hours into %s. It can win you the most marks.", "সবার আগে ধরুন %s। এখান থেকেই সবচেয়ে বেশি নম্বর বাড়তে পারে।"}.in(l), name(focus[0]))
-	out.DailyPlan = []DayPlan{
-		{1, name(at(0)), fmt.Sprintf(study, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},
-		{2, name(at(0)), fmt.Sprintf(again, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},
-		{3, name(at(1)), fmt.Sprintf(study, weakTopics(at(1).SubjectID)), contracts.ModeDailyPractice, at(1).SubjectID},
-		{4, words{"Mistake Vault", "ভুলের ভাণ্ডার"}.in(l), words{"Retry 20 vault questions. Read the explanation of each one you miss again.", "ভাণ্ডারের ২০টি প্রশ্ন আবার দিন। আবার ভুল হলে ব্যাখ্যা পড়ুন।"}.in(l), contracts.ModeVaultRetry, 0},
-		{5, name(at(2)), fmt.Sprintf(study, weakTopics(at(2).SubjectID)), contracts.ModeDailyPractice, at(2).SubjectID},
-		{6, words{"Speed", "গতি"}.in(l), words{"Do one Quick Commute Run. Aim for about 35 seconds per question.", "একটি কুইক কমিউট রান দিন। প্রতি প্রশ্নে প্রায় ৩৫ সেকেন্ড লক্ষ্য রাখুন।"}.in(l), contracts.ModeQuickRun, 0},
-		{7, words{"Full Mock Exam", "পূর্ণাঙ্গ মডেল টেস্ট"}.in(l), words{"Take a full mock in one sitting, then review every wrong answer the same day.", "একটানা একটি পূর্ণাঙ্গ মডেল টেস্ট দিন এবং সেদিনই সব ভুল উত্তর দেখুন।"}.in(l), contracts.ModeFullMock, 0},
-	}
-	out.ExamTactic = tactic(st.Guess).in(l)
-	return out, nil
-}
-
-// tactic turns the Guess Coach result into one sentence.
-func tactic(g contracts.GuessReport) words {
-	switch g.Advice {
-	case "keep":
-		return words{"Your guesses earn marks. Keep guessing when you can remove at least one option.", "আপনার অনুমান নম্বর বাড়াচ্ছে। অন্তত একটি অপশন বাদ দিতে পারলে অনুমান চালিয়ে যান।"}
-	case "skip":
-		return words{"Your guesses cost marks. Leave a question empty unless you can remove two options.", "আপনার অনুমানে নম্বর কমছে। দুটি অপশন বাদ দিতে না পারলে প্রশ্নটি ফাঁকা রাখুন।"}
-	case "narrow":
-		return words{"Your guesses neither win nor lose marks. Guess only when two options are left.", "আপনার অনুমানে লাভ-ক্ষতি প্রায় সমান। দুটি অপশন বাকি থাকলেই কেবল অনুমান করুন।"}
-	}
-	return words{"One wrong answer cancels half a correct one. Guess only when you can remove two options, and tap 'I am guessing' so we can measure it.", "একটি ভুল উত্তর অর্ধেক সঠিক উত্তর কেটে নেয়। দুটি অপশন বাদ দিতে পারলে তবেই অনুমান করুন, আর ‘অনুমান করছি’ চাপুন, যাতে আমরা হিসাব রাখতে পারি।"}
 }

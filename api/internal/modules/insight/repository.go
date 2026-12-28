@@ -224,6 +224,22 @@ func sumTotals(ctx context.Context, q database.Querier, userID uuid.UUID) (t Tot
 	return t, err
 }
 
+// readHabits looks at how the learner worked in the given exams. The active days count every
+// exam of the last two weeks, vault retries too.
+func readHabits(ctx context.Context, q database.Querier, userID uuid.UUID, attempts []uuid.UUID) (h contracts.Habits, err error) {
+	err = q.QueryRow(ctx, `SELECT
+			COALESCE(sum(extract(epoch FROM submitted_at - started_at)) / NULLIF(sum(question_count), 0), 0)::float8,
+			count(*) FILTER (WHERE status = 'auto_submitted'),
+			COALESCE(sum(skipped_count)::float8 / NULLIF(sum(question_count), 0), 0),
+			COALESCE(sum(wrong_count * marks_wrong_x100)::float8 / NULLIF(sum(question_count), 0), 0),
+			(SELECT count(*) FROM (SELECT 1 FROM attempt_questions WHERE attempt_id = ANY($2) AND selected_option IS DISTINCT FROM correct_option
+				GROUP BY question_id HAVING count(*) >= 2) missed),
+			(SELECT count(DISTINCT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date) FROM attempts WHERE user_id = $1 AND status <> 'in_progress'
+				AND (submitted_at AT TIME ZONE 'Asia/Dhaka')::date > (now() AT TIME ZONE 'Asia/Dhaka')::date - 14)
+		FROM attempts WHERE id = ANY($2)`, userID, attempts).Scan(&h.Pace, &h.TimeOuts, &h.SkipShare, &h.MinusMarks, &h.Repeated, &h.ActiveDays)
+	return h, err
+}
+
 // answerRow is one answered question of a finished exam.
 type answerRow struct {
 	Position   int

@@ -1,6 +1,7 @@
 package exam
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -134,12 +135,57 @@ func (c Config) checkLimit(pro bool, used int) error {
 	return apperr.New(402, "PLAN_LIMIT", fmt.Sprintf("%s: the Free plan includes %d a day. It resets at midnight, or you can go Pro for unlimited practice.", c.Title, *limit))
 }
 
+// RunningQuestions returns the questions of all exams that a learner is taking right now. It
+// implements contracts.RunningPapers.
+func (s *Service) RunningQuestions(ctx context.Context, userID uuid.UUID) ([]int64, error) {
+	return runningQuestions(ctx, s.db, userID)
+}
+
+// PastPaper is one past exam with the learner's progress in it.
+type PastPaper struct {
+	BCS       int `json:"bcs_no"`
+	Questions int `json:"questions"`
+	Right     int `json:"right"` // questions answered right at least once
+}
+
+// PastPapers lists the past exams we have questions from, the newest first.
+func (s *Service) PastPapers(ctx context.Context, userID uuid.UUID) ([]PastPaper, error) {
+	index, err := s.bank.Index(ctx)
+	if err != nil {
+		return nil, err
+	}
+	known, err := everRight(ctx, s.db, userID)
+	if err != nil {
+		return nil, err
+	}
+	papers := map[int]*PastPaper{}
+	for _, q := range index {
+		if q.BCS == 0 {
+			continue
+		}
+		if papers[q.BCS] == nil {
+			papers[q.BCS] = &PastPaper{BCS: q.BCS}
+		}
+		papers[q.BCS].Questions++
+		if known[q.ID] {
+			papers[q.BCS].Right++
+		}
+	}
+	out := make([]PastPaper, 0, len(papers))
+	for _, p := range papers {
+		out = append(out, *p)
+	}
+	slices.SortFunc(out, func(a, b PastPaper) int { return cmp.Compare(b.BCS, a.BCS) })
+	return out, nil
+}
+
 // StartInput is what the learner chose.
 type StartInput struct {
 	Mode      string `json:"mode"`
-	SubjectID int    `json:"subject_id"` // daily practice and vault only; 0 = all subjects
+	SubjectID int    `json:"subject_id"` // short sets only (daily practice, vault, past BCS); 0 = all subjects
 	TopicID   int    `json:"topic_id"`   // the same for one topic
 	Set       string `json:"set"`        // vault only: one of the contracts.Set names
+	BCS       int    `json:"bcs_no"`     // past BCS only: one exam, or 0 for a mix of all
 }
 
 // Start returns the running exam of this mode or creates a new one.
@@ -148,8 +194,11 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	if (in.SubjectID != 0 || in.TopicID != 0) && in.Mode != contracts.ModeDailyPractice && in.Mode != contracts.ModeVaultRetry {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "Only Daily Practice and the Mistake Vault can be limited to one subject or topic."})
+	if (in.SubjectID != 0 || in.TopicID != 0) && (in.Mode == contracts.ModeFullMock || in.Mode == contracts.ModeQuickRun) {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "A mock and a commute run always cover all subjects."})
+	}
+	if in.BCS != 0 && in.Mode != contracts.ModePastBCS {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"bcs_no": "Only Past BCS Practice can be limited to one exam."})
 	}
 	if in.Set != "" && in.Mode != contracts.ModeVaultRetry {
 		return uuid.Nil, false, apperr.Validation(map[string]string{"set": "Only the Mistake Vault has sets."})
@@ -234,6 +283,9 @@ func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Mode == contracts.ModePastBCS { // only facts that a real exam asked
+		index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool { return q.BCS == 0 || (in.BCS != 0 && q.BCS != in.BCS) })
+	}
 	subjects, err := s.bank.Subjects(ctx)
 	if err != nil {
 		return nil, err
@@ -256,6 +308,7 @@ type QuestionView struct {
 	ID        int64             `json:"id"`
 	Subject   string            `json:"subject"`
 	SubjectBn string            `json:"subject_bn"`
+	BCS       int               `json:"bcs_no"` // the exam that asked this fact, or 0
 	Body      string            `json:"body"`
 	Options   map[string]string `json:"options"`
 	Selected  *string           `json:"selected_option"`
@@ -313,7 +366,7 @@ func (s *Service) View(ctx context.Context, userID, id uuid.UUID) (View, error) 
 	for _, x := range answers {
 		q := questions[x.QuestionID]
 		v.LastSeq = max(v.LastSeq, x.Seq)
-		v.Questions = append(v.Questions, QuestionView{Position: x.Position, ID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, Body: q.Body,
+		v.Questions = append(v.Questions, QuestionView{Position: x.Position, ID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, BCS: q.BCS, Body: q.Body,
 			Options:  map[string]string{"A": q.OptionA, "B": q.OptionB, "C": q.OptionC, "D": q.OptionD},
 			Selected: x.Selected, Marked: x.Marked, Guess: x.Guess})
 	}

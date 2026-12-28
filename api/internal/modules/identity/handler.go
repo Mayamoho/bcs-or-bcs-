@@ -37,6 +37,7 @@ func (h *Handler) Public(r chi.Router) {
 func (h *Handler) Private(r chi.Router) {
 	r.Get("/me", httpx.Handle(h.me))
 	r.Patch("/me", httpx.Handle(h.update))
+	r.Put("/me/goal", httpx.Handle(h.goal))
 	r.Post("/me/password", httpx.Handle(h.password))
 }
 
@@ -122,6 +123,19 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	user, err := h.svc.UpdateProfile(r.Context(), session.From(r.Context()).UserID, in.Name, in.TargetBCS)
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, user)
+}
+
+// goal answers PUT /me/goal: target score, minutes for each day and the exam date.
+func (h *Handler) goal(w http.ResponseWriter, r *http.Request) error {
+	var in GoalInput
+	if err := httpx.Decode(w, r, &in); err != nil {
+		return err
+	}
+	user, err := h.svc.SetGoal(r.Context(), session.From(r.Context()).UserID, in)
 	if err != nil {
 		return err
 	}

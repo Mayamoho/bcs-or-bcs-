@@ -46,6 +46,7 @@ type AdminQuestion struct {
 	SimpleExample string             `json:"simple_example"`
 	Language      string             `json:"language"`
 	Source        string             `json:"source"`
+	BCS           int                `json:"bcs_no"` // 0 = not from a past exam
 	UpdatedAt     time.Time          `json:"updated_at"`
 	Sources       []contracts.Source `json:"sources"`
 }
@@ -64,7 +65,7 @@ type Report struct {
 // questionIndex reads only the ID, the subject and the topic of each question, enough to choose
 // from. An empty source means "all questions".
 func questionIndex(ctx context.Context, q database.Querier, source string) ([]contracts.QuestionRef, error) {
-	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id, t.id FROM questions q JOIN topics t ON t.id = q.topic_id
+	rows, err := q.Query(ctx, `SELECT q.id, t.subject_id, t.id, COALESCE(q.bcs_no, 0) FROM questions q JOIN topics t ON t.id = q.topic_id
 		WHERE q.deleted_at IS NULL AND ($1 = '' OR q.source::text = $1) ORDER BY q.id`, source)
 	if err != nil {
 		return nil, err
@@ -80,7 +81,7 @@ const sourceList = `COALESCE((SELECT json_agg(json_build_object('title', x.title
 // still need to show them.
 func loadQuestions(ctx context.Context, q database.Querier, ids []int64) (map[int64]contracts.Question, error) {
 	rows, err := q.Query(ctx, `SELECT q.id, s.id, s.name, s.name_bn, t.id, t.name, t.name_bn, q.body, q.option_a, q.option_b, q.option_c, q.option_d,
-			q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, `+sourceList+`
+			q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, COALESCE(q.bcs_no, 0), `+sourceList+`
 		FROM questions q JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id
 		WHERE q.id = ANY($1)`, ids)
 	if err != nil {
@@ -178,15 +179,15 @@ func ensureTopic(ctx context.Context, q database.Querier, subject, topic string)
 // importQuestion adds a question. It returns false when the question exists already.
 func importQuestion(ctx context.Context, q database.Querier, topicID int, r Row, ref *string, source string) (bool, error) {
 	tag, err := q.Exec(ctx, `INSERT INTO questions (external_ref, topic_id, body, option_a, option_b, option_c, option_d,
-			correct_option, explanation, simple_example, language, source)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::question_source) ON CONFLICT DO NOTHING`,
+			correct_option, explanation, simple_example, language, source, bcs_no)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::question_source, NULLIF($13::int, 0)) ON CONFLICT DO NOTHING`,
 		ref, topicID, r.Body, r.Options[0], r.Options[1], r.Options[2], r.Options[3], r.Correct, r.Explanation, r.SimpleExample,
-		Language(r.Body+r.Options[0]), source)
+		Language(r.Body+r.Options[0]), source, r.BCS)
 	return tag.RowsAffected() == 1, err
 }
 
 const adminQuestionSelect = `SELECT q.id, s.id, s.name, t.id, t.name, q.body, q.option_a, q.option_b, q.option_c, q.option_d,
-	q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, q.updated_at, ` + sourceList + `
+	q.correct_option, q.explanation, q.simple_example, q.language, q.source::text, COALESCE(q.bcs_no, 0), q.updated_at, ` + sourceList + `
 	FROM questions q JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id `
 
 // Filter narrows the admin question list. Zero values mean "any".
@@ -227,18 +228,18 @@ func getQuestion(ctx context.Context, q database.Querier, id int64) (AdminQuesti
 
 // saveQuestion adds a question (ID 0) or changes one, and returns its ID.
 func saveQuestion(ctx context.Context, q database.Querier, x AdminQuestion) (int64, error) {
-	args := []any{x.TopicID, x.Body, x.OptionA, x.OptionB, x.OptionC, x.OptionD, x.Correct, x.Explanation, x.SimpleExample, Language(x.Body + x.OptionA)}
+	args := []any{x.TopicID, x.Body, x.OptionA, x.OptionB, x.OptionC, x.OptionD, x.Correct, x.Explanation, x.SimpleExample, Language(x.Body + x.OptionA), x.BCS}
 	if x.ID == 0 { // new question
-		err := q.QueryRow(ctx, `INSERT INTO questions (topic_id, body, option_a, option_b, option_c, option_d, correct_option, explanation, simple_example, language)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`, args...).Scan(&x.ID)
+		err := q.QueryRow(ctx, `INSERT INTO questions (topic_id, body, option_a, option_b, option_c, option_d, correct_option, explanation, simple_example, language, bcs_no)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NULLIF($11::int, 0)) RETURNING id`, args...).Scan(&x.ID)
 		if err != nil {
 			return 0, err
 		}
 		return x.ID, saveSources(ctx, q, x.ID, x.Sources)
 	}
 	err := q.QueryRow(ctx, `UPDATE questions SET topic_id = $1, body = $2, option_a = $3, option_b = $4, option_c = $5, option_d = $6,
-			correct_option = $7, explanation = $8, simple_example = $9, language = $10, updated_at = now()
-		WHERE id = $11 AND deleted_at IS NULL RETURNING id`, append(args, x.ID)...).Scan(&x.ID)
+			correct_option = $7, explanation = $8, simple_example = $9, language = $10, bcs_no = NULLIF($11::int, 0), updated_at = now()
+		WHERE id = $12 AND deleted_at IS NULL RETURNING id`, append(args, x.ID)...).Scan(&x.ID)
 	if err != nil {
 		return 0, err
 	}

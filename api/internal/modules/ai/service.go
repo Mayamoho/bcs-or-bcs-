@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -30,6 +32,7 @@ type Service struct {
 	db       *pgxpool.Pool
 	chain    *Chain
 	stats    contracts.StatsSource
+	goals    contracts.GoalSource
 	bank     contracts.QuestionBank
 	plan     contracts.Entitlements
 	settings contracts.Settings
@@ -38,9 +41,9 @@ type Service struct {
 }
 
 // NewService creates the service.
-func NewService(db *pgxpool.Pool, chain *Chain, stats contracts.StatsSource, bank contracts.QuestionBank, plan contracts.Entitlements,
+func NewService(db *pgxpool.Pool, chain *Chain, stats contracts.StatsSource, goals contracts.GoalSource, bank contracts.QuestionBank, plan contracts.Entitlements,
 	settings contracts.Settings, rec contracts.Recorder) *Service {
-	return &Service{db: db, chain: chain, stats: stats, bank: bank, plan: plan, settings: settings, recorder: rec}
+	return &Service{db: db, chain: chain, stats: stats, goals: goals, bank: bank, plan: plan, settings: settings, recorder: rec}
 }
 
 // Answer adds the origin to an answer: "gemini" or "coach". Sources are pages where a learner
@@ -103,7 +106,7 @@ func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int6
 	}
 	out.Sources = questions[questionID].Sources
 	err = s.db.QueryRow(ctx, `SELECT provider, content FROM ai_explanations WHERE question_id = $1 AND selected_option = $2 AND language = $3 AND version = $4`,
-		questionID, selected, lang, rulesVersion).Scan(&out.Origin, &raw)
+		questionID, selected, lang, explainVersion).Scan(&out.Origin, &raw)
 	if err == nil && json.Unmarshal(raw, &out.Content) == nil {
 		return out, nil // another learner made the same mistake before: free and instant
 	}
@@ -125,33 +128,68 @@ func (s *Service) explain(ctx context.Context, userID uuid.UUID, questionID int6
 	}
 	_, err = s.db.Exec(ctx, `INSERT INTO ai_explanations (question_id, selected_option, language, provider, content, version) VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (question_id, selected_option, language) DO UPDATE SET provider = EXCLUDED.provider, content = EXCLUDED.content, version = EXCLUDED.version, created_at = now()`,
-		questionID, selected, lang, out.Origin, raw, rulesVersion)
+		questionID, selected, lang, out.Origin, raw, explainVersion)
+	return out, err
+}
+
+// learner collects what the coach needs to know: results, habits and the goal. All of it is
+// anonymous. It refuses Free learners and learners without enough answers.
+func (s *Service) learner(ctx context.Context, userID uuid.UUID, lang string) (StrategyRequest, error) {
+	out := StrategyRequest{Language: language(lang)}
+	err := s.requirePro(ctx, userID)
+	if err != nil {
+		return out, err
+	}
+	if out.Stats, err = s.stats.Learner(ctx, userID); err != nil {
+		return out, err
+	}
+	if out.Stats.Answered < minAnswered {
+		return out, apperr.Conflict("NOT_ENOUGH_DATA", "Answer at least 10 questions first, so the coach has something to work with.")
+	}
+	out.Goal, err = s.goals.Goal(ctx, userID)
+	return out, err
+}
+
+// maxQuestion is the longest question a learner can type.
+const maxQuestion = 300
+
+// Ask answers a question that the learner typed. Nothing of it is stored.
+func (s *Service) Ask(ctx context.Context, userID uuid.UUID, question, lang string) (Answer[Reply], error) {
+	var out Answer[Reply]
+	question = strings.TrimSpace(question)
+	if n := utf8.RuneCountInString(question); n < 3 || n > maxQuestion {
+		return out, apperr.Validation(map[string]string{"question": fmt.Sprintf("Write a question with 3 to %d characters.", maxQuestion)})
+	}
+	req, err := s.learner(ctx, userID, lang)
+	if err != nil {
+		return out, err
+	}
+	allowed, err := s.takeQuota(ctx, userID)
+	if err != nil {
+		return out, err
+	}
+	ask := AskRequest{StrategyRequest: req, Question: question}
+	out.Content, out.Origin, err = run(ctx, s.chain, allowed, func(p Provider) (Reply, error) { return p.Ask(ctx, ask) })
 	return out, err
 }
 
 // Strategy returns a study plan based on the learner's latest exams.
 func (s *Service) Strategy(ctx context.Context, userID uuid.UUID, lang string) (Answer[Strategy], error) {
 	var out Answer[Strategy]
-	if err := s.requirePro(ctx, userID); err != nil {
-		return out, err
-	}
-	stats, err := s.stats.Learner(ctx, userID)
+	req, err := s.learner(ctx, userID, lang)
 	if err != nil {
 		return out, err
 	}
-	if stats.Answered < minAnswered {
-		return out, apperr.Conflict("NOT_ENOUGH_DATA", "Answer at least 10 questions first, so the coach has something to work with.")
-	}
-	lang = language(lang)
-	data, err := json.Marshal(stats)
+	lang = req.Language
+	data, err := json.Marshal(req)
 	if err != nil {
 		return out, err
 	}
-	sum := sha256.Sum256(data) // the same results always give the same key
+	sum := sha256.Sum256(data) // the same results and the same goal always give the same key
 	hash := hex.EncodeToString(sum[:])
 	var raw []byte
 	err = s.db.QueryRow(ctx, `SELECT provider, content FROM ai_strategies WHERE user_id = $1 AND stats_hash = $2 AND language = $3 AND version = $4`,
-		userID, hash, lang, rulesVersion).Scan(&out.Origin, &raw)
+		userID, hash, lang, planVersion).Scan(&out.Origin, &raw)
 	if err == nil && json.Unmarshal(raw, &out.Content) == nil {
 		return out, nil // nothing changed since the last plan
 	}
@@ -162,7 +200,6 @@ func (s *Service) Strategy(ctx context.Context, userID uuid.UUID, lang string) (
 	if err != nil {
 		return out, err
 	}
-	req := StrategyRequest{Stats: stats, Language: lang}
 	out.Content, out.Origin, err = run(ctx, s.chain, allowed, func(p Provider) (Strategy, error) { return p.Strategy(ctx, req) })
 	if out.Content.Strengths == nil {
 		out.Content.Strengths = []string{} // never null for the web app
@@ -175,7 +212,7 @@ func (s *Service) Strategy(ctx context.Context, userID uuid.UUID, lang string) (
 	}
 	_, err = s.db.Exec(ctx, `INSERT INTO ai_strategies (user_id, stats_hash, language, provider, content, version) VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (user_id, stats_hash, language) DO UPDATE SET provider = EXCLUDED.provider, content = EXCLUDED.content, version = EXCLUDED.version, created_at = now()`,
-		userID, hash, lang, out.Origin, raw, rulesVersion)
+		userID, hash, lang, out.Origin, raw, planVersion)
 	return out, err
 }
 
@@ -202,6 +239,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{svc} }
 func (h *Handler) Private(r chi.Router) {
 	r.Post("/ai/explain", httpx.Handle(h.explain))
 	r.Post("/ai/study-strategy", httpx.Handle(h.strategy))
+	r.Post("/ai/ask", httpx.Handle(h.ask))
 }
 
 // explain answers POST /ai/explain.
@@ -215,6 +253,22 @@ func (h *Handler) explain(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	out, err := h.svc.Explain(r.Context(), session.From(r.Context()).UserID, in.AttemptID, in.Position, in.Language)
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, out)
+}
+
+// ask answers POST /ai/ask.
+func (h *Handler) ask(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Question string `json:"question"`
+		Language string `json:"language"`
+	}
+	if err := httpx.Decode(w, r, &in); err != nil {
+		return err
+	}
+	out, err := h.svc.Ask(r.Context(), session.From(r.Context()).UserID, in.Question, in.Language)
 	if err != nil {
 		return err
 	}

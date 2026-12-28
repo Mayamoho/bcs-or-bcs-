@@ -63,6 +63,8 @@ func (s *Service) Audit(ctx context.Context, actor uuid.UUID, action, entity, id
 var limits = map[string][2]int{
 	"vault_mastery_target": {1, 10},
 	"ai_daily_limit":       {0, 1000},
+	"cards_free_daily":     {0, 1000},
+	"rounds_free_daily":    {0, 1000},
 }
 
 // SetSetting changes one number.

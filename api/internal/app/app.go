@@ -20,6 +20,7 @@ import (
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/exam"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/identity"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/insight"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/quick"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/vault"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
@@ -53,17 +54,19 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 	catalogSvc := catalog.NewService(db, store, adminSvc)
 	vaultSvc := vault.NewService(db, catalogSvc, adminSvc)
 	examSvc := exam.NewService(db, store, catalogSvc, billingSvc, vaultSvc, adminSvc, vaultSvc)
+	quickSvc := quick.NewService(db, catalogSvc, billingSvc, vaultSvc, examSvc, adminSvc, adminSvc)
 	insightSvc := insight.NewService(db, catalogSvc, billingSvc, examSvc)
 	var external ai.Provider // stays nil without a key, and the built-in coach answers
 	if cfg.GeminiAPIKey != "" {
 		external = ai.NewGemini(cfg.GeminiBaseURL, cfg.GeminiAPIKey, cfg.GeminiModel)
 	}
-	aiSvc := ai.NewService(db, ai.NewChain(external), insightSvc, catalogSvc, billingSvc, adminSvc, adminSvc)
+	aiSvc := ai.NewService(db, ai.NewChain(external), insightSvc, identitySvc, catalogSvc, billingSvc, adminSvc, adminSvc)
 
 	// Handlers.
 	identityH := identity.NewHandler(identitySvc, cfg.Production, cfg.AccessTTL, cfg.RefreshTTL)
 	billingH, catalogH, examH := billing.NewHandler(billingSvc), catalog.NewHandler(catalogSvc), exam.NewHandler(examSvc)
 	vaultH, insightH, aiH, adminH := vault.NewHandler(vaultSvc), insight.NewHandler(insightSvc), ai.NewHandler(aiSvc), admin.NewHandler(adminSvc)
+	quickH := quick.NewHandler(quickSvc)
 
 	r := chi.NewRouter()
 	r.Use(httpx.Observe(cfg.TrustedProxyHops), httpx.SecureHeaders)
@@ -91,6 +94,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 		identityH.Public(r)
 		billingH.Public(r)
 		examH.Public(r)
+		quickH.Public(r)
 
 		// Logged-in users.
 		r.Group(func(r chi.Router) {
@@ -100,6 +104,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 			catalogH.Private(r)
 			examH.Private(r)
 			vaultH.Private(r)
+			quickH.Private(r)
 			insightH.Private(r)
 			aiH.Private(r)
 		})

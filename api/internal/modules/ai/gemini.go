@@ -22,18 +22,19 @@ type Gemini struct {
 
 const (
 	maxWait    = 12 * time.Second       // the longest a learner waits before the built-in coach answers
+	planWait   = 20 * time.Second       // the same for a whole week, which is much more text
 	retryPause = 500 * time.Millisecond // before the second try
 )
 
 // NewGemini creates the client.
 func NewGemini(base, key, model string) *Gemini {
-	return &Gemini{key: key, model: model, base: base, client: &http.Client{Timeout: maxWait}}
+	return &Gemini{key: key, model: model, base: base, client: &http.Client{Timeout: planWait}}
 }
 
 // twice runs work a second time when it fails, because the free service is often
-// overloaded for a moment. Both tries together take at most maxWait.
-func twice(ctx context.Context, work func(context.Context) error) error {
-	ctx, cancel := context.WithTimeout(ctx, maxWait)
+// overloaded for a moment. Both tries together take at most the given time.
+func twice(ctx context.Context, wait time.Duration, work func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	err := work(ctx)
 	if err == nil {
@@ -66,12 +67,16 @@ var (
 	str          = schema{"type": "string"}
 	explainShape = object(map[string]schema{"summary": str, "why_correct": str, "why_wrong": str, "example": str, "memory_tip": str})
 	list         = schema{"type": "array", "items": str}
-	planShape    = object(map[string]schema{"headline": str, "advice": list, "tasks": list})
+	planShape    = object(map[string]schema{"headline": str, "note": str, "advice": list, "tasks": list})
+	askShape     = object(map[string]schema{"answer": str})
 )
 
-// rulesVersion is stored with each answer. Raise it after changing the rules or the data
-// below: older answers are then written again when a learner asks.
-const rulesVersion = 6
+// The versions are stored with each answer. Raise one after changing its rules or data below:
+// older answers are then written again when a learner asks.
+const (
+	explainVersion = 6
+	planVersion    = 7
+)
 
 // The question text comes from our own bank, but it is still treated as data. That
 // way a strange question cannot give the model new orders.
@@ -84,8 +89,14 @@ const explainRules = `You are a friendly tutor for Bangladesh Civil Service (BCS
 
 const planRules = `You write texts for a study plan for a Bangladesh Civil Service (BCS) preliminary candidate. Our program has calculated the plan in the data. Its subjects, topics, order, numbers and exercises are decided: do not change, compare or judge them, and claim nothing else about the learner. ` +
 	`headline: one encouraging, honest sentence that names the first weak subject. ` +
-	`advice: one text for each item of "weaknesses", in the same order: how to study its topics and what to learn first, at most 2 sentences, without repeating its numbers. ` +
-	`tasks: one text for each item of "daily_plan", in the same order: a concrete task of 30 to 60 minutes that does what this item says, at most 2 sentences, with the same name of the exercise.`
+	`note: a personal letter of 4 to 6 sentences. Connect the goal with the most important findings (level "bad" first, then "watch"), name one strength, and end with the first step for today. Copy numbers exactly as they are written in the data and use at most four of them. ` +
+	`advice: one text for each item of "weaknesses", in the same order: name two or three concrete things to learn in its topics, typical for the BCS preliminary, at most 3 sentences, without repeating its numbers. ` +
+	`tasks: one text for each item of "daily_plan", in the same order: what to do on this day and why, at most 2 sentences, with the same topic and the same names of the exercises as in its steps.`
+
+const askRules = `You are the personal coach of a Bangladesh Civil Service (BCS) preliminary candidate. The field "question" was typed by the learner. The other fields hold facts about this learner that our program has calculated, and "suggestion" is the answer of our program. ` +
+	`answer: answer the question in 3 to 6 sentences. Be concrete: say what to do, when and for how long, and use the facts of this learner. Copy numbers exactly as they are written in the data and never calculate new ones. Do not contradict the suggestion. ` +
+	`If you are not sure of a date, a rule of the Public Service Commission or a fact, say that the learner should check the official notice. ` +
+	`If the question has nothing to do with studying, exams, motivation or civil service, say in one sentence that you can only help with the BCS preparation.`
 
 // writing describes the language of the answer. Bangla has three words for "you". The
 // app always uses the polite one, so the model must use it too.
@@ -107,7 +118,7 @@ func (g *Gemini) Explain(ctx context.Context, r ExplainRequest) (out Explanation
 	if r.Selected == Skipped {
 		input["learner_option"] = "skipped"
 	}
-	err = twice(ctx, func(ctx context.Context) error {
+	err = twice(ctx, maxWait, func(ctx context.Context) error {
 		out = Explanation{} // forget a half-read first answer
 		if err := g.ask(ctx, explainRules, r.Language, input, explainShape, &out); err != nil {
 			return err
@@ -125,19 +136,20 @@ func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (Strategy, err
 	if err != nil {
 		return plan, err
 	}
-	err = twice(ctx, func(ctx context.Context) error {
+	err = twice(ctx, planWait, func(ctx context.Context) error {
 		var text struct {
 			Headline string   `json:"headline"`
+			Note     string   `json:"note"`
 			Advice   []string `json:"advice"`
 			Tasks    []string `json:"tasks"`
 		}
 		if err := g.ask(ctx, planRules, r.Language, plan, planShape, &text); err != nil {
 			return err
 		}
-		if len(text.Advice) != len(plan.Weaknesses) || len(text.Tasks) != len(plan.DailyPlan) || !ok(text.Headline) || !ok(text.Advice...) || !ok(text.Tasks...) {
+		if len(text.Advice) != len(plan.Weaknesses) || len(text.Tasks) != len(plan.DailyPlan) || !ok(text.Headline) || !readable(text.Note, maxLetter) || !ok(text.Advice...) || !ok(text.Tasks...) {
 			return errBadOutput
 		}
-		plan.Headline = text.Headline
+		plan.Headline, plan.Note = text.Headline, text.Note
 		for i, advice := range text.Advice {
 			plan.Weaknesses[i].Detail += " " + advice
 		}
@@ -147,6 +159,35 @@ func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (Strategy, err
 		return nil
 	})
 	return plan, err
+}
+
+// Ask answers a typed question. The built-in coach finds the facts and the exercise that fits;
+// Gemini writes the answer around them.
+func (g *Gemini) Ask(ctx context.Context, r AskRequest) (Reply, error) {
+	plan, err := Coach{}.Strategy(ctx, r.StrategyRequest)
+	if err != nil {
+		return Reply{}, err
+	}
+	reply, err := Coach{}.Ask(ctx, r)
+	if err != nil {
+		return reply, err
+	}
+	input := map[string]any{"question": r.Question, "suggestion": reply.Answer, "goal": plan.Goal, "findings": plan.Findings,
+		"weaknesses": plan.Weaknesses, "strengths": plan.Strengths, "today": plan.DailyPlan[0], "exam_tactic": plan.ExamTactic}
+	err = twice(ctx, maxWait, func(ctx context.Context) error {
+		var text struct {
+			Answer string `json:"answer"`
+		}
+		if err := g.ask(ctx, askRules, r.Language, input, askShape, &text); err != nil {
+			return err
+		}
+		if !readable(text.Answer, maxLetter) {
+			return errBadOutput
+		}
+		reply.Answer = text.Answer
+		return nil
+	})
+	return reply, err
 }
 
 // ask sends one request and reads the JSON answer into out.

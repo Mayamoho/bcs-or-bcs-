@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/httpx"
 )
@@ -22,6 +23,9 @@ type User struct {
 	Status       string     `json:"status"`
 	CreatedAt    time.Time  `json:"created_at"`
 	LastLoginAt  *time.Time `json:"last_login_at"`
+	ExamDate     *string    `json:"exam_date"`     // 2027-05-08, or null when it is not known
+	DailyMinutes int        `json:"daily_minutes"` // time for studying each day
+	TargetScore  int        `json:"target_score"`  // marks out of 200
 }
 
 // AdminUser is a user row on the admin screen, with the subscription end date.
@@ -31,12 +35,13 @@ type AdminUser struct {
 	Attempts int        `json:"attempts"`
 }
 
-const userColumns = `id, name, email, password_hash, target_bcs, role::text, status::text, created_at, last_login_at`
+const userColumns = `id, name, email, password_hash, target_bcs, role::text, status::text, created_at, last_login_at,
+	to_char(exam_date, 'YYYY-MM-DD'), daily_minutes, target_score`
 
 // scanUser reads the columns above in the same order.
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.TargetBCS, &u.Role, &u.Status, &u.CreatedAt, &u.LastLoginAt)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.TargetBCS, &u.Role, &u.Status, &u.CreatedAt, &u.LastLoginAt, &u.ExamDate, &u.DailyMinutes, &u.TargetScore)
 	return u, err
 }
 
@@ -60,6 +65,21 @@ func userByID(ctx context.Context, q database.Querier, id uuid.UUID) (User, erro
 func updateProfile(ctx context.Context, q database.Querier, id uuid.UUID, name string, target int) (User, error) {
 	return scanUser(q.QueryRow(ctx, `UPDATE users SET name = $2, target_bcs = $3, updated_at = now()
 		WHERE id = $1 RETURNING `+userColumns, id, name, target))
+}
+
+// updateGoal changes what the coach plans with. An empty date means "not known yet".
+func updateGoal(ctx context.Context, q database.Querier, id uuid.UUID, g GoalInput) (User, error) {
+	return scanUser(q.QueryRow(ctx, `UPDATE users SET exam_date = NULLIF($2, '')::date, daily_minutes = $3, target_score = $4, updated_at = now()
+		WHERE id = $1 RETURNING `+userColumns, id, g.ExamDate, g.Minutes, g.Score))
+}
+
+// readGoal reads the same with the days left in Dhaka time. No date and a date in the past both
+// give -1.
+func readGoal(ctx context.Context, q database.Querier, id uuid.UUID) (g contracts.Goal, err error) {
+	err = q.QueryRow(ctx, `SELECT target_bcs, target_score, daily_minutes,
+			CASE WHEN exam_date >= (now() AT TIME ZONE 'Asia/Dhaka')::date THEN exam_date - (now() AT TIME ZONE 'Asia/Dhaka')::date ELSE -1 END
+		FROM users WHERE id = $1`, id).Scan(&g.TargetBCS, &g.Score, &g.Minutes, &g.DaysLeft)
+	return g, err
 }
 
 // restoreUser gives a shared account its original name, role and status back.

@@ -127,6 +127,7 @@ func (h *Handler) saveQuestion(w http.ResponseWriter, r *http.Request) error {
 		Correct       string             `json:"correct_option"`
 		Explanation   string             `json:"explanation"`
 		SimpleExample string             `json:"simple_example"`
+		BCS           int                `json:"bcs_no"`
 		Sources       []contracts.Source `json:"sources"`
 	}
 	if err := httpx.Decode(w, r, &in); err != nil {
@@ -134,7 +135,7 @@ func (h *Handler) saveQuestion(w http.ResponseWriter, r *http.Request) error {
 	}
 	q, err := h.svc.SaveQuestion(r.Context(), session.From(r.Context()).UserID, AdminQuestion{ID: id, TopicID: in.TopicID, Body: in.Body,
 		OptionA: in.OptionA, OptionB: in.OptionB, OptionC: in.OptionC, OptionD: in.OptionD, Correct: in.Correct,
-		Explanation: in.Explanation, SimpleExample: in.SimpleExample, Sources: in.Sources})
+		Explanation: in.Explanation, SimpleExample: in.SimpleExample, BCS: in.BCS, Sources: in.Sources})
 	if err != nil {
 		return err
 	}

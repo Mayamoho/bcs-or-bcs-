@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	indexKey    = "catalog:index:2" // 2: with topics
-	officialKey = "catalog:official:2"
+	indexKey    = "catalog:index:3" // 3: with topics and the past exam
+	officialKey = "catalog:official:3"
 	treeKey     = "catalog:tree:2"
 )
 
@@ -51,12 +51,12 @@ var officialSubjects = map[string]subjectInfo{
 // topicsBn holds the Bangla names of the topics in our question files.
 var topicsBn = map[string]string{
 	"Literature": "সাহিত্য", "Grammar": "ব্যাকরণ", "Vocabulary": "শব্দভান্ডার",
-	"History": "ইতিহাস", "Constitution": "সংবিধান", "Culture": "সংস্কৃতি", "Heritage": "ঐতিহ্য", "Geography": "ভূগোল",
+	"History": "ইতিহাস", "Constitution": "সংবিধান", "Culture": "সংস্কৃতি", "Heritage": "ঐতিহ্য", "Geography": "ভূগোল", "Economy": "অর্থনীতি",
 	"Organisations": "আন্তর্জাতিক সংস্থা", "World": "বিশ্ব পরিচিতি", "Environment": "পরিবেশ", "Disaster": "দুর্যোগ ব্যবস্থাপনা",
 	"Chemistry": "রসায়ন", "Biology": "জীববিজ্ঞান", "Physics": "পদার্থবিজ্ঞান",
 	"Hardware": "হার্ডওয়্যার", "Basics": "প্রাথমিক ধারণা", "Internet": "ইন্টারনেট", "Memory": "মেমোরি", "Logic": "লজিক গেট", "Numbers": "সংখ্যা",
 	"Percentage": "শতকরা", "Algebra": "বীজগণিত", "Average": "গড়", "Geometry": "জ্যামিতি", "Speed": "গতিবেগ", "Profit": "লাভ-ক্ষতি",
-	"Interest": "সুদকষা", "Ratio": "অনুপাত", "Probability": "সম্ভাব্যতা", "Work": "কাজ ও সময়",
+	"Interest": "সুদকষা", "Ratio": "অনুপাত", "Probability": "সম্ভাব্যতা", "Counting": "বিন্যাস ও সমাবেশ", "Work": "কাজ ও সময়",
 	"Series": "ধারা", "Analogy": "সাদৃশ্য", "Odd one": "ভিন্নটি বাছাই", "Direction": "দিক নির্ণয়", "Coding": "কোডিং", "Calendar": "দিন ও তারিখ",
 	"Clock": "ঘড়ি", "Relations": "সম্পর্ক নির্ণয়", "Position": "অবস্থান নির্ণয়",
 	"Governance": "সুশাসন", "Ethics": "নৈতিকতা",
@@ -229,6 +229,9 @@ func (s *Service) SaveQuestion(ctx context.Context, actor uuid.UUID, in AdminQue
 	}
 	if !between(in.Explanation, 0, 2000) || !between(in.SimpleExample, 0, 2000) {
 		fields["explanation"] = "Keep the explanation and the example under 2,000 characters."
+	}
+	if in.BCS != 0 && !(in.BCS >= 10 && in.BCS <= 99) {
+		fields["bcs_no"] = "Enter a number such as 46, or leave it empty."
 	}
 	if in.TopicID == 0 {
 		fields["topic_id"] = "Choose a topic."

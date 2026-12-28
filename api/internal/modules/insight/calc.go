@@ -22,11 +22,24 @@ func ratio(part, whole int) float64 {
 	return math.Round(float64(part)*10000/float64(whole)) / 10000
 }
 
+// realPenalty is what a wrong answer costs in the real preliminary, whatever an admin has set
+// for the exams of the app.
+const realPenalty = 0.5
+
+// expected is the score of a subject in the real exam if the learner goes on like this.
+func expected(t contracts.Tally) float64 {
+	if t.Total == 0 {
+		return 0
+	}
+	return float64(t.SyllabusMarks) * (float64(t.Correct) - realPenalty*float64(t.Wrong)) / float64(t.Total)
+}
+
 // finishTally fills the values that follow from the counts.
 func finishTally(t *contracts.Tally) {
 	t.Accuracy = ratio(t.Correct, t.Total) // skipped questions count as not known
-	// Marks at Stake: marks this subject would probably cost in the 200-mark exam.
-	t.MarksAtStake = math.Round(float64(t.SyllabusMarks)*(1-t.Accuracy)*10) / 10
+	// Marks at Stake: what is missing to full marks in the 200-mark exam. Expected marks and
+	// marks at stake add up to the marks of the subject, so the numbers explain each other.
+	t.MarksAtStake = math.Round((float64(t.SyllabusMarks)-expected(*t))*10) / 10
 }
 
 // RollUp adds topic counts together per subject. Subjects with most marks at
@@ -87,8 +100,8 @@ const eightOfTen = 1.28
 
 // Project expects in every subject the same result per question as in the practice so far.
 // The range has two reasons: few practice answers say little, and the real exam has its own
-// good and bad luck. penalty is what a wrong answer costs compared with a right one.
-func Project(subjects []contracts.Tally, penalty float64) Projection {
+// good and bad luck.
+func Project(subjects []contracts.Tally) Projection {
 	var out Projection
 	var score, variance float64
 	for _, s := range subjects {
@@ -97,12 +110,12 @@ func Project(subjects []contracts.Tally, penalty float64) Projection {
 		}
 		out.Subjects, out.Marks = out.Subjects+1, out.Marks+s.SyllabusMarks
 		n, marks := float64(s.Total), float64(s.SyllabusMarks)
-		score += marks * (float64(s.Correct) - penalty*float64(s.Wrong)) / n
+		score += expected(s)
 		// Half an extra answer of each kind: three right answers out of three do not prove
 		// that every further answer will be right.
 		right, wrong := (float64(s.Correct)+0.5)/(n+1.5), (float64(s.Wrong)+0.5)/(n+1.5)
-		mean := right - penalty*wrong
-		spread := right + penalty*penalty*wrong - mean*mean
+		mean := right - realPenalty*wrong
+		spread := right + realPenalty*realPenalty*wrong - mean*mean
 		variance += marks*marks*spread/n + marks*spread
 	}
 	width := eightOfTen * math.Sqrt(variance)

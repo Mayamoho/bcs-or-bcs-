@@ -147,6 +147,29 @@ func seenCounts(ctx context.Context, q database.Querier, userID uuid.UUID) (map[
 	return out, err
 }
 
+// runningQuestions returns the questions of the exams that still run.
+func runningQuestions(ctx context.Context, q database.Querier, userID uuid.UUID) ([]int64, error) {
+	rows, err := q.Query(ctx, `SELECT aq.question_id FROM attempts a JOIN attempt_questions aq ON aq.attempt_id = a.id
+		WHERE a.user_id = $1 AND a.status = 'in_progress' AND a.expires_at > now()`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
+
+// everRight returns the questions that a learner has answered right at least once.
+func everRight(ctx context.Context, q database.Querier, userID uuid.UUID) (map[int64]bool, error) {
+	rows, err := q.Query(ctx, `SELECT DISTINCT aq.question_id FROM attempts a JOIN attempt_questions aq ON aq.attempt_id = a.id
+		WHERE a.user_id = $1 AND a.status <> 'in_progress' AND aq.selected_option = aq.correct_option`, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := map[int64]bool{}
+	var id int64
+	_, err = pgx.ForEachRow(rows, []any{&id}, func() error { out[id] = true; return nil })
+	return out, err
+}
+
 // insertAttempt starts the clock. The database sets start and end, so all copies of the API agree.
 func insertAttempt(ctx context.Context, q database.Querier, userID uuid.UUID, c Config, count, seconds int) (Attempt, error) {
 	return scanAttempt(q.QueryRow(ctx, `INSERT INTO attempts (user_id, mode, question_count, marks_correct_x100, marks_wrong_x100, pass_percent, started_at, expires_at)

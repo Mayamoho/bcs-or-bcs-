@@ -42,6 +42,7 @@ func (a *App) Seed(ctx context.Context, cfg config.Config) error {
 	}{
 		{"official dataset", "markora", "official", seed.Official},
 		{"sample questions", "sample", "sample", seed.Sample},
+		{"past BCS questions", "past", "past", seed.Past},
 	} {
 		res, err := a.catalog.Import(ctx, uuid.Nil, bytes.NewReader(file.data), file.prefix, file.source)
 		if err != nil {

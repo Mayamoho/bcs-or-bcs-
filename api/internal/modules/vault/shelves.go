@@ -228,6 +228,7 @@ type Item struct {
 	SubjectBn     string             `json:"subject_bn"`
 	Topic         string             `json:"topic"`
 	TopicBn       string             `json:"topic_bn"`
+	BCS           int                `json:"bcs_no"`
 	Body          string             `json:"body"`
 	Answer        string             `json:"answer"`
 	Explanation   string             `json:"explanation"`
@@ -292,7 +293,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, status string, sco
 	items := make([]Item, len(shown))
 	for i, e := range shown {
 		q := questions[e.ID]
-		items[i] = Item{QuestionID: e.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, Topic: q.Topic, TopicBn: q.TopicBn, Body: q.Body,
+		items[i] = Item{QuestionID: e.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, Topic: q.Topic, TopicBn: q.TopicBn, BCS: q.BCS, Body: q.Body,
 			Answer: q.Option(q.Correct), Explanation: q.Explanation, Sources: q.Sources, Mastered: e.Missed && !e.Active, Saved: e.Saved,
 			CorrectStreak: e.Streak, WrongCount: e.Wrong, SkippedCount: e.Skipped, LastSeenAt: e.Seen}
 	}

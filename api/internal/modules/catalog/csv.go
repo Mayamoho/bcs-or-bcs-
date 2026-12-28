@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -22,6 +23,7 @@ type Row struct {
 	Correct       string
 	Explanation   string
 	SimpleExample string // optional column
+	BCS           int    // optional column "bcs_no": the past exam that asked this
 }
 
 // RowError names a line that could not be used.
@@ -77,6 +79,12 @@ func ParseCSV(r io.Reader) ([]Row, []RowError, error) {
 		row := Row{Line: line, ID: get("id"), Subject: get("subject"), Topic: get("topic"), Body: get("question"),
 			Options: [4]string{get("option_a"), get("option_b"), get("option_c"), get("option_d")},
 			Correct: strings.ToUpper(get("correct_answer")), Explanation: get("explanation"), SimpleExample: get("simple_example")}
+		if text := get("bcs_no"); text != "" {
+			if row.BCS, err = strconv.Atoi(text); err != nil || row.BCS < 10 || row.BCS > 99 {
+				bad = append(bad, RowError{line, "The BCS number must be a number such as 46, or empty."})
+				continue
+			}
+		}
 		if msg := row.problem(); msg != "" {
 			bad = append(bad, RowError{line, msg})
 			continue

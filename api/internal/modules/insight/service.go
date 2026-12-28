@@ -2,7 +2,6 @@ package insight
 
 import (
 	"context"
-	"math"
 	"strings"
 	"time"
 
@@ -72,6 +71,7 @@ type ReviewItem struct {
 	Guess       bool              `json:"is_guess"`
 	Explanation string            `json:"explanation"`
 	Source      string            `json:"source"`
+	BCS         int               `json:"bcs_no"` // the past exam that asked this fact, or 0
 }
 
 // Result is the page after an exam. Topics and Guess are null on the Free plan.
@@ -158,7 +158,7 @@ func (s *Service) build(ctx context.Context, sum Summary, pro bool) (Result, err
 		out.Review = append(out.Review, ReviewItem{Position: a.Position, QuestionID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, SubjectID: q.SubjectID,
 			Topic: q.Topic, TopicBn: q.TopicBn, TopicID: q.TopicID,
 			Body: q.Body, Options: map[string]string{"A": q.OptionA, "B": q.OptionB, "C": q.OptionC, "D": q.OptionD},
-			Selected: a.Selected, Correct: a.Correct, Marked: a.Marked, Guess: a.Guess, Explanation: q.Explanation, Source: q.Source})
+			Selected: a.Selected, Correct: a.Correct, Marked: a.Marked, Guess: a.Guess, Explanation: q.Explanation, Source: q.Source, BCS: q.BCS})
 	}
 	return out, nil
 }
@@ -178,6 +178,7 @@ type Overview struct {
 	Totals   Totals                 `json:"totals"`
 	Days     []Day                  `json:"days"`       // the last twelve weeks
 	Real     *Projection            `json:"projection"` // the real exam, only for Pro
+	Habits   *contracts.Habits      `json:"habits"`     // how the learner works in exams, only for Pro
 }
 
 // Overview returns progress over time.
@@ -219,7 +220,8 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 			return out, err
 		}
 		out.Subjects, out.Topics, out.Guess = stats.Subjects, stats.Topics, &stats.Guess
-		real := Project(stats.Subjects, penalty(stats.Guess.BreakEven))
+		out.Habits = &stats.Habits
+		real := Project(stats.Subjects)
 		out.Real = &real
 		if out.Trend, err = listTrend(ctx, s.db, userID, recentLimit); err != nil {
 			return out, err
@@ -227,9 +229,6 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 	}
 	return out, nil
 }
-
-// penalty turns the break-even point back into the cost of a wrong answer: one in three means 0.5.
-func penalty(breakEven float64) float64 { return math.Round(100*breakEven/(1-breakEven)) / 100 }
 
 // tallies counts the answers of the recent exams before a moment.
 func (s *Service) tallies(ctx context.Context, userID uuid.UUID, before time.Time) ([]contracts.Tally, error) {
@@ -258,6 +257,9 @@ func (s *Service) Learner(ctx context.Context, userID uuid.UUID) (contracts.Lear
 	if err != nil {
 		return out, err
 	}
+	if out.Habits, err = readHabits(ctx, s.db, userID, ids); err != nil {
+		return out, err
+	}
 	out.Attempts, out.Guess = len(ids), g.report()
 	out.Subjects, out.Topics = RollUp(tallies)
 	if len(ids) > newest { // compare with the exams before the newest three
@@ -273,6 +275,7 @@ func (s *Service) Learner(ctx context.Context, userID uuid.UUID) (contracts.Lear
 		out.Total += t.Total
 		out.Answered += t.Correct + t.Wrong
 	}
+	out.Expected = Project(out.Subjects).Score
 	return out, nil
 }
 

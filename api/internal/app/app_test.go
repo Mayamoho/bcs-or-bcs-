@@ -7,6 +7,7 @@ import (
 	"maps"
 	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -137,7 +138,7 @@ func TestEveryRouteChecksPermissions(t *testing.T) {
 	visitor, free, admin := newClient(t), learner(t), staff(t, "admin")
 	editor := learner(t)
 	admin.want(200, "PATCH", "/admin/users/"+editor.id, m{"role": "editor", "status": "active"})
-	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/exam-rules": true, "/demo/questions": true, "/demo/check": true}
+	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/exam-rules": true, "/quick-rules": true, "/demo/questions": true, "/demo/check": true}
 	checked := 0
 	err := chi.Walk(theApp.Handler.(chi.Router), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		path, isAPI := strings.CutPrefix(route, "/api/v1")
@@ -389,7 +390,7 @@ func TestFreeLimits(t *testing.T) {
 	for _, rule := range newClient(t).want(200, "GET", "/exam-rules", nil)["items"].([]any) {
 		free[rule.(m)["mode"].(string)] = rule.(m)["free_daily_limit"]
 	}
-	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "vault_retry": 0.0}
+	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "past_bcs": 1.0, "vault_retry": 0.0}
 	if !maps.Equal(free, want) {
 		t.Fatalf("limits = %v, want %v", free, want)
 	}
@@ -398,7 +399,7 @@ func TestFreeLimits(t *testing.T) {
 			c.take(mode, "")
 		}
 	}
-	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PLAN_LIMIT", "vault_retry": "PRO_REQUIRED"} {
+	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PLAN_LIMIT", "past_bcs": "PLAN_LIMIT", "vault_retry": "PRO_REQUIRED"} {
 		if got := c.code(402, "POST", "/attempts", m{"mode": mode}); got != code {
 			t.Errorf("%s: code %s, want %s", mode, got, code)
 		}
@@ -1019,4 +1020,235 @@ func TestHealthAndErrors(t *testing.T) {
 	}
 	c.want(400, "PATCH", "/me", `{"name":`)
 	c.want(413, "PATCH", "/me", `{"name":"`+strings.Repeat("x", 2<<20)+`"}`)
+}
+
+// ------------------------------------------------------------- past BCS, flashcards, games, coach
+
+func TestPastBCSPractice(t *testing.T) {
+	c := proLearner(t)
+	papers := c.want(200, "GET", "/past-papers", nil)["items"].([]any)
+	if len(papers) < 9 {
+		t.Fatalf("%d past exams", len(papers))
+	}
+	for i, p := range papers {
+		p := p.(m)
+		if stored := number(t, `SELECT count(*) FROM questions WHERE bcs_no = $1 AND deleted_at IS NULL`, p["bcs_no"]); p["questions"] != float64(stored) || p["right"] != 0.0 {
+			t.Errorf("paper %v, the bank has %d questions", p, stored)
+		}
+		if i > 0 && p["bcs_no"].(float64) >= papers[i-1].(m)["bcs_no"].(float64) {
+			t.Error("the newest exam must come first")
+		}
+	}
+	// a mix holds only questions from past exams, and each one says which
+	exam := c.want(200, "GET", "/attempts/"+c.start("past_bcs"), nil)
+	questions := exam["questions"].([]any)
+	if len(questions) != 20 {
+		t.Fatalf("%d questions", len(questions))
+	}
+	for _, q := range questions {
+		if q.(m)["bcs_no"] == 0.0 {
+			t.Errorf("not from a past exam: %v", q)
+		}
+	}
+	// one exam only
+	sql(t, `DELETE FROM attempts WHERE user_id = $1`, c.id)
+	id := c.want(201, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 46})["id"].(string)
+	if n := number(t, `SELECT count(*) FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = $1 AND q.bcs_no <> 46`, id); n != 0 {
+		t.Errorf("%d questions are not from the 46th BCS", n)
+	}
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": c.answer(id, "ccccc")})
+	for _, p := range c.want(200, "GET", "/past-papers", nil)["items"].([]any) {
+		if p := p.(m); p["bcs_no"] == 46.0 && p["right"] != 5.0 {
+			t.Errorf("progress = %v, want 5 right", p)
+		}
+	}
+	c.want(422, "POST", "/attempts", m{"mode": "quick_run", "bcs_no": 46})
+	c.want(409, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 12}) // we have no questions of the 12th BCS
+}
+
+func TestFlashcardsComeBackAtTheRightTime(t *testing.T) {
+	c := proLearner(t)
+	deck := func(filter string) []any { return c.want(200, "GET", "/cards"+filter, nil)["cards"].([]any) }
+	first := deck("")
+	if len(first) != 20 {
+		t.Fatalf("%d cards", len(first))
+	}
+	card := first[0].(m)
+	path := fmt.Sprintf("/cards/%.0f", card["question_id"])
+	if card["explanation"] == "" || card["options"].(m)[card["correct_option"].(string)] == "" || card["box"] != 0.0 {
+		t.Errorf("card = %v", card)
+	}
+	// known: box 2, back in two days; the same day again changes nothing
+	for range 2 {
+		if got := c.want(200, "POST", path, m{"known": true}); got["box"] != 2.0 || got["days"] != 2.0 || got["left_today"] != nil {
+			t.Errorf("after a known card: %v", got)
+		}
+	}
+	has := func(cards []any, id any) bool {
+		return slices.ContainsFunc(cards, func(x any) bool { return x.(m)["question_id"] == id })
+	}
+	if has(deck(""), card["question_id"]) {
+		t.Error("a card that is not due must not come back")
+	}
+	// two days later it is the first one, and moves up to box 3
+	sql(t, `UPDATE flashcards SET due_on = due_on - 2, last_seen_at = last_seen_at - interval '2 days' WHERE user_id = $1`, c.id)
+	if next := deck("")[0].(m); next["question_id"] != card["question_id"] || next["box"] != 2.0 {
+		t.Errorf("a due card must come first: %v", next)
+	}
+	if got := c.want(200, "POST", path, m{"known": true}); got["box"] != 3.0 || got["days"] != 4.0 {
+		t.Errorf("second time known: %v", got)
+	}
+	if got := c.want(200, "POST", path, m{"known": false}); got["box"] != 1.0 || got["days"] != 1.0 {
+		t.Errorf("forgotten: %v", got)
+	}
+	if sum := c.want(200, "GET", "/cards/summary", nil); sum["boxes"].([]any)[0] != 1.0 || sum["reviewed_today"] != 4.0 || sum["cards_left"] != nil {
+		t.Errorf("summary = %v", sum)
+	}
+	// filters
+	for _, x := range deck("?from=past&bcs_no=46") {
+		if x.(m)["bcs_no"] != 46.0 {
+			t.Errorf("wrong exam: %v", x)
+		}
+	}
+	if n := len(deck("?from=mistakes")); n != 0 {
+		t.Errorf("%d mistakes without an exam", n)
+	}
+	c.take("daily_practice", "wwwccccccc")
+	if n := len(deck("?from=mistakes")); n != 3 {
+		t.Errorf("%d cards from three mistakes", n)
+	}
+	c.want(422, "GET", "/cards?from=nowhere", nil)
+	c.want(404, "POST", "/cards/99999999", m{"known": true})
+}
+
+// A card shows the answer, so the questions of a running exam must stay away from it.
+func TestCardsKeepARunningExamSecret(t *testing.T) {
+	c := proLearner(t)
+	id := c.start("full_mock")
+	for _, path := range []string{"/cards", "/cards?from=past"} {
+		for _, x := range c.want(200, "GET", path, nil)["cards"].([]any) {
+			if number(t, `SELECT count(*) FROM attempt_questions WHERE attempt_id = $1 AND question_id = $2`, id, int64(x.(m)["question_id"].(float64))) != 0 {
+				t.Fatalf("%s shows a question of the running exam", path)
+			}
+		}
+	}
+	for _, x := range c.want(200, "POST", "/quick/rounds", m{})["cards"].([]any) {
+		if number(t, `SELECT count(*) FROM attempt_questions WHERE attempt_id = $1 AND question_id = $2`, id, int64(x.(m)["question_id"].(float64))) != 0 {
+			t.Fatal("a quick game shows a question of the running exam")
+		}
+	}
+}
+
+func TestQuickPracticeLimitsOfFree(t *testing.T) {
+	admin, c := staff(t, "admin"), learner(t)
+	admin.want(200, "PUT", "/admin/settings/cards_free_daily", m{"value": 3})
+	defer admin.want(200, "PUT", "/admin/settings/cards_free_daily", m{"value": 20})
+	if rules := newClient(t).want(200, "GET", "/quick-rules", nil); rules["cards_free_daily"] != 3.0 || rules["rounds_free_daily"] != 5.0 {
+		t.Errorf("rules = %v", rules)
+	}
+	cards := c.want(200, "GET", "/cards", nil)
+	if n := len(cards["cards"].([]any)); n != 3 || cards["left_today"] != 3.0 {
+		t.Fatalf("%d cards, %v left", n, cards["left_today"])
+	}
+	// many taps at the same moment must not pass the limit
+	var wait sync.WaitGroup
+	for range 12 {
+		wait.Go(func() {
+			c.raw("POST", fmt.Sprintf("/cards/%.0f", cards["cards"].([]any)[0].(m)["question_id"]), m{"known": true})
+		})
+	}
+	wait.Wait()
+	if n := number(t, `SELECT cards FROM quick_usage WHERE user_id = $1`, c.id); n != 3 {
+		t.Errorf("%d cards were counted, the limit is 3", n)
+	}
+	if code := c.code(402, "GET", "/cards", nil); code != "PLAN_LIMIT" {
+		t.Errorf("code = %s", code)
+	}
+	for range 5 {
+		if n := len(c.want(200, "POST", "/quick/rounds", m{})["cards"].([]any)); n != 40 {
+			t.Errorf("a round has %d questions", n)
+		}
+	}
+	if code := c.code(402, "POST", "/quick/rounds", m{}); code != "PLAN_LIMIT" {
+		t.Errorf("code = %s", code)
+	}
+}
+
+func TestCoachKnowsTheGoal(t *testing.T) {
+	c := proLearner(t)
+	in := func(days int) string {
+		return time.Now().In(time.FixedZone("Dhaka", 6*3600)).AddDate(0, 0, days).Format(time.DateOnly)
+	}
+	me := c.want(200, "GET", "/me", nil)
+	if me["exam_date"] != nil || me["daily_minutes"] != 60.0 || me["target_score"] != 120.0 {
+		t.Errorf("a new learner starts with %v", me)
+	}
+	if me = c.want(200, "PUT", "/me/goal", m{"exam_date": in(70), "daily_minutes": 90, "target_score": 130}); me["exam_date"] != in(70) {
+		t.Errorf("saved goal = %v", me)
+	}
+	for name, bad := range map[string]m{
+		"past day":  {"exam_date": in(-9), "daily_minutes": 60, "target_score": 120},
+		"no day":    {"exam_date": "soon", "daily_minutes": 60, "target_score": 120},
+		"too much":  {"exam_date": "", "daily_minutes": 60, "target_score": 201},
+		"too short": {"exam_date": "", "daily_minutes": 5, "target_score": 120},
+	} {
+		if got := c.code(422, "PUT", "/me/goal", bad); got != "VALIDATION" {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	c.want(409, "POST", "/ai/ask", m{"question": "What is my weakest subject?", "language": "en"}) // no exam yet
+	c.take("quick_run", strings.Repeat("cw", 25))
+	plan := c.want(200, "POST", "/ai/study-strategy", m{"language": "en"})["content"].(m)
+	goal := plan["goal"].(m)
+	if goal["target"] != 130.0 || goal["days_left"] != 70.0 || goal["per_week"].(float64) <= 0 {
+		t.Errorf("goal = %v", goal)
+	}
+	if len(plan["findings"].([]any)) < 3 || plan["note"] == "" {
+		t.Errorf("plan = %v", plan)
+	}
+	sum := 0.0
+	for _, step := range plan["daily_plan"].([]any)[0].(m)["steps"].([]any) {
+		sum += step.(m)["minutes"].(float64)
+	}
+	if sum != 90 {
+		t.Errorf("the first day has %v minutes, the learner has 90", sum)
+	}
+	answer := c.want(200, "POST", "/ai/ask", m{"question": "What should I do today?", "language": "en"})["content"].(m)
+	if answer["answer"] == "" || answer["mode"] != "daily_practice" {
+		t.Errorf("answer = %v", answer)
+	}
+	c.want(422, "POST", "/ai/ask", m{"question": " ", "language": "en"})
+	c.want(422, "POST", "/ai/ask", m{"question": strings.Repeat("x", 301), "language": "en"})
+	learner(t).want(402, "POST", "/ai/ask", m{"question": "Help me please", "language": "en"})
+	// an empty date is allowed again
+	if me = c.want(200, "PUT", "/me/goal", m{"exam_date": "", "daily_minutes": 30, "target_score": 100}); me["exam_date"] != nil {
+		t.Errorf("the date must be gone: %v", me["exam_date"])
+	}
+	goal = c.want(200, "POST", "/ai/study-strategy", m{"language": "en"})["content"].(m)["goal"].(m)
+	if goal["days_left"] != -1.0 || goal["per_week"] != 0.0 || goal["target"] != 100.0 {
+		t.Errorf("without a date: %v", goal)
+	}
+	// a date that has passed is no goal any more
+	sql(t, `UPDATE users SET exam_date = '2020-01-01' WHERE id = $1`, c.id)
+	if goal = c.want(200, "POST", "/ai/study-strategy", m{"language": "bn"})["content"].(m)["goal"].(m); goal["days_left"] != -1.0 {
+		t.Errorf("with an old date: %v", goal)
+	}
+}
+
+// What the progress page shows must add up: expected marks and missing marks give 200.
+func TestExpectedAndMissingMarksAddUp(t *testing.T) {
+	c := proLearner(t)
+	c.take("full_mock", strings.Repeat("cwc-", 25))
+	o := c.want(200, "GET", "/analytics/overview", nil)
+	missing, marks := 0.0, 0.0
+	for _, x := range o["subjects"].([]any) {
+		missing += x.(m)["marks_at_stake"].(float64)
+		marks += x.(m)["syllabus_marks"].(float64)
+	}
+	if got := o["projection"].(m)["score"].(float64) + missing; marks != 200 || math.Abs(got-200) > 0.6 {
+		t.Errorf("expected %v + missing %v = %v, want 200", o["projection"].(m)["score"], missing, got)
+	}
+	if h := o["habits"].(m); h["skip_share"] != 0.25 || h["minus_per_100"] != 12.5 || h["active_days"] != 1.0 {
+		t.Errorf("habits = %v", h)
+	}
 }

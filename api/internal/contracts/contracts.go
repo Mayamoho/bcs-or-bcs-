@@ -16,6 +16,7 @@ const (
 	ModeQuickRun      = "quick_run"
 	ModeDailyPractice = "daily_practice"
 	ModeVaultRetry    = "vault_retry"
+	ModePastBCS       = "past_bcs"
 )
 
 // Subject is a syllabus subject with its weight in the 200-mark preliminary.
@@ -31,6 +32,7 @@ type QuestionRef struct {
 	ID        int64 `json:"i"`
 	SubjectID int   `json:"s"`
 	TopicID   int   `json:"t"`
+	BCS       int   `json:"b"` // the past BCS exam that asked this fact, or 0
 }
 
 // Topic is a part of a subject, for example Grammar.
@@ -68,6 +70,7 @@ type Question struct {
 	SimpleExample string
 	Language      string
 	Source        string
+	BCS           int // 46 = this fact was asked in the 46th BCS; 0 = not from a past exam
 	Sources       []Source
 }
 
@@ -151,6 +154,11 @@ type AttemptCloser interface {
 	CloseExpired(ctx context.Context, attemptID uuid.UUID) error
 }
 
+// RunningPapers is provided by exam. Answers of these questions must stay secret for now.
+type RunningPapers interface {
+	RunningQuestions(ctx context.Context, userID uuid.UUID) ([]int64, error)
+}
+
 // Tally counts answers for one subject or topic.
 type Tally struct {
 	SubjectID     int     `json:"subject_id"`
@@ -165,7 +173,7 @@ type Tally struct {
 	Wrong         int     `json:"wrong"`
 	Skipped       int     `json:"skipped"`
 	Accuracy      float64 `json:"accuracy"`                 // correct / total, 0 to 1
-	MarksAtStake  float64 `json:"marks_at_stake,omitempty"` // syllabus marks x (1 - accuracy)
+	MarksAtStake  float64 `json:"marks_at_stake,omitempty"` // syllabus marks minus the marks to expect, with negative marking
 	// Before is the accuracy in earlier exams, to see progress. It is null without earlier exams.
 	Before *float64 `json:"before"`
 }
@@ -184,6 +192,16 @@ type GuessReport struct {
 	ScoreIfSkipped float64 `json:"score_if_skipped"` // score without the guesses
 }
 
+// Habits say how a learner works in exams, not what the learner knows.
+type Habits struct {
+	Pace       float64 `json:"pace_seconds"`    // for one question; the real exam gives 36
+	TimeOuts   int     `json:"time_outs"`       // exams in which the time ran out
+	SkipShare  float64 `json:"skip_share"`      // share of questions left empty
+	MinusMarks float64 `json:"minus_per_100"`   // marks taken away for wrong answers in 100 questions
+	Repeated   int     `json:"repeated_misses"` // questions missed in two exams or more
+	ActiveDays int     `json:"active_days"`     // days with an exam in the last 14
+}
+
 // LearnerStats is the anonymous summary the AI coach works with.
 type LearnerStats struct {
 	Attempts int
@@ -192,6 +210,21 @@ type LearnerStats struct {
 	Subjects []Tally
 	Topics   []Tally
 	Guess    GuessReport
+	Habits   Habits
+	Expected float64 // the score to expect in the real 200-mark exam
+}
+
+// Goal is what a learner wants to reach and the time for it.
+type Goal struct {
+	TargetBCS int
+	Score     int // out of 200
+	Minutes   int // for studying each day
+	DaysLeft  int // until the exam; -1 = the date is not known
+}
+
+// GoalSource is provided by identity.
+type GoalSource interface {
+	Goal(ctx context.Context, userID uuid.UUID) (Goal, error)
 }
 
 // StatsSource is provided by insight.

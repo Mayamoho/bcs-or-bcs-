@@ -212,6 +212,39 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, name string, 
 	return updateProfile(ctx, s.db, id, name, target)
 }
 
+// GoalInput is what a learner wants to reach.
+type GoalInput struct {
+	ExamDate string `json:"exam_date"` // 2027-05-08, or empty
+	Minutes  int    `json:"daily_minutes"`
+	Score    int    `json:"target_score"`
+}
+
+// SetGoal stores the target score, the time for each day and the date of the exam.
+func (s *Service) SetGoal(ctx context.Context, id uuid.UUID, in GoalInput) (User, error) {
+	fields := map[string]string{}
+	if in.Score < 40 || in.Score > 200 {
+		fields["target_score"] = "Choose 40 to 200 marks."
+	}
+	if in.Minutes < 15 || in.Minutes > 600 {
+		fields["daily_minutes"] = "Choose 15 to 600 minutes."
+	}
+	if in.ExamDate != "" {
+		day, err := time.Parse(time.DateOnly, in.ExamDate)
+		if err != nil || day.Before(time.Now().AddDate(0, 0, -2)) || day.After(time.Now().AddDate(5, 0, 0)) {
+			fields["exam_date"] = "Choose a day in the next five years, or leave it empty."
+		}
+	}
+	if len(fields) > 0 {
+		return User{}, apperr.Validation(fields)
+	}
+	return updateGoal(ctx, s.db, id, in)
+}
+
+// Goal returns what the coach plans with. It implements contracts.GoalSource.
+func (s *Service) Goal(ctx context.Context, id uuid.UUID) (contracts.Goal, error) {
+	return readGoal(ctx, s.db, id)
+}
+
 // ChangePassword checks the old password, saves the new one and ends all other logins.
 func (s *Service) ChangePassword(ctx context.Context, id uuid.UUID, current, next string) (Tokens, error) {
 	if err := httpx.Allow(ctx, s.limits, "password:"+id.String(), 10, 15*time.Minute); err != nil {
