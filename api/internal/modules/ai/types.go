@@ -163,6 +163,27 @@ func readable(t string, limit int) bool {
 	return strings.TrimSpace(t) != "" && utf8.RuneCountInString(t) <= limit && !strings.ContainsFunc(t, foreign)
 }
 
+// speaks tells whether each text is written in the chosen language. A Bangla text may hold many
+// English words, for example about grammar, but never only English ones.
+func speaks(language string, texts ...string) bool {
+	script := unicode.Latin
+	if language == "bn" {
+		script = unicode.Bengali
+	}
+	for _, t := range texts {
+		letters := 0
+		for _, r := range t {
+			if unicode.IsLetter(r) && unicode.Is(script, r) {
+				letters++
+			}
+		}
+		if letters < 5 {
+			return false
+		}
+	}
+	return true
+}
+
 // check never trusts a model: every field must be there.
 func (e Explanation) check() error {
 	if !ok(e.Summary, e.WhyCorrect, e.WhyWrong, e.Example, e.MemoryTip) {

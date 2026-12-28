@@ -75,7 +75,7 @@ var (
 // older answers are then written again when a learner asks.
 const (
 	explainVersion = 6
-	planVersion    = 8
+	planVersion    = 9
 )
 
 // The question text comes from our own bank, but it is still treated as data. That
@@ -87,10 +87,10 @@ const explainRules = `You are a friendly tutor for Bangladesh Civil Service (BCS
 	`example: one sentence, a simple comparison with daily life in Bangladesh, such as a market, a bus ride, cooking or cricket. Do not name books, people, laws, dates or numbers in it, unless they are in the data. ` +
 	`memory_tip: one sentence with a trick to remember it. If you are not sure of a fact, a title or a name, leave it out.`
 
-const planRules = `You write texts for a study plan for a Bangladesh Civil Service (BCS) preliminary candidate. Our program has calculated the plan in the data. Its subjects, topics, order, numbers and exercises are decided: do not change, compare or judge them, and claim nothing else about the learner. ` +
+const planRules = `You write texts for a study plan for a Bangladesh Civil Service (BCS) preliminary candidate. Our program has calculated the plan in the data. Its subjects, topics, order, numbers and exercises are decided: do not change, compare or judge them, and claim nothing else about the learner. Never say that a score is enough to pass. ` +
 	`headline: one encouraging, honest sentence that names the first weak subject. ` +
 	`note: a personal letter of 4 to 6 sentences. Connect the goal with the most important findings (level "bad" first, then "watch"), name one strength, and end with the first step for today. Copy numbers exactly as they are written in the data and use at most four of them. ` +
-	`advice: one text for each item of "weaknesses", in the same order: name three things to learn in its topics that the BCS preliminary often asks. Be as exact as this example for geography: "Learn the seven countries on the Tropic of Cancer in Asia, the haors of Sylhet and the signal numbers for cyclones." Never give general advice such as "read in detail" or "practise regularly". At most 2 sentences, without its numbers. ` +
+	`advice: one text for each item of "weaknesses", in the same order: name three things to learn in its topics that the BCS preliminary often asks. Be as exact as "the haors of Sylhet, the signal numbers for cyclones, the countries around the Bay of Bengal" would be for geography, but write in the language of the answer. Never give general advice such as "read in detail" or "practise regularly". At most 2 sentences, without its numbers. ` +
 	`tasks: one text for each item of "daily_plan", in the same order. The learner sees the steps right below your text, so never repeat or list them. ` +
 	`If the item has a "topic", name two or three exact facts, names or rules of this topic to learn on this day, and give days with the same subject different ones. If it has no topic, give one exact tip for this exercise. At most 2 sentences.`
 
@@ -149,6 +149,9 @@ func (g *Gemini) Strategy(ctx context.Context, r StrategyRequest) (Strategy, err
 		}
 		if len(text.Advice) != len(plan.Weaknesses) || len(text.Tasks) != len(plan.DailyPlan) || !ok(text.Headline) || !readable(text.Note, maxLetter) || !ok(text.Advice...) || !ok(text.Tasks...) {
 			return errBadOutput
+		}
+		if !speaks(r.Language, append([]string{text.Headline, text.Note}, append(text.Advice, text.Tasks...)...)...) {
+			return errBadOutput // it happened once: a Bangla plan with English tips
 		}
 		plan.Headline, plan.Note = text.Headline, text.Note
 		for i, advice := range text.Advice {

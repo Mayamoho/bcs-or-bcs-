@@ -375,3 +375,26 @@ func TestChainFallsBackAndRecovers(t *testing.T) {
 		t.Error("without a key the coach answers")
 	}
 }
+
+// On the live site a Bangla plan once had English tips. Such a text is refused, and the
+// built-in coach answers in the right language.
+func TestPlanInTheWrongLanguageIsRefused(t *testing.T) {
+	facts, _ := Coach{}.Strategy(context.Background(), StrategyRequest{Stats: stats, Language: "bn"})
+	send := func(advice string) error {
+		b, _ := json.Marshal(map[string]any{"headline": "আজই শুরু করুন।", "note": "আপনি ভালো করছেন।",
+			"advice": slices.Repeat([]string{advice}, len(facts.Weaknesses)), "tasks": slices.Repeat([]string{"আজ মন দিয়ে পড়ুন।"}, 7)})
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, reply("completed", string(b))) }))
+		defer srv.Close()
+		_, err := NewGemini(srv.URL, "k", "m").Strategy(context.Background(), StrategyRequest{Stats: stats, Language: "bn"})
+		return err
+	}
+	if err := send("Learn the founding years of the United Nations."); err == nil {
+		t.Error("English tips in a Bangla plan must be refused")
+	}
+	if err := send("Subject-Verb Agreement ও Preposition-এর নিয়মগুলো শিখুন।"); err != nil {
+		t.Errorf("a Bangla text with English terms is fine: %v", err)
+	}
+	if !speaks("en", "Learn the samas rules.") || speaks("en", "সমাস শিখুন।") {
+		t.Error("the same check must work for English")
+	}
+}

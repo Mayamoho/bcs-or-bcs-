@@ -67,7 +67,7 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 
 **Where is the AI key?** Only in the environment of the API. It is sent to Google in a header and never logged. CI searches the browser files for it.
 
-**What if the AI invents something?** The answer must have a fixed JSON form. The prompt contains the correct option and the explanation from our database, and the app shows who wrote the answer. The official explanation always stands above the AI text. Answers that are too long or contain foreign letters are refused.
+**What if the AI invents something?** The answer must have a fixed JSON form. The prompt contains the correct option and the explanation from our database, and the app shows who wrote the answer. The official explanation always stands above the AI text. Answers that are too long, contain foreign letters or come in the wrong language are refused.
 
 **Why does the AI not decide the study plan?** On the live site Gemini claimed that 39% is below 33% and left out a weak subject. So `Strategy` in `ai/gemini.go` first takes the plan of the built-in coach, with the right subjects, order, numbers and advice on guessing. Gemini only writes the headline, tips and tasks around it. `TestGeminiCannotChangeTheFacts` checks this.
 
