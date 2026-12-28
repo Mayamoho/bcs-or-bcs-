@@ -53,6 +53,8 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 
 **Why are the questions of the first page inside the web app?** The free API server sleeps. With `web/src/lib/demo-questions.json` the first question is there at once. `node scripts/demo-questions.mjs` writes that file from the CSV files, and a test fails when the two differ. These 50 questions and answers are public anyway: they are part of this repository. The questions of real exams still come from the server without their answers.
 
+**How can a running exam stop the Back button of the phone?** The browser has already gone back when it tells the page (`popstate`). `onStep` in `web/src/lib/back.ts` hears of it first, hides it from the router, returns to the exam and asks. It must be the first listener, so `web/src/instrumentation-client.ts` adds it before the router starts.
+
 **What happens when the learner closes the browser?** Three independent paths end the exam: the browser at zero, the sweeper in the API, and any later read of the exam. The row lock and the status check make sure only one of them counts.
 
 **What if somebody taps "Submit" twice, or on two phones?** The first request locks the attempt and finishes it. The second one sees that it is finished and returns the same result.
@@ -91,7 +93,8 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Add a field to the profile | 1. a new migration with the next free number, now `00008_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
-| Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value |
+| Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value. Yellow (`marker`) shows the next step, so use it rarely |
+| Change where Back leads | `parentOf` in `web/src/lib/back.ts`; the test next to it lists all pages |
 | Change a daily limit | no code: log in as admin, page "Exam rules and limits". The start values are in `api/migrations/00005_free_limits.sql` |
 | Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
 | Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `explainVersion` or `planVersion`, so stored answers are written again |

@@ -87,12 +87,14 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 **Our own additions**
 
-- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day, and the first page is the flag: a green field with the red sun behind the question. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, up to the learner's own target.
-- **Light and dark.** One tap changes the theme. Until then the app follows the phone. Colours are flat, outlines thick and shadows hard (neobrutalism), so buttons are easy to find in sunlight.
+- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, up to the learner's own target.
+- **One yellow thing at a time.** The app looks like a study desk: blue like a ballpoint pen, and one highlighter yellow. The two are opposite colours, so the eye goes to the yellow first. Yellow shows what to do next, where you are and what you have marked. Everything else stays quiet. Mint and red only say right and wrong, always with a word, a sign or stripes. Outlines are thick and shadows hard (neobrutalism), so buttons are easy to find in sunlight.
+- **Light and dark.** One tap changes the theme. Until then the app follows the phone.
+- **Back works everywhere.** Every page has a Back button that opens the page before it, like the one of the phone. A running exam asks first, and Home then offers to continue it.
 - **Past BCS practice.** 200 facts that the 38th to 50th BCS asked, as a mix, by subject or one exam at a time. We wrote every question, its options and its explanation ourselves, see [licence and sources](#licence-and-sources).
 - **Flashcards and quick games.** Cards come back after 1, 2, 4, 8 and 16 days, and a forgotten card starts again. The 60-second round asks "is this the right answer?", and "Match the pairs" runs against the clock. All three can be played with a thumb or the keyboard.
 - **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range.
-- **Where your 200 marks go.** One square for each mark of the real exam: green for a mark you get, red for one you lose. The subject that costs the most comes first.
+- **Where your 200 marks go.** One square for each mark of the real exam: mint for a mark you get, red stripes for one you lose. The subject that costs the most comes first.
 - **The easiest way to a target.** Choose the marks you want. The app says how many of ten questions each subject needs: "English: now 6 of 10, needed 8 of 10, +9 marks".
 - **Topics in plain groups.** Study these first, practise these more, you know these, and too early to say. A study calendar and the work for today complete the page.
 - **Marked questions stay.** "Mark for Review" keeps a question in the vault after the exam, also when the answer was right.
