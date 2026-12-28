@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"strings"
@@ -136,7 +137,7 @@ func TestEveryRouteChecksPermissions(t *testing.T) {
 	visitor, free, admin := newClient(t), learner(t), staff(t, "admin")
 	editor := learner(t)
 	admin.want(200, "PATCH", "/admin/users/"+editor.id, m{"role": "editor", "status": "active"})
-	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/demo/questions": true, "/demo/check": true}
+	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/exam-rules": true, "/demo/questions": true, "/demo/check": true}
 	checked := 0
 	err := chi.Walk(theApp.Handler.(chi.Router), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		path, isAPI := strings.CutPrefix(route, "/api/v1")
@@ -383,10 +384,21 @@ func TestParallelSubmitsCountOnce(t *testing.T) {
 
 func TestFreeLimits(t *testing.T) {
 	c := learner(t)
-	c.take("quick_run", "")
-	c.take("daily_practice", "")
-	c.take("daily_practice", "")
-	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PRO_REQUIRED", "vault_retry": "PRO_REQUIRED"} {
+	// Everybody can read the limits, and they are the ones that count.
+	free := map[string]any{}
+	for _, rule := range newClient(t).want(200, "GET", "/exam-rules", nil)["items"].([]any) {
+		free[rule.(m)["mode"].(string)] = rule.(m)["free_daily_limit"]
+	}
+	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "vault_retry": 0.0}
+	if !maps.Equal(free, want) {
+		t.Fatalf("limits = %v, want %v", free, want)
+	}
+	for mode, times := range want {
+		for range int(times.(float64)) {
+			c.take(mode, "")
+		}
+	}
+	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PLAN_LIMIT", "vault_retry": "PRO_REQUIRED"} {
 		if got := c.code(402, "POST", "/attempts", m{"mode": mode}); got != code {
 			t.Errorf("%s: code %s, want %s", mode, got, code)
 		}
@@ -605,6 +617,7 @@ func (c *client) checkout(body m) m {
 
 func TestBuyingPro(t *testing.T) {
 	c := learner(t)
+	c.take("full_mock", "") // the one that is free today
 	c.want(402, "POST", "/attempts", m{"mode": "full_mock"})
 	pay := c.checkout(m{"idempotency_key": "same-key-1"})
 	if again := c.checkout(m{"idempotency_key": "same-key-1"}); again["id"] != pay["id"] {
@@ -666,8 +679,7 @@ func TestProEndsByItself(t *testing.T) {
 	if c.want(200, "GET", "/subscription", nil)["is_pro"] != false {
 		t.Error("an old subscription must not count")
 	}
-	sql(t, `DELETE FROM attempts WHERE user_id = $1`, c.id)
-	c.want(402, "POST", "/attempts", m{"mode": "full_mock"})
+	c.want(402, "POST", "/attempts", m{"mode": "vault_retry"})
 }
 
 func TestLastPartnerCodeIsUsedOnce(t *testing.T) {

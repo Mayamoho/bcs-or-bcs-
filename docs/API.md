@@ -73,6 +73,7 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
+| GET | `/exam-rules` (public) | | length, time, marks and daily limits of every kind of exam, for the first page and the plans page |
 | GET | `/demo/questions` (public) | | ten supplied questions, one from each subject, new ones with each request |
 | POST | `/demo/check` (public) | `{answers: [{id, selected_option}]}` | marks 1 to 10 of them with explanations. Nothing is stored |
 | GET | `/subjects` | | subjects with topics and question counts |

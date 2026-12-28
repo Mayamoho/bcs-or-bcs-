@@ -18,6 +18,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{svc} }
 
 // Public registers routes that need no login.
 func (h *Handler) Public(r chi.Router) {
+	r.Get("/exam-rules", httpx.Handle(h.configs)) // the plans page shows the limits that really apply
 	r.Get("/demo/questions", httpx.Handle(h.demoQuestions))
 	r.Post("/demo/check", httpx.Handle(h.demoCheck))
 }

@@ -131,7 +131,7 @@ func (c Config) checkLimit(pro bool, used int) error {
 	case pro:
 		return apperr.New(429, "DAILY_LIMIT", fmt.Sprintf("You reached today's limit of %d for %s. It resets at midnight.", *limit, c.Title))
 	}
-	return apperr.New(402, "PLAN_LIMIT", fmt.Sprintf("The Free plan includes %d %s a day. It resets at midnight, or you can go Pro for unlimited practice.", *limit, c.Title))
+	return apperr.New(402, "PLAN_LIMIT", fmt.Sprintf("%s: the Free plan includes %d a day. It resets at midnight, or you can go Pro for unlimited practice.", c.Title, *limit))
 }
 
 // StartInput is what the learner chose.
