@@ -26,6 +26,23 @@ func (w words) in(language string) string {
 	return w.en
 }
 
+// letter names an option the way the learner sees it on the screen.
+func letter(option, language string) string {
+	if language == "bn" {
+		return strings.NewReplacer("A", "ক", "B", "খ", "C", "গ", "D", "ঘ").Replace(option)
+	}
+	return option
+}
+
+// digits writes the numbers of our own sentences in Bangla. Never use it for text from the
+// question bank, because names such as H2O or IPv4 must stay as they are.
+func digits(text, language string) string {
+	if language == "bn" {
+		return strings.NewReplacer("0", "০", "1", "১", "2", "২", "3", "৩", "4", "৪", "5", "৫", "6", "৬", "7", "৭", "8", "৮", "9", "৯").Replace(text)
+	}
+	return text
+}
+
 // tip is the help we can give for a whole subject.
 type tip struct{ example, memory words }
 
@@ -76,7 +93,7 @@ func (Coach) Explain(_ context.Context, r ExplainRequest) (Explanation, error) {
 	if !known {
 		help = general
 	}
-	right := q.Correct + ") " + q.Option(q.Correct)
+	right := letter(q.Correct, l) + ") " + q.Option(q.Correct)
 	out := Explanation{
 		Summary:    fmt.Sprintf(words{"The correct answer is %s.", "সঠিক উত্তর %s।"}.in(l), right),
 		WhyCorrect: q.Explanation,
@@ -93,8 +110,8 @@ func (Coach) Explain(_ context.Context, r ExplainRequest) (Explanation, error) {
 		out.WhyWrong = words{"You left this one empty, so you lost no marks. Now that you know it, answer it next time.", "আপনি এটি ফাঁকা রেখেছিলেন, তাই নম্বর কাটেনি। এখন জানলেন, পরের বার উত্তর দিন।"}.in(l)
 	} else {
 		out.WhyWrong = fmt.Sprintf(words{"You chose %s. It does not answer what the question asks. Compare it with %s and look for the word that makes the difference.",
-			"আপনি %s বেছেছেন। প্রশ্নে যা চাওয়া হয়েছে, এটি তার উত্তর নয়। %s-এর সঙ্গে মিলিয়ে দেখুন, কোন শব্দটি পার্থক্য গড়ে দেয়।"}.in(l),
-			r.Selected+") "+q.Option(r.Selected), right)
+			"আপনি %s বেছেছেন। প্রশ্নে যা চাওয়া হয়েছে, এটি তার উত্তর নয়। সঠিক উত্তরটির পাশে রেখে দেখুন: %s। কোন শব্দটি পার্থক্য গড়ে দেয়?"}.in(l),
+			letter(r.Selected, l)+") "+q.Option(r.Selected), right)
 	}
 	return out, nil
 }
@@ -139,14 +156,14 @@ func (Coach) Strategy(_ context.Context, r StrategyRequest) (Strategy, error) {
 		return out, errBadOutput // the service asks for more practice before it comes here
 	}
 	for _, s := range focus {
-		out.Weaknesses = append(out.Weaknesses, Point{Title: name(s), SubjectID: s.SubjectID, Accuracy: s.Accuracy, AtStake: s.MarksAtStake, Detail: fmt.Sprintf(
+		out.Weaknesses = append(out.Weaknesses, Point{Title: name(s), SubjectID: s.SubjectID, Accuracy: s.Accuracy, AtStake: s.MarksAtStake, Detail: digits(fmt.Sprintf(
 			words{"You got %.0f%% right. About %.0f marks are at stake here in the real exam. Start with: %s.", "আপনি %.0f%% ঠিক করেছেন। আসল পরীক্ষায় এখানে প্রায় %.0f নম্বর ঝুঁকিতে। শুরু করুন: %s।"}.in(l),
-			s.Accuracy*100, s.MarksAtStake, weakTopics(s.SubjectID))})
+			s.Accuracy*100, s.MarksAtStake, weakTopics(s.SubjectID)), l)})
 	}
 	at := func(i int) contracts.Tally { return focus[i%len(focus)] } // repeats when there are fewer than three
-	study := words{"Read the basics of %s for 30 minutes, then do one Daily Practice set in this subject.", "৩০ মিনিট %s-এর মূল বিষয় পড়ুন, তারপর এই বিষয়ে একটি ডেইলি প্র্যাকটিস দিন।"}.in(l)
-	again := words{"Write down the rules you missed in %s, then practise again without notes.", "%s-এ যে নিয়মগুলো ভুল হয়েছে সেগুলো লিখুন, তারপর না দেখে আবার অনুশীলন করুন।"}.in(l)
-	out.Headline = fmt.Sprintf(words{"Put your first hours into %s. It can win you the most marks.", "প্রথম সময়টুকু %s-এ দিন। এখান থেকেই সবচেয়ে বেশি নম্বর বাড়তে পারে।"}.in(l), name(focus[0]))
+	study := words{"Read the basics of %s for 30 minutes, then do one Daily Practice set in this subject.", "%s: মূল বিষয়গুলো ৩০ মিনিট পড়ুন, তারপর এই বিষয়ে একটি ডেইলি প্র্যাকটিস দিন।"}.in(l)
+	again := words{"Write down the rules you missed in %s, then practise again without notes.", "%s: যে নিয়মগুলো ভুল হয়েছে সেগুলো লিখুন, তারপর না দেখে আবার অনুশীলন করুন।"}.in(l)
+	out.Headline = fmt.Sprintf(words{"Put your first hours into %s. It can win you the most marks.", "সবার আগে ধরুন %s। এখান থেকেই সবচেয়ে বেশি নম্বর বাড়তে পারে।"}.in(l), name(focus[0]))
 	out.DailyPlan = []DayPlan{
 		{1, name(at(0)), fmt.Sprintf(study, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},
 		{2, name(at(0)), fmt.Sprintf(again, weakTopics(at(0).SubjectID)), contracts.ModeDailyPractice, at(0).SubjectID},

@@ -116,7 +116,7 @@ func TestGeminiInstructions(t *testing.T) {
 		t.Error("the English instructions contain the Bangla rule")
 	}
 	_, _ = g.Strategy(ctx, StrategyRequest{Stats: stats, Language: "bn"})
-	expect("plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "Grammar", "40%")
+	expect("plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "Grammar", "৪০%")
 }
 
 func TestGeminiRefusesBadAnswers(t *testing.T) {

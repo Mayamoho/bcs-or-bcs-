@@ -71,7 +71,7 @@ var (
 
 // rulesVersion is stored with each answer. Raise it after changing the rules or the data
 // below: older answers are then written again when a learner asks.
-const rulesVersion = 5
+const rulesVersion = 6
 
 // The question text comes from our own bank, but it is still treated as data. That
 // way a strange question cannot give the model new orders.
@@ -91,7 +91,7 @@ const planRules = `You write texts for a study plan for a Bangladesh Civil Servi
 // app always uses the polite one, so the model must use it too.
 func writing(code string) string {
 	if code == "bn" {
-		return `Write in Bangla (Bengali script). Address the learner only as "আপনি" with the matching polite verbs, never as "তুমি".`
+		return `Write in Bangla (Bengali script). Address the learner only as "আপনি" with the matching polite verbs, never as "তুমি". Write numbers with Bengali digits, except in names and formulas such as H2O or IPv4. Call the options ক, খ, গ and ঘ, not A, B, C and D.`
 	}
 	return `Write in English with Latin letters, also for Bangla names (Begum Rokeya, Sufia Kamal). Use Bengali letters only to quote a word from the question.`
 }
