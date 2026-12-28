@@ -125,7 +125,7 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
   // the shape that the cards of the real result page expect
   const review = questions.map((q, i): ReviewItem => {
     const a = answers[q.position];
-    return { ...q, question_id: q.id, topic: "", source: "", selected_option: a.selected, is_marked: a.marked, is_guess: a.guess, correct_option: r.items[i].correct_option, explanation: r.items[i].explanation };
+    return { ...q, question_id: q.id, subject_id: 0, topic: "", topic_bn: "", topic_id: 0, source: "", selected_option: a.selected, is_marked: a.marked, is_guess: a.guess, correct_option: r.items[i].correct_option, explanation: r.items[i].explanation };
   });
   // Guess Coach in small: marks won or lost with the answers flagged as guesses
   const guesses = review.filter((x) => x.is_guess);

@@ -18,7 +18,7 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
   await page.getByLabel("Password").fill("practice-52-daily");
   await page.route("**/auth/register", (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": `10.9.${Date.now() % 250}.${Math.floor(Math.random() * 250)}` } }));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Hello, Nadia" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Nadia$/ })).toBeVisible();
 
   // the first Start button belongs to the Quick Commute Run
   await page.getByRole("button", { name: "Start" }).first().click();
@@ -70,7 +70,7 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
   // the marks on the page follow the rule: +1, −0.5, 0
   await expect(page).toHaveURL(/\/result\//);
   await expect(page.getByText("Pass mark 50%")).toBeVisible();
-  const count = async (name: string) => Number(await page.locator("dl > div").filter({ has: page.getByText(name, { exact: true }) }).first().locator("dd").innerText());
+  const count = async (name: string) => parseInt(await page.locator("dt").filter({ hasText: name }).first().innerText()); // "2 Correct"
   const [correct, wrong, skipped] = [await count("Correct"), await count("Wrong"), await count("Skipped")];
   expect(correct + wrong).toBe(2);
   expect(skipped).toBe(48);
@@ -79,7 +79,7 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
 
   // every missed question waits in the vault, but retrying is part of Pro
   await page.getByRole("link", { name: "Mistake Vault" }).click();
-  await expect(page.getByRole("button", { name: `Waiting ${wrong + skipped}` })).toBeVisible();
+  await expect(page.getByText(`0 of ${wrong + skipped} mastered`).first()).toBeVisible();
   await expect(page.getByText("Pro lets you retry them")).toBeVisible();
   expect(errors).toEqual([]);
 });

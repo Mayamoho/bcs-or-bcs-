@@ -14,8 +14,8 @@ export const cx = (...names: (string | false | null | undefined)[]) => names.fil
 
 /** Four looks: the main action, a second choice, a dangerous action, and a plain text link. */
 const kinds = {
-  main: "bg-ink text-white active:bg-ink/85",
-  quiet: "border border-ink/25 bg-white text-ink active:bg-sheet",
+  main: "bg-desh text-white hover:bg-deep active:bg-deep",
+  quiet: "border border-desh/40 bg-white text-deep hover:bg-sheet active:bg-sheet",
   danger: "bg-bad text-white active:bg-bad/85",
   text: "text-print underline underline-offset-4",
 };
@@ -138,20 +138,6 @@ export function Bubble({ tone = "empty", size = "size-9", className, children }:
   );
 }
 
-/** A share (0 to 1) as a row of ten bubbles, for example 7 of 10 filled. */
-export function BubbleRow({ share }: { share: number }) {
-  const { t } = useText();
-  // 0.68 becomes 7 filled bubbles
-  const filled = Math.round(share * 10);
-  return (
-    <span role="img" aria-label={t("accuracy", { n: percent(share) })} className="flex gap-1">
-      {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} className={cx("size-3 rounded-full border-[1.5px]", i < filled ? tones.ink : tones.empty)} />
-      ))}
-    </span>
-  );
-}
-
 // ---------------------------------------------------------------- waiting and problems
 
 /** Shown while data loads. After five seconds it explains the slow start of the free server. */
@@ -225,9 +211,9 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
 /** Two or three choices of which one is active. */
 export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-full border border-ink/25 p-1">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-3xl border border-desh/30 bg-white p-1">
       {options.map(([key, text]) => (
-        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)} className={cx("min-h-10 rounded-full px-4 font-medium", key === value ? "bg-ink text-white" : "text-ink")}>
+        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)} className={cx("min-h-10 rounded-full px-4 font-medium", key === value ? "bg-desh text-white" : "text-ink")}>
           {text}
         </button>
       ))}

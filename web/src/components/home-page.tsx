@@ -1,25 +1,23 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { useExams, useMe, useSubjects, useSubscription } from "@/lib/session";
 import type { ModeStatus, Overview } from "@/lib/types";
+import { Saying, Today } from "./deshi";
 import { ExamList } from "./exam-list";
-import { Button, FormError, LinkButton, Load, Select } from "./ui";
+import { Missions } from "./missions";
+import { Journey } from "./progress-page";
+import { useStart } from "./start";
+import { Button, cx, FormError, LinkButton, Load, Select } from "./ui";
 
-/** Starts an exam and opens it. If one is running already, the API returns that one. */
-export function useStart() {
-  const router = useRouter();
-  return useMutation({
-    // sends the kind of exam, and the subject if one was chosen
-    mutationFn: (body: { mode: string; subject_id?: number }) => api<{ id: string }>("/attempts", "POST", body),
-    // opens the new exam
-    onSuccess: ({ id }) => router.push(`/exam/${id}`),
-  });
+/** Morning, afternoon or evening in Dhaka. */
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" }).format(new Date()));
+  return hour >= 4 && hour < 12 ? "goodMorning" : hour >= 12 && hour < 17 ? "goodNoon" : "goodEvening";
 }
 
 /** The start page of a learner. */
@@ -33,11 +31,12 @@ export function HomePage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   return (
     <>
-      {/* greets with the first name only */}
-      <h1>{t("hello", { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
+      <Today />
+      {/* greets with the first name only, by the time in Dhaka */}
+      <h1 className="mt-1">{t(greeting(), { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
       <p className="mt-1 text-soft">
         {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
-        {plan.data && <span className="ml-3 rounded-full border border-print/50 px-2.5 py-0.5 text-sm font-medium text-print">{t(plan.data.is_pro ? "pro" : "free")}</span>}
+        {plan.data && <span className="ml-3 rounded-md bg-gold-tint px-2.5 py-0.5 text-sm font-semibold text-deep">{t(plan.data.is_pro ? "pro" : "free")}</span>}
       </p>
       {/* the three kinds of exam that can be started here */}
       <Load query={exams}>
@@ -55,6 +54,14 @@ export function HomePage() {
           );
         }}
       </Load>
+      {/* the work for today, the journey so far, and a proverb */}
+      <div className="mt-9 grid gap-4 lg:grid-cols-2">
+        <div className="grid content-start gap-4">
+          <Missions />
+          <Saying />
+        </div>
+        <div>{!!overview.data?.exams && <Journey overview={overview.data} short />}</div>
+      </div>
       {/* the daily streak and the last three exams */}
       <section className="mt-9">
         <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -101,7 +108,7 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
         <Fact value={mode.duration_seconds / 60} unit={t("minutes")} />
         <Fact value={(mode.question_count * mode.marks_correct_x100) / 100} unit={t("marks")} />
       </dl>
-      {hero && <EmptySheet count={mode.question_count} />}
+      {hero && <SubjectMix />}
       {/* What the button does depends on the learner: continue, see the plans, or start. */}
       <div className="mt-4 grid gap-3">
         {mode.running_attempt_id ? (
@@ -159,13 +166,30 @@ function Fact({ value, unit }: { value: number; unit: string }) {
   );
 }
 
-/** The empty bubbles that wait for the learner: one per question. */
-function EmptySheet({ count }: { count: number }) {
+/** The ten subjects of an exam, each as wide as its marks in the official syllabus. */
+function SubjectMix() {
+  const { t, n, subject } = useText();
+  const subjects = (useSubjects().data ?? []).filter((s) => s.syllabus_marks > 0);
   return (
-    <div aria-hidden className="my-auto grid grid-cols-[repeat(25,minmax(0,1fr))] gap-1 pt-4 lg:grid-cols-10 lg:gap-x-3 lg:gap-y-2.5">
-      {Array.from({ length: Math.min(count, 100) }, (_, i) => (
-        <span key={i} className="aspect-square rounded-full border border-print/50 bg-white lg:aspect-auto lg:h-7" />
-      ))}
+    <div className="my-auto pt-5">
+      <p className="mb-2 text-sm text-soft">{t("mixOf")}</p>
+      {/* on a phone one bar is enough, so the start button stays in sight */}
+      <div aria-hidden className="flex h-5 gap-0.5 lg:hidden">
+        {subjects.map((s, i) => (
+          <span key={s.id} className={cx("rounded-sm", i % 2 ? "bg-desh/55" : "bg-desh")} style={{ flexGrow: s.syllabus_marks }} />
+        ))}
+      </div>
+      <ul className="hidden gap-1.5 text-sm lg:grid xl:grid-cols-2 xl:gap-x-5">
+        {subjects.map((s) => (
+          <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-2 leading-tight">
+            <span>{subject(s)}</span>
+            <span className="text-soft tabular-nums">{n(s.syllabus_marks)}</span>
+            <span aria-hidden className="col-span-2 mt-1 h-1 rounded bg-white">
+              <span className="block h-full rounded bg-desh/70" style={{ width: `${(s.syllabus_marks / 30) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

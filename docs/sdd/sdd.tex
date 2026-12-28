@@ -104,9 +104,9 @@ Every request follows the same path through four layers:
 Next.js web app&Screens, language switch, answer outbox, API proxy&None&The proxy makes the API same-origin, so session cookies stay first-party\\\addlinespace
 identity&Register, log in, refresh, log out, profile, user admin&users, refresh\_tokens&Hash work is limited to a few at a time to protect memory\\\addlinespace
 billing&Plans, partner codes, checkout, subscription state&plans, coupons, payments, subscriptions&Answers one question for others: is this learner Pro now?\\\addlinespace
-catalog&Subjects, topics, questions, CSV import, reports&subjects, topics, questions, question\_reports&Publishes a small cached index of question IDs for exam selection\\\addlinespace
+catalog&Subjects, topics, questions, sources, CSV import, reports&subjects, topics, questions, question\_sources, question\_reports&Publishes a small cached index of question IDs for exam selection\\\addlinespace
 exam&Rules, selection, attempts, saving, marking, expiry&exam\_configs, attempts, attempt\_questions&One engine for all modes; a selector per mode\\\addlinespace
-vault&Capture and mastery of missed questions&vault\_items&Listens to finished attempts\\\addlinespace
+vault&Missed and marked questions by subject, topic and set&vault\_items, saved\_questions&Listens to finished attempts\\\addlinespace
 insight&Breakdowns, progress, Guess Coach, Marks at Stake&None (reads only)&Pure calculations are separate from SQL\\\addlinespace
 ai&Explanations and strategies&ai\_explanations, ai\_strategies, ai\_usage&Provider chain with a circuit breaker\\\addlinespace
 admin&Settings, audit log, revenue, funnel&app\_settings, audit\_log, product\_events&Admin screens for other modules live in those modules\\
@@ -194,12 +194,14 @@ plans&code, price\_bdt, duration\_days&Whole taka; no fractions are sold\\\addli
 coupons&percent\_off, commission\_percent, max\_redemptions&The partner is a name, not a user\\\addlinespace
 payments&amounts, duration\_days, status, idempotency\_key&Price and duration are frozen at checkout\\\addlinespace
 subscriptions&starts\_at, ends\_at, revoked\_at&Pro means a row that covers the current time\\\addlinespace
-subjects, topics&name, syllabus\_marks&Marks follow the 200-mark BPSC syllabus\\\addlinespace
+subjects, topics&name, name\_bn, syllabus\_marks&Marks follow the 200-mark BPSC syllabus\\\addlinespace
 questions&body, options, correct\_option, explanation, simple\_example, source, deleted\_at&\texttt{external\_ref} makes seeding repeatable\\\addlinespace
+question\_sources&title, publisher, url&Pages that confirm the answer. Chosen by people, never by the AI\\\addlinespace
 exam\_configs&mode, question\_count, duration, marks, limits&Exactly one row per mode\\\addlinespace
 attempts&mode, status, started\_at, expires\_at, result&Holds its own copy of the marking rules\\\addlinespace
 attempt\_questions&position, correct\_option, selected\_option, is\_marked, is\_guess, client\_seq&The correct option is frozen at the start\\\addlinespace
 vault\_items&status, correct\_streak, last\_seen\_at&Updated in the submit transaction\\\addlinespace
+saved\_questions&user, question, saved\_at&Marked for review, until the learner removes the mark\\\addlinespace
 ai\_explanations&question, option, language, content, version&Shared by all learners. An answer from an older version of our instructions is written again\\\addlinespace
 ai\_strategies&user, stats\_hash, language, content, version&The same results give the same plan without a new request\\\addlinespace
 audit\_log&actor, action, entity&Append only\\
@@ -417,7 +419,8 @@ func Mark(answers []Answer, r Rules) Outcome {
 \draw[ar](a)to[bend left=18]node[lab]{correct}(b);\draw[ar](b)to[bend left=18]node[lab]{wrong or skipped}(a);\draw[ar](b)--node[lab]{correct}(m);\draw[ar](m)to[bend left=38]node[lab]{missed again in any exam}(a);
 \end{tikzpicture}\caption{Vault item states with the default target of two}\end{figure}
 \begin{enumerate}
-\item The \texttt{vault\_retry} selector takes active items, those not seen for the longest time first.
+\item The learner chooses a mix, a subject, a topic or a set. Sets are: missed three times or more, one right answer missing, left empty, not seen for a week, and marked for review.
+\item The \texttt{vault\_retry} selector takes the active items of this scope, those not seen for the longest time first.
 \item The attempt runs on the same engine as every other exam.
 \item On submission the observer updates each streak. Reaching the target marks the item mastered.
 \item Correct answers in other exams also count, because knowing the answer matters more than where it was given.
@@ -431,6 +434,8 @@ func Mark(answers []Answer, r Rules) Outcome {
 \item The answer must be valid JSON with all fields. Each text has at most 500 characters and only Bangla, Latin or Greek letters. Otherwise the built-in coach answers.
 \item Valid AI answers are stored for everyone. Built-in answers are not stored, so a key added later takes effect at once.
 \end{enumerate}
+\textbf{Sources.} Each explanation carries pages where the learner can check and deepen the answer. They come from \texttt{question\_sources} and not from the model, because models invent addresses. For the 196 seeded questions a script opened each page and searched it for the answer. Questions without a source offer a search in Banglapedia and Wikipedia.
+
 \textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the weak subjects, their order, the numbers, the focus of each day and the advice on guessing. Gemini receives this plan and writes only the headline, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
 
 \textbf{Failure and edge cases:}
@@ -445,6 +450,10 @@ Let $c$ and $w$ be the numbers of correct and wrong guesses. Guessing earned
 A guess with success probability $p$ is worth $p - 0.5(1-p)$, which is positive only when $p > \tfrac{1}{3}$. With admin rules the break-even is $\frac{\text{wrong}}{\text{correct}+\text{wrong}}$. The coach compares this with the learner's own accuracy and gives one instruction: keep guessing, guess only between two options, or skip.
 
 Marks at Stake ranks subjects by $\text{syllabus marks} \times (1 - \text{accuracy})$, where skipped questions count as not known. A weak 10-mark subject therefore ranks below an average 30-mark subject.
+
+\textbf{Expected score.} For subject $s$ with $m_s$ syllabus marks and $n_s$ practice answers of which $c_s$ were right and $w_s$ wrong, the app expects
+\[ \sum_s m_s \cdot \frac{c_s - 0.5\,w_s}{n_s} \]
+marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$ for the limited practice and $m_s v_s$ for the exam itself, where $v_s$ is the variance of one question. Subjects without practice count as zero, and the page says how many are known. The Progress page draws the score on Dhaka's metro line 6 with ten marks from station to station. It also says that no official cut mark is behind this scale.
 \section{Flow 8: Practice Without an Account}
 \flow{A visitor opens the first page or the mini exam at \texttt{/try}.}
 \begin{enumerate}

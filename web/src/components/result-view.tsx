@@ -1,42 +1,61 @@
 "use client";
-// The marked answer sheet: score, all bubbles, subjects, guesses and the answers. Admins see the same page.
+// The marked answer sheet: score, all questions, subjects, topics, guesses and the answers. Admins see the same page.
+import { Flag } from "lucide-react";
 import { useState } from "react";
 import { useText } from "@/lib/i18n";
-import type { Result, ReviewItem, Summary, Tally } from "@/lib/types";
+import { REAL } from "@/lib/stats";
+import type { Result, ReviewItem, Summary } from "@/lib/types";
+import { SplitBar } from "./bars";
 import { GuessPanel } from "./guess-panel";
 import { ReviewCard } from "./review-card";
-import { BubbleRow, cx, LinkButton, ProLock, Tabs } from "./ui";
+import { SubjectList, WeakTopics } from "./tally-lists";
+import { cx, LinkButton, ProLock, Tabs } from "./ui";
 
 /** What happened with one question. */
 const statusOf = (r: ReviewItem) => (r.selected_option === null ? "skipped" : r.selected_option === r.correct_option ? "correct" : "wrong");
 
 /** The whole result page. */
 export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: boolean }) {
-  const { t } = useText();
-  const { summary: s, review, topics } = result;
-  // wrong and skipped questions
-  const missed = review.filter((r) => statusOf(r) !== "correct");
-  // start with the mistakes, because they teach the most
-  const [show, setShow] = useState<"missed" | "all">(missed.length ? "missed" : "all");
-  // the answers that are on the page now
-  const visible = show === "missed" ? missed : review;
-
-  // Jumps to one answer. A correct answer is only on the page when all are shown.
-  const jump = (r: ReviewItem) => {
-    if (statusOf(r) === "correct") setShow("all");
-    setTimeout(() => document.getElementById(`q${r.position}`)?.scrollIntoView({ block: "start" })); // after React has drawn it
+  const { t, n, subject } = useText();
+  const { summary: s, review } = result;
+  // The lists that can be shown: mistakes first, because they teach the most.
+  const lists = {
+    missed: review.filter((r) => statusOf(r) !== "correct"),
+    marked: review.filter((r) => r.is_marked),
+    guessed: review.filter((r) => r.is_guess),
+    all: review,
   };
+  const [show, setShow] = useState<keyof typeof lists>(lists.missed.length ? "missed" : "all");
+  const [only, setOnly] = useState(0); // one subject, or 0 for all
+  const visible = lists[show].filter((r) => !only || r.subject_id === only);
+
+  // Jumps to one answer, or to the start of the list.
+  const scroll = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" })); // after React has drawn it
+  const jump = (r: ReviewItem) => {
+    setOnly(0);
+    if (statusOf(r) === "correct") setShow("all"); // a correct answer is only on the page when all are shown
+    else setShow("missed");
+    scroll(`q${r.position}`);
+  };
+  const see = (subjectId: number) => {
+    setShow("missed");
+    setOnly(subjectId);
+    scroll("review");
+  };
+  const tabs: [keyof typeof lists, string][] = [["missed", t("showWrong")], ["all", t("showAll")]];
+  if (lists.marked.length) tabs.push(["marked", `${t("showMarked")} ${n(lists.marked.length)}`]);
+  if (lists.guessed.length) tabs.push(["guessed", `${t("showGuessed")} ${n(lists.guessed.length)}`]);
 
   return (
-    <div className="grid gap-9">
-      {/* 1. The score and the marked sheet. */}
+    <div className="grid gap-12">
+      {/* 1. The score, where the marks went, and the marked sheet. */}
       <section>
         <ScoreHeader summary={s} />
         <Sheet review={review} onPick={jump} />
         {/* Learners read how many questions went to their vault. Admins do not need this. */}
-        {missed.length > 0 && !forAdmin && (
+        {lists.missed.length > 0 && !forAdmin && (
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <p className="font-medium">{t("saved14", { n: missed.length })}</p>
+            <p className="font-medium">{t("saved14", { n: lists.missed.length })}</p>
             <LinkButton href="/vault" kind="quiet">
               {t("vaultTitle")}
             </LinkButton>
@@ -44,31 +63,62 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
         )}
       </section>
 
-      {/* 2. Subjects on the left, topics and guesses on the right. */}
-      <div className="grid gap-9 lg:grid-cols-2">
+      {/* 2. Subjects with their topics. */}
+      <section>
+        <h2 className="mb-2 text-2xl">{t("bySubject")}</h2>
+        <SubjectList subjects={result.subjects} topics={result.topics} summary={s} onSee={see} readOnly={forAdmin} />
+      </section>
+
+      {/* 3. Weak topics on the left, marks and guesses on the right. */}
+      <div className="grid gap-12 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3">{t("bySubject")}</h2>
-          <TallyList items={result.subjects} />
-        </section>
-        <section>
-          <h2 className="mb-3">{t("byTopic")}</h2>
+          <h2 className="mb-2 text-2xl">{t("byTopic")}</h2>
           {/* topics are part of Pro */}
-          {result.is_pro ? <TallyList items={weakest(topics)} byTopic /> : <ProLock text={t("lockProgress")} />}
-          {result.guess && (
-            <div className="mt-7">
-              <h2 className="mb-3">{t("guessCoach")}</h2>
-              <GuessPanel report={result.guess} />
-            </div>
-          )}
+          {result.is_pro ? <WeakTopics topics={result.topics ?? []} summary={s} readOnly={forAdmin} /> : <ProLock text={t("lockProgress")} />}
         </section>
+        <div className="grid content-start gap-12">
+          <section>
+            <h2 className="mb-2 flex items-center gap-2 text-2xl">
+              <Flag className="size-5 fill-flag" aria-hidden />
+              {t("markedTitle")}
+            </h2>
+            {lists.marked.length ? (
+              <>
+                <p>{t("markedText", { n: lists.marked.length, r: lists.marked.filter((r) => statusOf(r) === "correct").length })}</p>
+                {!forAdmin && (
+                  <LinkButton href="/vault?set=saved" kind="quiet" className="mt-3">
+                    {t("openVault")}
+                  </LinkButton>
+                )}
+              </>
+            ) : (
+              <p className="text-soft">{t("markedNone")}</p>
+            )}
+          </section>
+          {result.guess && (
+            <section>
+              <h2 className="mb-2 text-2xl">{t("guessCoach")}</h2>
+              <GuessPanel report={result.guess} />
+            </section>
+          )}
+        </div>
       </div>
 
-      {/* 3. Every question with the right answer and its explanation. */}
-      <section>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2>{t("review")}</h2>
-          <Tabs label={t("review")} value={show} onChange={setShow} options={[["missed", t("showWrong")], ["all", t("showAll")]]} />
+      {/* 4. Every question with the right answer and its explanation. */}
+      <section id="review" className="scroll-mt-4">
+        <h2 className="mb-3 text-2xl">{t("review")}</h2>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Tabs label={t("review")} value={show} onChange={setShow} options={tabs} />
+          <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className="min-h-12 max-w-full rounded-full border border-desh/30 bg-white px-4">
+            <option value={0}>{t("allSubjects")}</option>
+            {result.subjects.map((x) => (
+              <option key={x.subject_id} value={x.subject_id}>
+                {subject(x)}
+              </option>
+            ))}
+          </select>
         </div>
+        {!visible.length && <p className="py-6 text-soft">{t("emptySet")}</p>}
         <ol className="grid gap-4">
           {visible.map((r) => (
             <li key={r.position} id={`q${r.position}`} className="scroll-mt-4">
@@ -81,16 +131,11 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
   );
 }
 
-/** The five weakest topics, without the ones that were all correct. */
-const weakest = (topics: Tally[] | null) =>
-  (topics ?? [])
-    .filter((x) => x.accuracy < 1)
-    .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)
-    .slice(0, 5);
-
-/** Score, percentage, passed or not, and the three counts. */
+/** Score, percentage, passed or not, and what brought and cost marks. */
 function ScoreHeader({ summary: s }: { summary: Summary }) {
   const { t, n, date, mode } = useText();
+  const seconds = (Date.parse(s.submitted_at) - Date.parse(s.started_at)) / 1000;
+  const minus = s.wrong * s.marks_wrong; // taken away for wrong answers
   return (
     <>
       <p className="text-soft">
@@ -106,62 +151,44 @@ function ScoreHeader({ summary: s }: { summary: Summary }) {
       <p className="mt-1 text-soft">{t("passMark", { n: s.pass_percent })}</p>
       {/* the time ran out, so the server ended the exam */}
       {s.status === "auto_submitted" && <p className="mt-1 text-soft">{t("autoSent")}</p>}
-      <dl className="mt-4 flex gap-7">
-        {/* one number each for correct, wrong and skipped */}
-        {(["correct", "wrong", "skipped"] as const).map((k) => (
-          <div key={k}>
-            <dd className="text-2xl font-bold tabular-nums">{n(s[k])}</dd>
-            <dt className="flex items-center gap-1.5 text-sm text-soft">
-              <span aria-hidden className={cx("size-3 rounded-full border-2", marks[k])} />
-              {t(k)}
-            </dt>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-5 max-w-2xl">
+        <h2 className="mb-2 text-base">{t("wonLost")}</h2>
+        <SplitBar tally={{ ...s, before: null }} tall />
+        {/* one number each for right, wrong and empty */}
+        <dl className="mt-2 grid grid-cols-3 gap-3">
+          {([["correct", s.correct, `+${n(s.correct * s.marks_right)}`], ["wrong", s.wrong, minus ? `−${n(minus)}` : n(0)], ["skipped", s.skipped, n(0)]] as const).map(([k, count, marks]) => (
+            <div key={k}>
+              <dt className="text-sm text-soft">
+                <b className="text-lg text-ink tabular-nums">{n(count)}</b> {t(k)}
+              </dt>
+              <dd className={cx("text-2xl font-bold tabular-nums", k === "correct" ? "text-good" : k === "wrong" ? "text-bad" : "text-soft")}>{marks}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2">{minus > 0 ? t("ifEmpty", { n: minus, m: s.score + minus }) : t("noLoss")}</p>
+        {seconds > 0 && <p className="text-soft">{t("tempo", { m: Math.max(Math.round(seconds / 60), 1), s: Math.max(Math.round(seconds / s.question_count), 1), r: REAL.secondsEach })}</p>}
+      </div>
     </>
   );
 }
 
 // Three states that differ in fill and line, not only in colour.
 const marks = {
-  correct: "border-good bg-good text-white",
+  correct: "border-desh bg-desh text-white",
   wrong: "border-bad bg-bad-tint text-bad line-through",
   skipped: "border-line bg-white text-soft",
 };
 
-/** The whole answer sheet. A tap opens the answer. */
+/** All questions as small tiles. A tap opens the answer. */
 export function Sheet({ review, onPick }: { review: ReviewItem[]; onPick: (r: ReviewItem) => void }) {
   const { t, n } = useText();
   return (
-    <div className="mt-5 grid grid-cols-10 gap-1 rounded-xl border-2 border-line bg-sheet p-2.5 sm:p-4 lg:grid-cols-[repeat(25,minmax(0,1fr))]">
+    <div className="mt-5 grid grid-cols-10 gap-1 sm:grid-cols-[repeat(20,minmax(0,1fr))] lg:grid-cols-[repeat(25,minmax(0,1fr))]">
       {review.map((r) => (
-        <button key={r.position} type="button" onClick={() => onPick(r)} aria-label={`${n(r.position)}, ${t(statusOf(r))}`} className={cx("flex aspect-square w-full max-w-10 items-center justify-center justify-self-center rounded-full border-2 text-sm font-semibold tabular-nums", marks[statusOf(r)])}>
+        <button key={r.position} type="button" onClick={() => onPick(r)} aria-label={`${n(r.position)}, ${t(statusOf(r))}`} className={cx("flex h-8 w-full items-center justify-center rounded-md border text-sm font-semibold tabular-nums", marks[statusOf(r)])}>
           {n(r.position)}
         </button>
       ))}
     </div>
-  );
-}
-
-/** Subjects or topics, each with ten bubbles and "correct / all". */
-function TallyList({ items, byTopic }: { items: Tally[]; byTopic?: boolean }) {
-  const text = useText();
-  return (
-    <ul className="grid gap-3">
-      {items.map((x) => (
-        <li key={`${x.subject_id}-${x.topic ?? ""}`} className="flex items-center justify-between gap-3">
-          <span className="min-w-0 leading-tight">
-            {byTopic ? x.topic : text.subject(x)}
-            {byTopic && <span className="block text-sm text-soft">{text.subject(x)}</span>}
-          </span>
-          <span className="flex shrink-0 items-center gap-3">
-            <BubbleRow share={x.accuracy} />
-            <span className="w-11 text-right tabular-nums">
-              {text.n(x.correct)}/{text.n(x.total)}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }

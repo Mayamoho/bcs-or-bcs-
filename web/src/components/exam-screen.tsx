@@ -92,7 +92,7 @@ export function ExamScreen({ id }: { id: string }) {
         </header>
 
         {/* a new `key` gives every question a fresh start, so nothing of the last one stays */}
-        <Question key={question.position} question={question} answer={answer} onChange={(change) => runner.change(question.position, change)} />
+        <Question key={question.position} question={question} answer={answer} onChange={(change) => runner.change(question.position, change)} notes />
 
         {/* stays at the bottom, near the thumb */}
         <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -196,7 +196,7 @@ export function Ticks({ questions, answers, index }: { questions: ExamQuestion[]
 }
 
 /** One question with its four bubbles. */
-export function Question({ question, answer, onChange }: { question: ExamQuestion; answer: Answer; onChange: (change: Partial<Answer>) => void }) {
+export function Question({ question, answer, onChange, notes }: { question: ExamQuestion; answer: Answer; onChange: (change: Partial<Answer>) => void; notes?: boolean }) {
   const { t, subject } = useText();
   const letter = useLetter();
   return (
@@ -236,6 +236,10 @@ export function Question({ question, answer, onChange }: { question: ExamQuestio
           </>
         )}
       </div>
+      {/* what happens with a mark or a guess after the exam */}
+      {notes && (answer.marked || (answer.guess && answer.selected)) && (
+        <p className="mt-2 text-sm text-soft lg:max-w-2xl">{[answer.marked && t("markNote"), answer.guess && answer.selected && t("guessNote")].filter(Boolean).join(" ")}</p>
+      )}
     </section>
   );
 }
@@ -249,7 +253,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
   );
 }
 
-/** All questions as bubbles, with their state. */
+/** All questions as tiles, with their state. */
 export function Palette({ questions, answers, index, onGo, onSubmit }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number; onGo: (i: number) => void; onSubmit: () => void }) {
   const { t, n } = useText();
   const counts = countAnswers(answers);
@@ -258,10 +262,10 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
       {/* what the three signs mean, with their numbers */}
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <li className="flex items-center gap-1.5">
-          <Bubble tone="ink" size="size-4" /> {n(counts.answered)} {t("answered")}
+          <span aria-hidden className="size-4 rounded bg-ink" /> {n(counts.answered)} {t("answered")}
         </li>
         <li className="flex items-center gap-1.5">
-          <Bubble size="size-4" /> {n(counts.left)} {t("notAnswered")}
+          <span aria-hidden className="size-4 rounded border-2 border-desh/60" /> {n(counts.left)} {t("notAnswered")}
         </li>
         <li className="flex items-center gap-1.5">
           <Flag className="size-4 fill-flag" aria-hidden /> {n(counts.marked)} {t("marked")}
@@ -274,11 +278,9 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           // read aloud by screen readers, for example "7, answered, marked"
           const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
           return (
-            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className="relative flex h-11 items-center justify-center">
-              <Bubble tone={a.selected ? "ink" : "empty"} size="size-10" className={cx("tabular-nums", i === index && "ring-3 ring-print/50 ring-offset-1")}>
-                {n(q.position)}
-              </Bubble>
-              {a.marked && <Flag className="absolute top-0 right-0 size-4 fill-flag" aria-hidden />}
+            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded-lg border-2 font-semibold tabular-nums", a.selected ? "border-ink bg-ink text-white" : "border-desh/40 bg-white text-desh", i === index && "ring-3 ring-gold ring-offset-1")}>
+              {n(q.position)}
+              {a.marked && <Flag className="absolute -top-1 -right-1 size-4 fill-flag text-ink" aria-hidden />}
             </button>
           );
         })}

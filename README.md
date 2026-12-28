@@ -4,7 +4,7 @@
 
 A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, and meet their mistakes again in the **Mistake Vault** until they master them. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
-![Home, exam in Bangla, result, subjects and progress on a phone](docs/screenshots/phone.png)
+![Home, a result by subject, the vault by topic, the expected score and the target sliders on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
@@ -80,13 +80,18 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 | Marking | +1, −0.5, 0, calculated with whole numbers |
 | Exam screen | Previous, Next, question palette, Mark for Review, confirmation before submitting |
 | Timer | Lives on the server. A refresh, a locked phone or a wrong phone clock cannot change it |
-| Results | Score, percentage, pass or fail, subjects, topics, every answer explained |
-| Mistake Vault | Wrong and skipped questions return until answered correctly twice in a row |
-| AI | "Explain simply" on missed questions, and a personal seven-day plan |
+| Results | Score, percentage, pass or fail, where the marks went, subjects with their topics and earlier averages, every answer explained |
+| Mistake Vault | Wrong and skipped questions, sorted by subject and topic. Each topic can be retried on its own until every question was right twice in a row |
+| AI | "Explain simply" on missed questions with checked sources to read more, weakness analysis, and a personal seven-day plan |
 | Admin | Questions, subjects, users, subscriptions, results, exam rules, limits, plans |
 
 **Our own additions**
 
+- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date, a proverb for each day, the colours of the flag and the pattern of a jamdani. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, past the PSC in Agargaon to the station "Bangladesh Secretariat".
+- **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range. Sliders show what a better subject would be worth.
+- **Topic map, study calendar and work for today.** Every topic with its worth in real marks, twelve weeks of activity, and two or three exercises that fit the day.
+- **Marked questions stay.** "Mark for Review" keeps a question in the vault after the exam, also when the answer was right.
+- **Checked sources.** 252 pages confirm the answers of 193 of our 196 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer.
 - **Try before you sign up.** The first page starts every visit with another question of the supplied dataset and explains each answer. `/try` is a real five-minute exam with ten questions, one from each subject. Nothing is stored.
 - **Guess Coach.** Tap "I'm guessing" while you answer. The app measures whether *your* guesses win or lose marks. With −0.5 per wrong answer, guessing pays only above one in three.
 - **Marks at Stake.** Ranks subjects by the marks they would probably cost you in the real exam, not only by accuracy.
@@ -195,7 +200,7 @@ Three rules live in the database itself, so no race condition can break them:
 ## Mistake Vault logic
 
 1. When an exam ends, every wrong or skipped question enters the vault in the same transaction as the result.
-2. A retry takes up to 20 active questions, the ones not seen for the longest time first.
+2. A retry takes up to 20 active questions, the ones not seen for the longest time first. It can be limited to a subject, a topic or a set: missed three times or more, one right answer missing, left empty, not seen for a week, marked for review.
 3. A correct answer adds one to the streak. A wrong or skipped answer sets it back to zero.
 4. Two correct answers in a row make the question **mastered**. An admin can change this number.
 5. Missing a mastered question in any later exam makes it active again.
@@ -217,6 +222,7 @@ flowchart LR
 - **The key stays on the server.** It is read from `GEMINI_API_KEY` in the Go API. The browser never receives it, and CI searches the browser files for it.
 - **Fallback mode.** Without a key, or when Gemini fails twice or writes something too long or unreadable, the built-in coach answers with a hand-written everyday example for each question and a plan calculated from the learner's results. After three failures in a row, Gemini is skipped for a minute, so learners do not wait for a broken service.
 - **Our code decides, the AI writes.** For the study plan the API itself chooses the weak subjects, their order, the numbers and the advice on guessing. Gemini only writes the headline, tips and tasks around these facts. In a live test it had claimed that 39% is below 33%.
+- **Sources come from people.** Language models often invent addresses, and Google Search in the Gemini API is not part of the free tier. So the links under an explanation come from our question bank. Admins can change them for each question.
 - **Saving cost.** An explanation is stored for the question, the chosen option and the language. The next learner with the same mistake gets it at once. Answers also store the version of our instructions, so after a change old answers are replaced by themselves.
 - **Privacy.** Prompts contain question text and numbers, never a name or email. On the free tier Google may use this content to improve its products.
 - Each answer says whether the AI or the built-in coach wrote it.

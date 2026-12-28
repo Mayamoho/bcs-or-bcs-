@@ -103,7 +103,7 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
         onSubmit={(e) => {
           const f = readForm(e);
           // PUT changes an existing question, POST adds a new one
-          save.mutate({ path: `/admin/questions${q ? `/${q.id}` : ""}`, method: q ? "PUT" : "POST", body: { correct_option: "", ...f, topic_id: Number(f.topic_id) } });
+          save.mutate({ path: `/admin/questions${q ? `/${q.id}` : ""}`, method: q ? "PUT" : "POST", body: { correct_option: "", ...f, topic_id: Number(f.topic_id), sources: readSources(String(f.sources ?? "")) } });
         }}
       >
         <Select label="Topic" name="topic_id" defaultValue={q?.topic_id ?? ""} error={fieldError(save.error, "topic_id")}>
@@ -139,12 +139,21 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
         </fieldset>
         <TextArea label="Explanation" name="explanation" defaultValue={q?.explanation} error={fieldError(save.error, "explanation")} />
         <TextArea label="Simple example" name="simple_example" hint="An everyday comparison. The built-in coach shows it when the AI service is not available." defaultValue={q?.simple_example} error={fieldError(save.error, "simple_example")} />
+        <TextArea label="Sources" name="sources" rows={3} hint="Pages that confirm the answer, one per line: title | publisher | https://..." defaultValue={q?.sources?.map((s) => [s.title, s.publisher, s.url].join(" | ")).join("\n")} error={fieldError(save.error, "sources")} />
         <FormError error={save.error} />
         <FormButtons busy={save.isPending} onCancel={onClose} />
       </form>
     </Dialog>
   );
 }
+
+/** Turns "title | publisher | address" lines into sources. The API checks them. */
+export const readSources = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.split("|").map((part) => part.trim()))
+    .filter((parts) => parts.some(Boolean))
+    .map((parts) => ({ title: parts[0], publisher: parts.length > 2 ? parts[1] : "", url: parts.length > 1 ? parts[parts.length - 1] : "" }));
 
 /** Reads a CSV file, then shows which rows were added and which have a problem. */
 function ImportForm({ onClose }: { onClose: () => void }) {

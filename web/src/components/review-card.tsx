@@ -1,16 +1,17 @@
 "use client";
 // One answered question after the exam, with the AI explanation and the report form.
 import { useMutation } from "@tanstack/react-query";
-import { Lock, Sparkles } from "lucide-react";
+import { Flag, Lock, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type AiAnswer, type Explanation, type ReviewItem } from "@/lib/types";
+import { Sources } from "./sources";
 import { Bubble, Button, cx, Dialog, FormError, LinkButton, Select, TextArea, useLetter } from "./ui";
 
 /** One question: the options, the explanation, the AI button and the report link. */
 export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: ReviewItem; attemptId: string; isPro: boolean; forAdmin?: boolean }) {
-  const { t, n, lang, subject } = useText();
+  const { t, n, lang, subject, topic } = useText();
   const letter = useLetter();
   // is the report window open?
   const [reporting, setReporting] = useState(false);
@@ -20,8 +21,9 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
   const explain = useMutation({ mutationFn: () => api<AiAnswer<Explanation>>("/ai/explain", "POST", { attempt_id: attemptId, position: r.position, language: lang }) });
   return (
     <article className="rounded-xl border border-line p-4 sm:p-5">
-      <p className="text-sm text-soft">
-        {n(r.position)}. {[subject(r), r.topic].filter(Boolean).join(", ")}
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
+        {r.is_marked && <Flag className="size-4 fill-flag text-ink" aria-label={t("marked")} />}
+        {n(r.position)}. {[subject(r), topic(r)].filter(Boolean).join(", ")}
       </p>
       <h3 className="mt-1 mb-3 text-lg whitespace-pre-line">{r.body}</h3>
       {/* The four options. Green is the right answer, red is a wrong choice. */}
@@ -68,14 +70,14 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
       <div className="mt-3 empty:hidden">
         <FormError error={explain.error} />
       </div>
-      {explain.data && <ExplanationBox answer={explain.data} />}
+      {explain.data && <ExplanationBox answer={explain.data} question={r.body} />}
       {reporting && <ReportDialog questionId={r.question_id} onClose={() => setReporting(false)} />}
     </article>
   );
 }
 
 /** The answer of the AI Coach, part by part, and who wrote it. */
-function ExplanationBox({ answer }: { answer: AiAnswer<Explanation> }) {
+function ExplanationBox({ answer, question }: { answer: AiAnswer<Explanation>; question: string }) {
   const { t } = useText();
   const e = answer.content;
   // title in the dictionary, then the text
@@ -94,6 +96,8 @@ function ExplanationBox({ answer }: { answer: AiAnswer<Explanation> }) {
             </div>
           ))}
       </dl>
+      <hr className="stitch my-3" />
+      <Sources items={answer.sources} search={question} />
       <p className="mt-3 text-sm text-soft">{t(answer.origin === "gemini" ? "byGemini" : "byCoach")}</p>
     </section>
   );

@@ -3,6 +3,7 @@
 // the guess trainer and the walkthrough film.
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { RideDemo } from "@/components/deshi";
 import { GuessTrainer } from "@/components/guess-trainer";
 import { PublicHeader } from "@/components/shell";
 import { LinkButton } from "@/components/ui";
@@ -26,7 +27,7 @@ export default function LandingPage() {
         {/* headline, buttons and the endless questions */}
         <section className="mx-auto grid max-w-5xl gap-8 px-4 pt-6 pb-14 md:grid-cols-2 md:gap-14 md:pt-14">
           <div>
-            <h1 className="text-4xl sm:text-5xl">{t("heroTitle")}</h1>
+            <h1 className="font-sign text-5xl leading-tight font-normal text-deep sm:text-6xl sm:leading-tight">{t("heroTitle")}</h1>
             <p className="mt-4 max-w-md text-lg text-soft">{t("heroText")}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton href="/register">{t("startFree")}</LinkButton>
@@ -44,7 +45,8 @@ export default function LandingPage() {
         </section>
 
         {/* two more things to try, both without an account */}
-        <section className="border-y border-line bg-sheet">
+        <section className="bg-sheet">
+          <div aria-hidden className="jamdani pt-1" />
           <div className="mx-auto max-w-5xl px-4 py-12">
             <h2 className="text-2xl">{t("tryTitle")}</h2>
             <div className="mt-6 grid gap-10 md:grid-cols-2 md:gap-14">
@@ -54,6 +56,17 @@ export default function LandingPage() {
                 <LinkButton href="/try">{t("miniStart")}</LinkButton>
               </div>
               <GuessTrainer />
+            </div>
+          </div>
+        </section>
+
+        {/* the ride to the goal: what the scores mean */}
+        <section className="bg-deep text-white">
+          <div className="mx-auto max-w-5xl px-4 py-12">
+            <h2 className="text-2xl">{t("onRoute")}</h2>
+            <p className="mt-1 max-w-prose text-white/90">{t("lineNote")}</p>
+            <div className="mt-6">
+              <RideDemo />
             </div>
           </div>
         </section>

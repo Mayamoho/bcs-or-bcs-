@@ -15,6 +15,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "line",
   use: {
     baseURL: address,
+    // The app speaks Bangla first. Most tests read the English texts, some switch the language.
+    storageState: { cookies: [], origins: [{ origin: address, localStorage: [{ name: "bcs-lang", value: "en" }] }] },
     channel: process.env.E2E_CHANNEL, // "msedge" uses the installed Edge, empty uses Playwright's Chromium
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

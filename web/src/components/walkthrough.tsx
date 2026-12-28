@@ -3,14 +3,14 @@
 // says in words what it shows. That helps people who cannot see the film, too.
 import { useRef, useState } from "react";
 import { useText } from "@/lib/i18n";
-import { Bubble, cx } from "./ui";
+import { cx } from "./ui";
 
 // [start in seconds, title, text]
 const chapters = [
   [0, "w1", "w1t"],
-  [19, "w2", "w2t"],
-  [55, "w3", "w3t"],
-  [86.6, "w4", "w4t"],
+  [16.2, "w2", "w2t"],
+  [55.4, "w3", "w3t"],
+  [85.6, "w4", "w4t"],
 ] as const;
 
 export function Walkthrough() {
@@ -47,8 +47,10 @@ export function Walkthrough() {
       <ol className="grid content-start gap-2">
         {chapters.map(([start, title, text], i) => (
           <li key={title}>
-            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-xl border p-3 text-left", i === now ? "border-ink bg-ink/5" : "border-line")}>
-              <Bubble tone={i === now ? "ink" : "empty"}>{n(i + 1)}</Bubble>
+            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-xl border p-3 text-left", i === now ? "border-desh bg-sheet" : "border-line")}>
+              <span aria-hidden className={cx("w-7 text-center font-sign text-3xl leading-none", i === now ? "text-desh" : "text-soft")}>
+                {n(i + 1)}
+              </span>
               <span className="min-w-0">
                 <span className="block font-semibold">{t(title)}</span>
                 <span className="block text-sm text-soft">{t(text)}</span>

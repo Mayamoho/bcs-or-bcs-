@@ -45,7 +45,7 @@ test("Pro turns mistakes into mastered questions", async ({ page }) => {
 
   // the vault offers a retry; two correct answers in a row are needed
   await page.goto("/vault");
-  await page.getByRole("button", { name: "Retry vault" }).click();
+  await page.getByRole("button", { name: /^Retry a mix of/ }).first().click();
   await expect(page).toHaveURL(/\/exam\//);
   const solve = async (id: string) => {
     const exam = await call<ExamView>(page.request, "GET", `/attempts/${id}`);
@@ -57,10 +57,11 @@ test("Pro turns mistakes into mastered questions", async ({ page }) => {
     await solve((await call<{ id: string }>(page.request, "POST", "/attempts", { mode: "vault_retry" })).id);
   }
   await page.goto("/vault");
+  await expect(page.getByText(/^[1-9]\d* of \d+ mastered$/).first()).toBeVisible();
+  await page.getByRole("button", { name: "See the questions" }).last().click();
   const mastered = page.getByRole("button", { name: /^Mastered [1-9]/ });
-  await expect(mastered).toBeVisible();
   await mastered.click();
-  await expect(page.getByRole("img", { name: "2 / 2" }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Mastered: 2 / 2" }).first()).toBeVisible();
 });
 
 test("Pro gets a simple explanation and a plan for the week", async ({ page }) => {
@@ -72,7 +73,7 @@ test("Pro gets a simple explanation and a plan for the week", async ({ page }) =
 
   await page.goto("/coach");
   await page.getByRole("button", { name: "Write my plan" }).click();
-  await expect(page.getByRole("heading", { name: "Seven days" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your seven days" })).toBeVisible();
 });
 
 test("Free sees what Pro offers instead of an error", async ({ page }) => {

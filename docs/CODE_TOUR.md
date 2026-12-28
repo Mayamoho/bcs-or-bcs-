@@ -31,14 +31,18 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 8. **`exam/service.go`, `Submit` and `finish`**: lock the exam, mark it, tell the vault. All in one transaction.
 9. **`exam/marking.go`, `Mark`**: +1, −0.5, 0 with whole numbers.
 10. **`exam/sweeper.go`**: ends exams whose learner closed the browser.
-11. **`vault/vault.go`, `OnAttemptFinished`**: updates the streaks.
-12. **`insight/calc.go`**: subjects, Marks at Stake and Guess Coach.
+11. **`vault/vault.go`, `OnAttemptFinished`**: updates the streaks and keeps marked questions. **`vault/shelves.go`** sorts the vault by subject, topic and set.
+12. **`insight/calc.go`**: subjects, Marks at Stake, Guess Coach and `Project`, the expected score of the real exam.
 13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/gemini.go`** holds our instructions to Gemini and the request.
-14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees.
+14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees. **`web/src/lib/stats.ts`** holds the calculations of the result, progress and coach pages, and **`web/src/lib/bangla.ts`** the Bangla calendar and the metro stations.
 15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the mini exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
 16. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
 
 ## Questions a reviewer may ask
+
+**How does the app know the score of the real exam?** For each subject it takes the marks per question of the last 20 exams and multiplies them with the marks in the official syllabus. The range has two parts: few practice answers say little, and the exam itself has good and bad luck. `TestProject` in `insight/calc_test.go` shows both.
+
+**Why do the sources not come from the AI?** A model may write an address that looks right and does not exist. People chose our pages, and a script opened every one and searched it for the answer. The explanation says so.
 
 **Why can a refresh not reset the timer?** The end time is one value in the database (`attempts.expires_at`). The browser gets `remaining_ms` and only counts down. It uses `performance.now()`, so changing the phone clock does nothing.
 
@@ -75,8 +79,11 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Change marks, time, question count, pass mark or limits | No code: Admin > Exam rules and limits |
 | Three correct answers in a row for the vault | No code: Admin > Exam rules and limits > Other limits |
 | Change how marks are calculated | `Mark` in `exam/marking.go`, then the table in `exam_test.go` |
-| Change the order of vault questions | `DueQuestions` in `vault/vault.go` (`ORDER BY`) |
-| Add a field to the profile | 1. a new migration with the next free number, now `00004_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Change the order of vault questions | `DueQuestions` in `vault/shelves.go` (`SortFunc`) |
+| Add a set to the vault | 1. a name in `contracts.go` 2. a case in `entry.in` and the lists in `vault/shelves.go` 3. `VAULT_SETS` in `types.ts` 4. title and text in `i18n.ts` |
+| Start in English instead of Bangla | `current` and `useText` in `web/src/lib/i18n.ts` |
+| Add sources to a question | No code: Admin > Questions > Edit. For the question files: `api/seed/sources.csv` |
+| Add a field to the profile | 1. a new migration with the next free number, now `00005_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
 | Change a colour | the tokens at the top of `web/src/app/globals.css` |

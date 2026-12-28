@@ -1,7 +1,9 @@
 "use client";
 // The questions on the first page. A visitor can go on and on: every visit starts with
 // another question of the supplied dataset, and the score counts like in the real exam.
+import { TrainFront } from "lucide-react";
 import { useState } from "react";
+import { stations } from "@/lib/bangla";
 import questions from "@/lib/demo-questions.json";
 import { shuffled } from "@/lib/demo";
 import { useText } from "@/lib/i18n";
@@ -9,7 +11,7 @@ import { LETTERS, type Letter } from "@/lib/types";
 import { Bubble, Button, cx, LinkButton, useLetter } from "./ui";
 
 export default function QuestionStream() {
-  const { t, n } = useText();
+  const { t, n, lang } = useText();
   const letter = useLetter();
   const [deck] = useState(() => shuffled(questions)); // a new order whenever the page opens
   const [at, setAt] = useState(0); // which question is on the screen
@@ -18,6 +20,7 @@ export default function QuestionStream() {
   const q = deck[at % deck.length]; // after the last question it starts again
   const right = marks.filter(Boolean).length;
   const score = right - (marks.length - right) / 2; // +1 and −0.5
+  const ride = `${((right % stations.length) / (stations.length - 1)) * 100}%`; // after the last station it starts again
 
   const choose = (l: Letter) => {
     setChosen(l);
@@ -29,17 +32,20 @@ export default function QuestionStream() {
   };
   return (
     <div className="rounded-xl border-2 border-line bg-sheet p-5">
-      {/* The answer sheet of this visit: one bubble per answer, and the score. */}
-      <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
-        <span aria-hidden className="flex flex-wrap gap-1">
-          {marks.slice(-12).map((ok, i) => (
-            <Bubble key={i} tone={ok ? "good" : "bad"} size="size-3.5" />
-          ))}
-          {marks.length === 0 && <span className="font-medium text-print">{t("tryOne")}</span>}
-        </span>
-        <span role="status" className="shrink-0 font-bold tabular-nums">
-          {marks.length > 0 && t("yourScore", { n: signed(score, n) })}
-        </span>
+      {/* The ride of this visit: every right answer is one station on metro line 6. */}
+      <div className="mb-4 min-h-14">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium text-desh">{marks.length === 0 ? t("tryOne") : t("nextStop", { s: stations[(right + 1) % stations.length][lang] })}</span>
+          <span role="status" className="shrink-0 font-bold tabular-nums">
+            {marks.length > 0 && t("yourScore", { n: signed(score, n) })}
+          </span>
+        </div>
+        <div aria-hidden className="relative mx-3.5 mt-3 h-1.5 rounded bg-line">
+          <span className="absolute inset-y-0 left-0 rounded bg-gold transition-[width] duration-500" style={{ width: ride }} />
+          <span className="absolute top-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-md bg-sun text-white transition-[left] duration-500" style={{ left: ride }}>
+            <TrainFront className="size-4" />
+          </span>
+        </div>
       </div>
       <h2 className="mb-4 whitespace-pre-line">{q.body}</h2>
       <div key={at} className="grid gap-2">

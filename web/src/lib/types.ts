@@ -69,6 +69,8 @@ export type Summary = {
   skipped: number;
   score: number;
   full_marks: number;
+  marks_right: number; // for one right answer
+  marks_wrong: number; // lost by one wrong answer
   percentage: number;
   pass_percent: number;
   passed: boolean;
@@ -80,7 +82,9 @@ export type Tally = {
   subject_id: number;
   subject: string;
   subject_bn: string;
+  topic_id?: number;
   topic?: string;
+  topic_bn?: string;
   syllabus_marks?: number;
   total: number;
   correct: number;
@@ -88,6 +92,7 @@ export type Tally = {
   skipped: number;
   accuracy: number;
   marks_at_stake?: number;
+  before: number | null; // accuracy in earlier exams
 };
 /** What guessing earned or cost, for the Guess Coach. */
 export type GuessReport = {
@@ -108,7 +113,10 @@ export type ReviewItem = {
   question_id: number;
   subject: string;
   subject_bn: string;
+  subject_id: number;
   topic: string;
+  topic_bn: string;
+  topic_id: number;
   body: string;
   options: Record<Letter, string>;
   selected_option: Letter | null;
@@ -132,7 +140,23 @@ export type Overview = {
   subjects: Tally[] | null;
   topics: Tally[] | null;
   guess: GuessReport | null;
+  totals: { questions: number; minutes: number; lost_marks: number; pace_seconds: number; wrong_answers: number };
+  days: { date: string; exams: number; questions: number; minutes: number }[] | null;
+  projection: { score: number; low: number; high: number; subjects: number; marks: number } | null; // for the real exam
 };
+
+/** A page that confirms the answer of a question. */
+export type Source = { title: string; publisher: string; url: string };
+
+/** How many questions of a subject or a topic wait in the vault, and why. */
+export type VaultCount = { active: number; wrong: number; skipped: number; almost: number; mastered: number; saved: number };
+export type TopicShelf = VaultCount & { id: number; subject_id: number; name: string; name_bn: string; last_seen_at: string | null };
+export type SubjectShelf = VaultCount & { id: number; name: string; name_bn: string; syllabus_marks: number; topics: TopicShelf[] };
+/** Small groups of questions that belong together. */
+export const VAULT_SETS = ["stubborn", "almost", "skipped", "old", "saved"] as const;
+export type VaultSet = (typeof VAULT_SETS)[number];
+/** The vault sorted by subject and topic. */
+export type Shelves = VaultCount & { mastery_target: number; sets: Partial<Record<VaultSet, number>>; subjects: SubjectShelf[] };
 
 /** A question in the Mistake Vault with its progress. */
 export type VaultItem = {
@@ -140,12 +164,17 @@ export type VaultItem = {
   subject: string;
   subject_bn: string;
   topic: string;
+  topic_bn: string;
   body: string;
+  answer: string;
+  explanation: string;
+  sources: Source[];
+  mastered: boolean;
+  saved: boolean;
   correct_streak: number;
   wrong_count: number;
   skipped_count: number;
   last_seen_at: string;
-  mastered_at: string | null;
 };
 export type VaultPage = { active: number; mastered: number; mastery_target: number; list: List<VaultItem> };
 
@@ -154,13 +183,13 @@ export type Explanation = { summary: string; why_correct: string; why_wrong: str
 /** The study plan for seven days. */
 export type Strategy = {
   headline: string;
-  weaknesses: { title: string; detail: string }[];
+  weaknesses: { title: string; detail: string; subject_id: number; accuracy: number; marks_at_stake: number }[];
   strengths: string[];
-  daily_plan: { day: number; focus: string; task: string }[];
+  daily_plan: { day: number; focus: string; task: string; mode: Mode; subject_id: number }[];
   exam_tactic: string;
 };
 /** An answer of the AI Coach, and who wrote it. */
-export type AiAnswer<T> = { origin: "gemini" | "coach"; content: T };
+export type AiAnswer<T> = { origin: "gemini" | "coach"; content: T; sources?: Source[] };
 
 export type Plan = { code: string; name: string; price_bdt: number; duration_days: number; is_highlighted: boolean; is_active: boolean; sort_order: number };
 /** The price before and after a partner code, in taka. */
@@ -181,7 +210,7 @@ export type Subscription = { id: string; plan_code: string; plan_name: string; s
 /** Everything the account page shows about Pro. */
 export type SubscriptionStatus = { is_pro: boolean; pro_until: string | null; subscriptions: Subscription[]; payments: Payment[] };
 
-export type Topic = { id: number; subject_id: number; name: string; questions: number };
+export type Topic = { id: number; subject_id: number; name: string; name_bn: string; questions: number };
 export type Subject = { id: number; name: string; name_bn: string; syllabus_marks: number; sort_order: number; questions: number; topics: Topic[] };
 
 // ---- admin pages ----
@@ -205,6 +234,7 @@ export type AdminQuestion = {
   language: string;
   source: string;
   updated_at: string;
+  sources: Source[];
 };
 /** What happened with the rows of a CSV file. */
 export type ImportResult = { added: number; skipped: number; errors: { line: number; message: string }[] | null };

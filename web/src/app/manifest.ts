@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "BCS or BCS",
     short_name: "BCS or BCS",
-    description: "BCS preliminary practice with real marking",
+    description: "বিসিএস প্রিলিমিনারি প্রস্তুতি, আসল নেগেটিভ মার্কিংসহ",
     start_url: "/home",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#1a2350",
+    theme_color: "#006a4e",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

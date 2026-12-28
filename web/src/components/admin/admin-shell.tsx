@@ -43,7 +43,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 // "/admin" is the start of every address here, so it must match exactly
                 const active = href === "/admin" ? path === href : path.startsWith(href);
                 return (
-                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-full px-4 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "bg-ink font-semibold text-white" : "text-soft")}>
+                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-full px-4 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "bg-desh font-semibold text-white" : "text-soft")}>
                     {name}
                   </Link>
                 );

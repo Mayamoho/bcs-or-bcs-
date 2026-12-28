@@ -1,9 +1,8 @@
 "use client";
-// Two small charts made of HTML and SVG. A chart library would be larger than the whole page.
+// A small chart made of HTML and SVG. A chart library would be larger than the whole page.
 import Link from "next/link";
 import { useText } from "@/lib/i18n";
-import type { Summary, Tally } from "@/lib/types";
-import { percent } from "./ui";
+import type { Summary } from "@/lib/types";
 
 /** Scores of the last exams, oldest first. Every point opens its result. */
 export function TrendChart({ exams }: { exams: Summary[] }) {
@@ -51,30 +50,5 @@ export function TrendChart({ exams }: { exams: Summary[] }) {
         {last > 0 && <span>{date(exams[last].submitted_at)}</span>}
       </p>
     </div>
-  );
-}
-
-/** Marks that each subject would probably cost in the real exam. */
-export function StakeChart({ subjects }: { subjects: Tally[] }) {
-  const { t, n, subject } = useText();
-  // only subjects that cost marks, the most expensive one first
-  const rows = subjects.filter((s) => (s.marks_at_stake ?? 0) > 0).sort((a, b) => (b.marks_at_stake ?? 0) - (a.marks_at_stake ?? 0));
-  // the longest bar fills the whole width
-  const most = rows[0]?.marks_at_stake ?? 1;
-  return (
-    <ul className="grid gap-3">
-      {rows.map((s) => (
-        <li key={s.subject_id} title={t("accuracy", { n: percent(s.accuracy) })}>
-          <div className="flex justify-between gap-3">
-            <span>{subject(s)}</span>
-            <span className="font-semibold tabular-nums">{n(Math.round((s.marks_at_stake ?? 0) * 10) / 10)}</span>
-          </div>
-          <div aria-hidden className="mt-1 h-3">
-            <div className="h-full rounded-r bg-print" style={{ width: `${((s.marks_at_stake ?? 0) / most) * 100}%` }} />
-          </div>
-          <p className="text-sm text-soft">{t("accuracy", { n: percent(s.accuracy) })}</p>
-        </li>
-      ))}
-    </ul>
   );
 }

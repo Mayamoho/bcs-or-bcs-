@@ -114,7 +114,7 @@ function TopicForm({ topic: t, subjects, onClose }: { topic?: Topic; subjects: S
         onSubmit={(e) => {
           const f = readForm(e);
           // PUT changes, POST adds
-          save.mutate({ path: `/admin/topics${t ? `/${t.id}` : ""}`, method: t ? "PUT" : "POST", body: { name: f.name, subject_id: Number(f.subject_id) } });
+          save.mutate({ path: `/admin/topics${t ? `/${t.id}` : ""}`, method: t ? "PUT" : "POST", body: { name: f.name, name_bn: f.name_bn, subject_id: Number(f.subject_id) } });
         }}
       >
         <Select label="Subject" name="subject_id" defaultValue={t?.subject_id} error={fieldError(save.error, "subject_id")}>
@@ -125,6 +125,7 @@ function TopicForm({ topic: t, subjects, onClose }: { topic?: Topic; subjects: S
           ))}
         </Select>
         <Field label="Topic name" name="name" defaultValue={t?.name} error={fieldError(save.error, "name")} />
+        <Field label="Topic name in Bangla" name="name_bn" defaultValue={t?.name_bn} error={fieldError(save.error, "name_bn")} />
         <FormError error={save.error} />
         <FormButtons busy={save.isPending} onCancel={onClose} />
       </form>

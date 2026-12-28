@@ -7,16 +7,13 @@ import { useEffect, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { setLang, useText } from "@/lib/i18n";
 import { useMe } from "@/lib/session";
+import { BrandMark } from "./deshi";
 import { cx, Load, Loading } from "./ui";
 
-/** Two bubbles, one of them filled: the whole exam in one picture. */
 export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex min-h-12 items-center gap-2 text-lg font-bold font-stretch-[85%]">
-      <span aria-hidden className="flex gap-1">
-        <span className="size-3.5 rounded-full bg-ink" />
-        <span className="size-3.5 rounded-full border-2 border-print" />
-      </span>
+      <BrandMark />
       BCS or BCS
     </Link>
   );
@@ -40,6 +37,8 @@ export function PublicHeader() {
   // tells whether the visitor is logged in already
   const me = useMe();
   return (
+    <>
+    <div aria-hidden className="jamdani mt-1.5" />
     <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2">
       <Brand />
       <nav className="flex items-center">
@@ -53,6 +52,7 @@ export function PublicHeader() {
         </Link>
       </nav>
     </header>
+    </>
   );
 }
 
@@ -91,6 +91,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
     <RequireLogin>
+      <div aria-hidden className="jamdani mt-1.5" />
       {/* on a computer: menu on the left, page on the right */}
       <div className="mx-auto max-w-6xl md:grid md:grid-cols-[13rem_1fr]">
         <div className="flex items-center justify-between px-4 pt-1 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:gap-2 md:border-r md:border-line md:py-4">
@@ -104,7 +105,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
               // marks the page that is open
               const active = path.startsWith(href);
               return (
-                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-4 md:text-base", active ? "font-bold text-ink md:bg-sheet" : "text-soft")}>
+                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-4 md:text-base", active ? "font-bold text-desh md:bg-sheet" : "text-soft")}>
                   <Icon className="size-6 md:size-5" strokeWidth={active ? 2.5 : 1.75} aria-hidden />
                   {t(key)}
                 </Link>

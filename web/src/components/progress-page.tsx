@@ -1,21 +1,30 @@
 "use client";
-// Progress over all exams.
+// Progress over all exams: the journey to the goal, work done, targets, marks at stake and topics.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import type { List, Overview, Summary } from "@/lib/types";
-import { StakeChart, TrendChart } from "./charts";
+import { useSubjects } from "@/lib/session";
+import { REAL } from "@/lib/stats";
+import type { List, Overview, Shelves, Summary } from "@/lib/types";
+import { StudyCalendar } from "./calendar";
+import { TrendChart } from "./charts";
+import { MetroLine } from "./deshi";
 import { ExamList } from "./exam-list";
+import { GuessLab } from "./guess-lab";
 import { GuessPanel } from "./guess-panel";
-import { BubbleRow, LinkButton, Load, Pager, ProLock } from "./ui";
+import { Planner } from "./planner";
+import { StakeList, TopicMap } from "./stake";
+import { cx, LinkButton, Load, Pager, ProLock } from "./ui";
 
 /** The page with all results over time. */
 export function ProgressPage() {
-  const { t, n, subject } = useText();
-  // page of the exam list at the bottom
-  const [page, setPage] = useState(1);
+  const { t } = useText();
+  const [page, setPage] = useState(1); // page of the exam list at the bottom
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
+  const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
+  const subjects = useSubjects();
   // the old page of the list stays visible while the next one loads
   const history = useQuery({ queryKey: ["history", page], queryFn: () => api<List<Summary>>(`/attempts?page=${page}&size=10`), placeholderData: keepPreviousData });
   return (
@@ -30,65 +39,65 @@ export function ProgressPage() {
               <LinkButton href="/home">{t("takeExam")}</LinkButton>
             </div>
           ) : (
-            <>
-              {/* the three main numbers */}
-              <dl className="mt-4 flex flex-wrap gap-x-9 gap-y-3">
-                <Figure label={t("average")} value={`${n(Math.round(o.average_percent))}%`} />
-                <Figure label={t("best")} value={`${n(Math.round(o.best_percent))}%`} />
-                <Figure label={t("exams")} value={n(o.exams)} />
-              </dl>
-              <p className="mt-2 mb-7 max-w-prose text-sm text-soft">{o.is_pro && t("scoreNote")}</p>
-              {/* Pro: chart, Guess Coach, marks at stake and topics. Free: a hint to the plans. */}
-              {o.is_pro ? (
-                <div className="mb-9 grid gap-9 lg:grid-cols-2">
-                  {/* the API sends the newest exam first, the chart needs the oldest first */}
-                  {!!o.trend?.length && (
-                    <section>
-                      <h2>{t("trend")}</h2>
-                      <TrendChart exams={[...o.trend].reverse()} />
-                    </section>
-                  )}
-                  <section>
-                    <h2 className="mb-3">{t("guessCoach")}</h2>
-                    {o.guess && <GuessPanel report={o.guess} />}
-                  </section>
-                  <section>
-                    <h2>{t("stake")}</h2>
-                    <p className="mt-1 mb-4 max-w-prose text-soft">{t("stakeIntro")}</p>
-                    <StakeChart subjects={o.subjects ?? []} />
-                  </section>
-                  <section>
-                    <h2 className="mb-4">{t("byTopic")}</h2>
-                    <ul className="grid gap-3">
-                      {/* the eight weakest topics */}
-                      {(o.topics ?? []).slice(0, 8).map((x) => (
-                        <li key={`${x.subject_id}${x.topic}`} className="flex items-center justify-between gap-3">
-                          <span className="min-w-0 leading-tight">
-                            {x.topic}
-                            <span className="block text-sm text-soft">{subject(x)}</span>
-                          </span>
-                          <BubbleRow share={x.accuracy} />
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </div>
-              ) : (
-                <div className="mb-9">
-                  <ProLock text={t("lockProgress")} />
-                </div>
-              )}
-              {/* every exam, vault retries too */}
-              <h2 className="mb-3">{t("history")}</h2>
-              <Load query={history}>
-                {(h) => (
-                  <>
-                    <ExamList items={h.items} />
-                    <Pager page={h.page} size={h.size} total={h.total} onPage={setPage} />
-                  </>
+            <div className="mt-4 grid gap-12">
+              <Journey overview={o} />
+              <Numbers overview={o} />
+
+              <div className="grid gap-12 lg:grid-cols-2">
+                <Section title={t("calendar")}>
+                  <StudyCalendar days={o.days} />
+                </Section>
+                {/* the API sends the newest exam first, the chart needs the oldest first */}
+                {!!o.trend?.length && (
+                  <Section title={t("trend")}>
+                    <TrendChart exams={[...o.trend].reverse()} />
+                    <p className="max-w-prose text-sm text-soft">{t("scoreNote")}</p>
+                  </Section>
                 )}
-              </Load>
-            </>
+              </div>
+
+              {/* Pro: targets, marks at stake and topics. Free: a hint to the plans. */}
+              {o.is_pro ? (
+                <>
+                  <Section title={t("stakeTitle")}>
+                    <StakeList subjects={o.subjects ?? []} topics={o.topics ?? []} />
+                  </Section>
+                  {subjects.data && (
+                    <Section title={t("planner")}>
+                      <Planner subjects={subjects.data} tallies={o.subjects ?? []} />
+                    </Section>
+                  )}
+                  <Section title={t("topicMap")}>
+                    <TopicMap subjects={o.subjects ?? []} topics={o.topics ?? []} shelves={shelves.data} />
+                  </Section>
+                </>
+              ) : (
+                <ProLock text={t("lockProgress")} />
+              )}
+
+              <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
+                <Section title={t("whyGuess")}>
+                  <GuessLab />
+                </Section>
+                {o.guess && (
+                  <Section title={t("yourGuesses")}>
+                    <GuessPanel report={o.guess} />
+                  </Section>
+                )}
+              </div>
+
+              {/* every exam, vault retries too */}
+              <Section title={t("history")}>
+                <Load query={history}>
+                  {(h) => (
+                    <>
+                      <ExamList items={h.items} />
+                      <Pager page={h.page} size={h.size} total={h.total} onPage={setPage} />
+                    </>
+                  )}
+                </Load>
+              </Section>
+            </div>
           )
         }
       </Load>
@@ -96,12 +105,69 @@ export function ProgressPage() {
   );
 }
 
-/** One large number with its label. */
-function Figure({ label, value }: { label: string; value: string }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <dd className="text-3xl font-bold tabular-nums font-stretch-[85%]">{value}</dd>
-      <dt className="text-sm text-soft">{label}</dt>
-    </div>
+    <section className="min-w-0">
+      <h2 className="mb-2 text-2xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** The expected score of the real exam as a journey on metro line 6. */
+export function Journey({ overview: o, short }: { overview: Overview; short?: boolean }) {
+  const { t, n } = useText();
+  const real = o.projection;
+  const score = real ? real.score : Math.max(o.average_percent, 0) * 2; // Free: the average, simply doubled
+  return (
+    <section className="overflow-hidden rounded-xl bg-deep text-white">
+      <div className="p-5 sm:p-6">
+        <h2 className="text-lg font-medium">{t("ifToday")}</h2>
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <span className="text-6xl font-bold tabular-nums font-stretch-[85%]">{n(Math.round(score))}</span>
+          <span className="text-xl">{t("outOf")}</span>
+          {real && <span>{t("range", { a: Math.round(real.low), b: Math.round(real.high) })}</span>}
+        </p>
+        <MetroLine score={score} low={real?.low} high={real?.high} />
+        {short && (
+          <Link href="/progress" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            {t("seeProgress")}
+          </Link>
+        )}
+        <p className={cx("mt-1 max-w-prose text-sm text-white/90", short && "hidden")}>{real ? `${t("rangeNote")}${real.subjects < 10 ? ` ${t("rangeSome", { n: real.subjects })}` : ""}` : t("simpleNote")}</p>
+      </div>
+      <div aria-hidden className="jamdani-dark mb-2" />
+    </section>
+  );
+}
+
+/** The most important numbers in one strip. */
+function Numbers({ overview: o }: { overview: Overview }) {
+  const { t, n } = useText();
+  const cells = [
+    [n(o.exams), t("exams")],
+    [n(o.totals.questions), t("answeredQ")],
+    [n(Math.round(o.totals.minutes / 6) / 10), t("hours")],
+    [n(o.streak_days), t("streakDays")],
+    [`${n(Math.round(o.average_percent))}%`, t("average")],
+    [`${n(Math.round(o.best_percent))}%`, t("best")],
+    [n(Math.round(o.totals.pace_seconds)), t("pace"), t("paceOk", { n: REAL.secondsEach })],
+    [`−${n(o.totals.lost_marks)}`, t("lost")],
+  ];
+  return (
+    <section>
+      <h2 className="mb-3 text-2xl">{t("numbers")}</h2>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+        {cells.map(([value, label, note]) => (
+          <div key={label} className="flex flex-col-reverse justify-end bg-white p-4">
+            <dt className="text-sm text-soft">
+              {label}
+              {note && <span className="block">{note}</span>}
+            </dt>
+            <dd className="text-3xl font-bold tabular-nums font-stretch-[85%]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
