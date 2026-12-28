@@ -32,15 +32,20 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 9. **`exam/marking.go`, `Mark`**: +1, −0.5, 0 with whole numbers.
 10. **`exam/sweeper.go`**: ends exams whose learner closed the browser.
 11. **`vault/vault.go`, `OnAttemptFinished`**: updates the streaks and keeps marked questions. **`vault/shelves.go`** sorts the vault by subject, topic and set.
-12. **`insight/calc.go`**: subjects, Marks at Stake, Guess Coach and `Project`, the expected score of the real exam.
-13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/gemini.go`** holds our instructions to Gemini and the request.
-14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees. **`web/src/lib/stats.ts`** holds the calculations of the result, progress and coach pages, and **`web/src/lib/bangla.ts`** the Bangla calendar and the metro stations.
+12. **`insight/calc.go`**: subjects with the marks they lose, Guess Coach and `Project`, the expected score of the real exam. `readHabits` in `repository.go` measures how a learner works.
+13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/plan.go`** calculates the goal, the findings and the seven days, **`ai/ask.go`** understands a typed question, and **`ai/gemini.go`** holds our instructions to Gemini and the request.
+14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees. **`web/src/lib/stats.ts`** holds the calculations of the result, progress and coach pages (`route` finds the easiest way to a target), and **`web/src/lib/bangla.ts`** the Bangla calendar and the metro stations.
 15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the mini exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
-16. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
+16. **`api/internal/modules/quick/service.go`**: flashcards and quick games. `choose` puts a deck together, `Review` moves a card to another box. The screens are `cards-page.tsx`, `rapid-page.tsx` and `match-page.tsx`, their rules `web/src/lib/quick.ts`.
+17. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
 
 ## Questions a reviewer may ask
 
-**How does the app know the score of the real exam?** For each subject it takes the marks per question of the last 20 exams and multiplies them with the marks in the official syllabus. The range has two parts: few practice answers say little, and the exam itself has good and bad luck. `TestProject` in `insight/calc_test.go` shows both.
+**How does the app know the score of the real exam?** For each subject it takes the marks per question of the last 20 exams and multiplies them with the marks in the official syllabus. The range has two parts: few practice answers say little, and the exam itself has good and bad luck. `TestProject` in `insight/calc_test.go` shows both. Expected marks and lost marks add up to 200, and `TestExpectedAndMissingMarksAddUp` checks it.
+
+**When does a flashcard come back?** After 1, 2, 4, 8 or 16 days, depending on its box (Leitner system). A known card moves one box up, a forgotten one goes back to box 1. A second look on the same day does not move it up, because that only tests short-term memory.
+
+**Can flashcards be used to cheat in an exam?** No. The questions of all running exams of a learner are left out of cards and games. `TestCardsKeepARunningExamSecret` checks this.
 
 **Why do the sources not come from the AI?** A model may write an address that looks right and does not exist. People chose our pages, and a script opened every one and searched it for the answer. The explanation says so.
 
@@ -66,7 +71,7 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 
 **Why does the AI not decide the study plan?** On the live site Gemini claimed that 39% is below 33% and left out a weak subject. So `Strategy` in `ai/gemini.go` first takes the plan of the built-in coach, with the right subjects, order, numbers and advice on guessing. Gemini only writes the headline, tips and tasks around it. `TestGeminiCannotChangeTheFacts` checks this.
 
-**What happens when Gemini is overloaded?** `twice` tries once more after half a second. Both tries together may take 12 seconds. Then the built-in coach answers.
+**What happens when Gemini is overloaded?** `twice` tries once more after half a second. Both tries together may take 12 seconds, or 20 for a whole study plan. Then the built-in coach answers.
 
 **Which time zone do the dates use?** Always Dhaka, on the server and in the browser (`web/src/lib/dates.ts`). Otherwise a reviewer abroad would see other days in the charts than the server counted.
 
@@ -83,13 +88,16 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Add a set to the vault | 1. a name in `contracts.go` 2. a case in `entry.in` and the lists in `vault/shelves.go` 3. `VAULT_SETS` in `types.ts` 4. title and text in `i18n.ts` |
 | Start in English instead of Bangla | `current` and `useText` in `web/src/lib/i18n.ts` |
 | Add sources to a question | No code: Admin > Questions > Edit. For the question files: `api/seed/sources.csv` |
-| Add a field to the profile | 1. a new migration with the next free number, now `00006_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Add a field to the profile | 1. a new migration with the next free number, now `00008_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
 | Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value |
 | Change a daily limit | no code: log in as admin, page "Exam rules and limits". The start values are in `api/migrations/00005_free_limits.sql` |
 | Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
-| Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `rulesVersion`, so stored answers are written again |
+| Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `explainVersion` or `planVersion`, so stored answers are written again |
+| Change the waiting times of flashcards | `wait` in `quick/service.go` and `DAYS` in `play-page.tsx` |
+| Add a past BCS question | No code: Admin > Questions, field "Asked in BCS number". For the question files: `api/seed/past_questions.csv` |
+| Teach the built-in coach another question | one entry in `intents` in `ai/ask.go`: key words and an answer |
 | Add an AI provider | a new type with the `Provider` interface in `ai/types.go`, passed to `NewChain` in `app.go` |
 
 After each change run `go test ./...` in `api` or `npm test` in `web`.

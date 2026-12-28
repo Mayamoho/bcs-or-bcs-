@@ -64,7 +64,7 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 ### The seed command
 
-`go run ./cmd/seed` creates the tables, imports the supplied [`MARKORA_BCS_50_MCQ_Dataset.csv`](api/seed/MARKORA_BCS_50_MCQ_Dataset.csv), adds our sample questions and creates the three test accounts. It can be repeated: questions that exist already are skipped. Admins can import more questions in the same CSV format on the Questions page.
+`go run ./cmd/seed` creates the tables, imports the supplied [`MARKORA_BCS_50_MCQ_Dataset.csv`](api/seed/MARKORA_BCS_50_MCQ_Dataset.csv), adds our sample questions and our past BCS facts, and creates the three test accounts. It can be repeated: questions that exist already are skipped. Admins can import more questions in the same CSV format on the Questions page.
 
 **How a 100-question mock works with a 50-question dataset.** The seed adds 146 extra sample questions, clearly marked as "Our sample set" in the admin app, so a mock has 100 different questions. They are spread over the ten subjects by their marks in the official syllabus. If an admin deletes questions until too few are left, the exam uses what exists and shortens the time in proportion. A question never appears twice in one exam. The sample questions were written for this project and should be reviewed by a subject expert before a commercial launch.
 
@@ -82,20 +82,24 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 | Timer | Lives on the server. A refresh, a locked phone or a wrong phone clock cannot change it |
 | Results | Score, percentage, pass or fail, where the marks went, subjects with their topics and earlier averages, every answer explained |
 | Mistake Vault | Wrong and skipped questions, sorted by subject and topic. Each topic can be retried on its own until every question was right twice in a row |
-| AI | "Explain simply" on missed questions with checked sources to read more, weakness analysis, and a personal seven-day plan |
+| AI | "Explain simply" on missed questions with checked sources to read more, analysis of weak subjects and habits, a personal seven-day plan for the exam date and the minutes the learner has, and answers to typed questions |
 | Admin | Questions, subjects, users, subscriptions, results, exam rules, limits, plans |
 
 **Our own additions**
 
-- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day, and the first page is the flag: a green field with the red sun behind the question. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, past the PSC in Agargaon to the station "Bangladesh Secretariat".
+- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day, and the first page is the flag: a green field with the red sun behind the question. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, up to the learner's own target.
 - **Light and dark.** One tap changes the theme. Until then the app follows the phone. Colours are flat, outlines thick and shadows hard (neobrutalism), so buttons are easy to find in sunlight.
-- **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range. Sliders show what a better subject would be worth.
-- **Topic map, study calendar and work for today.** Every topic with its worth in real marks, twelve weeks of activity, and two or three exercises that fit the day.
+- **Past BCS practice.** 200 facts that the 38th to 50th BCS asked, as a mix, by subject or one exam at a time. We wrote every question, its options and its explanation ourselves, see [licence and sources](#licence-and-sources).
+- **Flashcards and quick games.** Cards come back after 1, 2, 4, 8 and 16 days, and a forgotten card starts again. The 60-second round asks "is this the right answer?", and "Match the pairs" runs against the clock. All three can be played with a thumb or the keyboard.
+- **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range.
+- **Where your 200 marks go.** One square for each mark of the real exam: green for a mark you get, red for one you lose. The subject that costs the most comes first.
+- **The easiest way to a target.** Choose the marks you want. The app says how many of ten questions each subject needs: "English: now 6 of 10, needed 8 of 10, +9 marks".
+- **Topics in plain groups.** Study these first, practise these more, you know these, and too early to say. A study calendar and the work for today complete the page.
 - **Marked questions stay.** "Mark for Review" keeps a question in the vault after the exam, also when the answer was right.
-- **Checked sources.** 252 pages confirm the answers of 193 of our 196 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer.
+- **Checked sources.** 459 pages confirm the answers of 390 of our 396 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer.
 - **Try before you sign up.** The first page starts every visit with another question of the supplied dataset and explains each answer. `/try` is a real five-minute exam with ten questions, one from each subject. Nothing is stored.
 - **Guess Coach.** Tap "I'm guessing" while you answer. The app measures whether *your* guesses win or lose marks. With −0.5 per wrong answer, guessing pays only above one in three.
-- **Marks at Stake.** Ranks subjects by the marks they would probably cost you in the real exam, not only by accuracy.
+- **A coach that knows you.** It measures speed, empty answers, marks lost to wrong answers, repeated mistakes and regular work, and says what to do about each. The plan has steps with minutes and start buttons. Our code calculates every number; Gemini only writes the text.
 - **Offline answers.** Tap through a tunnel: answers stay on the phone and are sent when the connection returns.
 - **Partner codes.** A coaching centre shares its code. Learners pay less, and the admin sees what the partner earned.
 - **Problem reports.** Learners report wrong questions, and editors fix them.
@@ -110,9 +114,10 @@ The brief leaves some points open. These are our decisions:
 | Open point | What we assumed |
 |---|---|
 | Pass mark | 50%. The Public Service Commission publishes no fixed mark for the Preliminary, so an admin can change it. |
-| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam and five sets of ten questions a day. The day ends at midnight in Dhaka. |
+| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam, five sets of ten questions, one past BCS set of 20, 20 flashcards and five quick games a day. The day ends at midnight in Dhaka. |
 | Full mock tests are part of Pro | Pro has no limit. Free gets one a day, because learners decide for Pro after they have felt a real exam. An admin can set this number to 0 on the page "Exam rules and limits", and full mocks are Pro only again. |
-| "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time and Guess Coach belong to Pro. |
+| "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time, the target planner and Guess Coach belong to Pro. |
+| Past BCS questions | The brief names no past papers. The original papers are not free to copy, so we test the same facts in our own words. |
 | "Until mastered" | Two correct answers in a row. One lucky guess is not enough. |
 | Questions of a mock | Spread over the subjects like the marks in the official 200-mark syllabus. Questions the learner has seen least come first. |
 | Fewer than 100 questions | We added sample questions, see [the seed command](#the-seed-command). With too few questions the exam gets shorter, and so does its time. |
@@ -138,7 +143,7 @@ flowchart LR
     A1 & A2 -.with fallback.-> G[Gemini API]
 ```
 
-The API is a **modular monolith**: one program with eight modules (`identity`, `billing`, `catalog`, `exam`, `vault`, `insight`, `ai`, `admin`). Modules never import each other. They talk through small interfaces in [`contracts`](api/internal/contracts/contracts.go), and [a test](api/internal/platform/platform_test.go) fails when somebody breaks this rule. This gives the clear borders of microservices with the simple operation and real transactions of one program.
+The API is a **modular monolith**: one program with nine modules (`identity`, `billing`, `catalog`, `exam`, `vault`, `insight`, `quick`, `ai`, `admin`). Modules never import each other. They talk through small interfaces in [`contracts`](api/internal/contracts/contracts.go), and [a test](api/internal/platform/platform_test.go) fails when somebody breaks this rule. This gives the clear borders of microservices with the simple operation and real transactions of one program.
 
 ### Why this stack
 
@@ -251,7 +256,7 @@ node deploy/load-test.mjs        # 100 learners at the same time
 api/                 Go API
   cmd/               server, seed, devdb
   internal/app/      connects the modules, all routes, integration tests
-  internal/modules/  identity billing catalog exam vault insight ai admin
+  internal/modules/  identity billing catalog exam vault insight quick ai admin
   internal/platform/ config, database, cache, sessions, HTTP helpers
   migrations/        database schema
   seed/              question files
@@ -280,7 +285,7 @@ All variables are explained in [`api/.env.example`](api/.env.example) and [`web/
 
 - **50 questions** were supplied by MARKORA SOLUTIONS for this assessment.
 - **146 sample questions** were written for this project. They are not copied from past papers or books. Facts such as dates and rules are common knowledge, and the same fact may appear in a real exam.
-- **Past BCS papers** are not part of the app. A licensed set can be added with the CSV import on the Questions page.
+- **200 past BCS questions** test facts that the 38th to 50th BCS asked. The wording, the options, the explanations and the examples are our own, and the app says so. The original papers are not part of the app. A licensed set can be added with the CSV import on the Questions page; the column `bcs_no` holds the number of the exam.
 - The fonts Hind Siliguri and Baloo Da 2 use the SIL Open Font License.
 
  This is an independent practice app and is not connected with the Bangladesh Public Service Commission.

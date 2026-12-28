@@ -50,6 +50,7 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | POST | `/auth/logout` | | clears the cookies |
 | GET | `/me` | | the user |
 | PATCH | `/me` | `{name, target_bcs}` | the user |
+| PUT | `/me/goal` | `{exam_date, daily_minutes, target_score}` | the user. `exam_date` is `YYYY-MM-DD` or empty, minutes 15 to 600, score 40 to 200 |
 | POST | `/me/password` | `{current_password, new_password}` | ends all other sessions |
 
 ## Plans and checkout
@@ -78,14 +79,15 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | POST | `/demo/check` (public) | `{answers: [{id, selected_option}]}` | marks 1 to 10 of them with explanations. Nothing is stored |
 | GET | `/subjects` | | subjects with topics and question counts |
 | GET | `/exams` | | every mode with rules, `remaining_today`, `pro_only`, `running_attempt_id` |
-| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?}` | 201 `{id}`, or 200 with the exam that runs already |
+| GET | `/past-papers` | | the past exams, newest first: `[{bcs_no, questions, right}]` |
+| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?, bcs_no?}` | 201 `{id}`, or 200 with the exam that runs already |
 | GET | `/attempts/{id}` | | questions, saved answers and `remaining_ms` |
 | PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
 | POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
 | GET | `/attempts` | | finished exams |
 | GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
 
-`mode` is `full_mock`, `quick_run`, `daily_practice` or `vault_retry`. `subject_id` and `topic_id` work with `daily_practice` and `vault_retry`. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
+`mode` is `full_mock`, `quick_run`, `daily_practice`, `past_bcs` or `vault_retry`. `subject_id` and `topic_id` work with all but the first two. `bcs_no` works with `past_bcs` and chooses one exam. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
 
 While an exam runs, the API sends **no** correct answers and no explanations.
 
@@ -105,7 +107,7 @@ A change describes the whole state of one question. `client_seq` grows with each
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, Guess Coach |
+| GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, `habits`, Guess Coach. `marks_at_stake` is what is missing to full marks, so with the projection it adds up to the marks of all practised subjects |
 | GET | `/vault/shelves` | the vault per subject and topic, and the size of each set |
 | GET | `/vault?status=active&subject_id=&topic_id=&set=` | questions with answer, sources and `correct_streak`. `status` may be `mastered` |
 | DELETE | `/vault/saved/{question_id}` | removes a mark |
@@ -113,12 +115,25 @@ A change describes the whole state of one question. `client_seq` grows with each
 
 Sets of the vault: `stubborn` (missed three times or more), `almost` (one right answer missing), `skipped` (never answered), `old` (not seen for a week), `saved` (marked for review in an exam).
 
+## Quick practice
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `/quick-rules` (public) | `{cards_free_daily, rounds_free_daily}` |
+| GET | `/cards?from=&subject_id=&topic_id=&bcs_no=` | up to 20 cards with their answers. `from` is empty, `mistakes` or `past`. Due cards come first, then mistakes and new questions |
+| POST | `/cards/{question_id}` | send `{known}`. Answers `{box, days, left_today}`; `days` is the time until the card comes back |
+| GET | `/cards/summary` | `{boxes, due, reviewed_today, cards_left, rounds_left}` |
+| POST | `/quick/rounds` | 40 mixed questions with their answers for one quick game |
+
+`null` for a rest means "no limit". Questions of an exam that is running at the moment are left out, because a card shows the answer. Quick practice never changes results or averages.
+
 ## AI (Pro)
 
 | Method | Path | Body |
 |---|---|---|
 | POST | `/ai/explain` | `{attempt_id, position, language}`. The answer has `sources`: pages from our question bank, not links from the AI |
 | POST | `/ai/study-strategy` | `{language}` |
+| POST | `/ai/ask` | `{question, language}`, 3 to 300 characters. The answer is `{answer, mode, subject_id}`, where `mode` names an exercise that fits. Nothing of it is stored |
 
 `language` is `en` or `bn`. `origin` tells who wrote the answer: `gemini` or `coach` (the built-in fallback).
 
@@ -129,7 +144,7 @@ Sets of the vault: `stubborn` (missed three times or more), `almost` (one right 
 }
 ```
 
-A strategy contains `headline`, `weaknesses`, `strengths`, `daily_plan` (seven days) and `exam_tactic`.
+A strategy contains `headline`, `note` (a short letter), `goal` (`now`, `target`, `days_left`, `per_week`), `findings` (habits with a number, a level and advice), `weaknesses` with their topics, `strengths`, `daily_plan` (seven days with `steps` of `minutes`, `text` and the exercise to start) and `exam_tactic`.
 
 ## Admin
 

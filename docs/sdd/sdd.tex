@@ -79,11 +79,11 @@ The system is a \textbf{modular monolith}: one Go program made of independent bu
 \end{tikzpicture}\caption{High-level system architecture}\end{figure}
 \begin{figure}[h!]\centering\begin{tikzpicture}[node distance=0.35cm and 0.35cm]
 \node[app,minimum width=2.35cm](id){\textbf{identity}\\users, sessions};\node[app,minimum width=2.35cm,right=of id](bi){\textbf{billing}\\plans, payments};\node[app,minimum width=2.35cm,right=of bi](ca){\textbf{catalog}\\questions};\node[app,minimum width=2.35cm,right=of ca](ex){\textbf{exam}\\attempts, marking};
-\node[app,minimum width=2.35cm,below=of id](va){\textbf{vault}\\mistakes};\node[app,minimum width=2.35cm,right=of va](in){\textbf{insight}\\analytics};\node[app,minimum width=2.35cm,right=of in](aic){\textbf{ai}\\coach};\node[app,minimum width=2.35cm,right=of aic](ad){\textbf{admin}\\audit, revenue};
+\node[app,minimum width=1.8cm,below=0.35cm of id.south west,anchor=north west](va){\textbf{vault}\\mistakes};\node[app,minimum width=1.8cm,right=0.25cm of va](in){\textbf{insight}\\analytics};\node[app,minimum width=1.8cm,right=0.25cm of in](qk){\textbf{quick}\\cards};\node[app,minimum width=1.8cm,right=0.25cm of qk](aic){\textbf{ai}\\coach};\node[app,minimum width=1.8cm,right=0.25cm of aic](ad){\textbf{admin}\\audit};
 \node[web,minimum width=10.5cm,above=0.75cm of $(bi.north)!0.5!(ca.north)$](app){\textbf{app}: wires modules together and owns the routes};
-\node[data,minimum width=10.5cm,below=0.75cm of $(in.south)!0.5!(aic.south)$](pl){\textbf{platform}: config, database, cache, HTTP helpers, auth middleware, logs, metrics};
+\node[data,minimum width=10.5cm,below=0.75cm of qk.south](pl){\textbf{platform}: config, database, cache, HTTP helpers, auth middleware, logs, metrics};
 \draw[ar](app)--(app|-id.north);\draw[ar](app|-va.south)--(pl);
-\begin{scope}[on background layer]\node[draw=gray!50,dashed,rounded corners,fit=(id)(ad),inner sep=6pt]{};\end{scope}
+\begin{scope}[on background layer]\node[draw=gray!50,dashed,rounded corners,fit=(id)(ex)(va)(ad),inner sep=6pt]{};\end{scope}
 \end{tikzpicture}\caption{Modules inside the Go API. Modules never import each other}\end{figure}
 \subsection{Data Flow Summary}
 Every request follows the same path through four layers:
@@ -108,7 +108,8 @@ catalog&Subjects, topics, questions, sources, CSV import, reports&subjects, topi
 exam&Rules, selection, attempts, saving, marking, expiry&exam\_configs, attempts, attempt\_questions&One engine for all modes; a selector per mode\\\addlinespace
 vault&Missed and marked questions by subject, topic and set&vault\_items, saved\_questions&Listens to finished attempts\\\addlinespace
 insight&Breakdowns, progress, Guess Coach, Marks at Stake&None (reads only)&Pure calculations are separate from SQL\\\addlinespace
-ai&Explanations and strategies&ai\_explanations, ai\_strategies, ai\_usage&Provider chain with a circuit breaker\\\addlinespace
+quick&Flashcards, decks, quick games and their daily limits&flashcards, quick\_usage&Leaves out questions of running exams, because a card shows the answer\\\addlinespace
+ai&Explanations, strategies and answers to questions&ai\_explanations, ai\_strategies, ai\_usage&Provider chain with a circuit breaker\\\addlinespace
 admin&Settings, audit log, revenue, funnel&app\_settings, audit\_log, product\_events&Admin screens for other modules live in those modules\\
 \end{longtable}}
 \section{Key Design Decisions}
@@ -189,14 +190,14 @@ A learner in a Quick Commute Run answers about one question every 36 seconds. Wi
 \draw[ar](us)--node[lab]{1:N}(at);\draw[ar](at)--node[lab]{1:N}(aq);\draw[ar](qu)--node[lab]{1:N}(aq);\draw[ar](to)--node[lab]{1:N}(qu);\draw[ar](su)--node[lab]{1:N}(to);\draw[ar](us)--node[lab]{1:N}(pa);\draw[ar](pa)--node[lab]{1:1}(sb);\draw[ar](co)--node[lab]{1:N}(pa);\draw[ar](pl)--node[lab]{1:N}(sb);\draw[ar](us)--node[lab]{1:N}(vi);\draw[ar](qu)--node[lab]{1:N}(vi);\draw[ar](us)--node[lab]{1:N}(rt);
 \end{tikzpicture}\caption{Main entities and relationships}\end{figure}
 {\small\begin{longtable}{L{2.8cm}L{4.8cm}L{6.4cm}}\caption{Core Database Entities}\\\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endfirsthead\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endhead\bottomrule\endlastfoot
-users&id, email, password\_hash, target\_bcs, role, status&UUID keys do not reveal how many users exist\\\addlinespace
+users&id, email, password\_hash, target\_bcs, exam\_date, daily\_minutes, target\_score, role, status&UUID keys do not reveal how many users exist\\\addlinespace
 refresh\_tokens&token\_hash, family\_id, used\_at, revoked\_at&One family per login\\\addlinespace
 plans&code, price\_bdt, duration\_days&Whole taka; no fractions are sold\\\addlinespace
 coupons&percent\_off, commission\_percent, max\_redemptions&The partner is a name, not a user\\\addlinespace
 payments&amounts, duration\_days, status, idempotency\_key&Price and duration are frozen at checkout\\\addlinespace
 subscriptions&starts\_at, ends\_at, revoked\_at&Pro means a row that covers the current time\\\addlinespace
 subjects, topics&name, name\_bn, syllabus\_marks&Marks follow the 200-mark BPSC syllabus\\\addlinespace
-questions&body, options, correct\_option, explanation, simple\_example, source, deleted\_at&\texttt{external\_ref} makes seeding repeatable\\\addlinespace
+questions&body, options, correct\_option, explanation, simple\_example, source, bcs\_no, deleted\_at&\texttt{external\_ref} makes seeding repeatable\\\addlinespace
 question\_sources&title, publisher, url&Pages that confirm the answer. Chosen by people, never by the AI\\\addlinespace
 exam\_configs&mode, question\_count, duration, marks, limits&Exactly one row per mode\\\addlinespace
 attempts&mode, status, started\_at, expires\_at, result&Holds its own copy of the marking rules\\\addlinespace
@@ -205,6 +206,8 @@ vault\_items&status, correct\_streak, last\_seen\_at&Updated in the submit trans
 saved\_questions&user, question, saved\_at&Marked for review, until the learner removes the mark\\\addlinespace
 ai\_explanations&question, option, language, content, version&Shared by all learners. An answer from an older version of our instructions is written again\\\addlinespace
 ai\_strategies&user, stats\_hash, language, content, version&The same results give the same plan without a new request\\\addlinespace
+flashcards&user\_id, question\_id, box, due\_on, reviews&One row for each card a learner has seen\\\addlinespace
+quick\_usage&user\_id, day, cards, rounds&Counters for the Free limits\\\addlinespace
 audit\_log&actor, action, entity&Append only\\
 \end{longtable}}
 \section{Key Relationships}
@@ -262,11 +265,11 @@ audit\_log $\rightarrow$ users&\textbf{SET NULL}&The record of the action surviv
 \subsection{Enum Constraints}
 {\small\begin{longtable}{L{3.2cm}L{10.9cm}}\caption{PostgreSQL ENUM Types}\\\toprule\textbf{Type}&\textbf{Values}\\\midrule\endfirsthead\bottomrule\endlastfoot
 user\_role&learner, editor, admin\\\addlinespace
-exam\_mode&full\_mock, quick\_run, daily\_practice, vault\_retry\\\addlinespace
+exam\_mode&full\_mock, quick\_run, daily\_practice, past\_bcs, vault\_retry\\\addlinespace
 attempt\_status&in\_progress, submitted, auto\_submitted\\\addlinespace
 payment\_status&pending, succeeded, failed, cancelled\\\addlinespace
 vault\_status&active, mastered\\\addlinespace
-question\_source&official (supplied dataset), sample (written for this project), admin\\
+question\_source&official (supplied dataset), sample (written for this project), past (facts of past BCS exams in our own words), admin\\
 \end{longtable}}
 \subsection{Validation Constraints}
 The API checks every field before it reaches SQL. The web form repeats the checks only to help the user.
@@ -435,14 +438,16 @@ func Mark(answers []Answer, r Rules) Outcome {
 \item The answer must be valid JSON with all fields. Each text has at most 500 characters and only Bangla, Latin or Greek letters. Otherwise the built-in coach answers.
 \item Valid AI answers are stored for everyone. Built-in answers are not stored, so a key added later takes effect at once.
 \end{enumerate}
-\textbf{Sources.} Each explanation carries pages where the learner can check and deepen the answer. They come from \texttt{question\_sources} and not from the model, because models invent addresses. For the 196 seeded questions a script opened each page and searched it for the answer. Questions without a source offer a search in Banglapedia and Wikipedia.
+\textbf{Sources.} Each explanation carries pages where the learner can check and deepen the answer. They come from \texttt{question\_sources} and not from the model, because models invent addresses. For the 396 seeded questions a script opened each page and searched it for the answer. Questions without a source offer a search in Banglapedia and Wikipedia.
 
-\textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the weak subjects, their order, the numbers, the focus of each day and the advice on guessing. Gemini receives this plan and writes only the headline, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
+\textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the goal and the marks needed each week, the habits that cost marks, the weak subjects with their topics, and seven days of steps that fill the minutes the learner has. Gemini receives this plan and writes only the headline, a short letter, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
+
+\textbf{Ask the coach.} A learner types a question of up to 300 characters. The built-in coach recognises its subject by key words, answers with the learner's own numbers and chooses an exercise. Gemini receives this suggestion with the facts and writes the answer around it. Each request uses one unit of the daily quota, and nothing of it is stored.
 
 \textbf{Failure and edge cases:}
 \begin{itemize}
 \item \textbf{No key:} the chain contains only the built-in coach.
-\item \textbf{Timeout, quota or server error:} one more try after half a second. Both tries together take at most 12 seconds. Then the built-in coach answers. After three failures in a row the provider is skipped for a minute.
+\item \textbf{Timeout, quota or server error:} one more try after half a second. Both tries together take at most 12 seconds, or 20 for a study plan. Then the built-in coach answers. After three failures in a row the provider is skipped for a minute.
 \item \textbf{Strategy with little data:} fewer than 10 answered questions returns a request to take an exam first.
 \end{itemize}
 \section{Flow 7: Guess Coach and Marks at Stake}
@@ -450,11 +455,14 @@ Let $c$ and $w$ be the numbers of correct and wrong guesses. Guessing earned
 \[ \text{net} = c \times 1 - w \times 0.5 \]
 A guess with success probability $p$ is worth $p - 0.5(1-p)$, which is positive only when $p > \tfrac{1}{3}$. With admin rules the break-even is $\frac{\text{wrong}}{\text{correct}+\text{wrong}}$. The coach compares this with the learner's own accuracy and gives one instruction: keep guessing, guess only between two options, or skip.
 
-Marks at Stake ranks subjects by $\text{syllabus marks} \times (1 - \text{accuracy})$, where skipped questions count as not known. A weak 10-mark subject therefore ranks below an average 30-mark subject.
+Marks at Stake of a subject are its syllabus marks minus the marks to expect from it, see below. Expected and lost marks therefore add up to 200, and a weak 10-mark subject ranks below an average 30-mark subject. The Progress page draws one square for each mark.
 
 \textbf{Expected score.} For subject $s$ with $m_s$ syllabus marks and $n_s$ practice answers of which $c_s$ were right and $w_s$ wrong, the app expects
 \[ \sum_s m_s \cdot \frac{c_s - 0.5\,w_s}{n_s} \]
-marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$ for the limited practice and $m_s v_s$ for the exam itself, where $v_s$ is the variance of one question. Subjects without practice count as zero, and the page says how many are known. The Progress page draws the score on Dhaka's metro line 6 with ten marks from station to station. It also says that no official cut mark is behind this scale.
+marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$ for the limited practice and $m_s v_s$ for the exam itself, where $v_s$ is the variance of one question. Subjects without practice count as zero, and the page says how many are known. 
+\textbf{Target planner.} The browser looks for the easiest way to a target $T$. Starting from today, it adds one more right answer out of ten to the subject with the largest value of (marks won) $\times$ (share not known yet), and repeats this until the expected score reaches $T$ or every subject is at nine of ten. The second factor prefers subjects in which much is still easy to learn.
+
+The Progress page draws the score on Dhaka's metro line 6 with ten marks from station to station. It also says that no official cut mark is behind this scale.
 \section{Flow 8: Practice Without an Account}
 \flow{A visitor opens the first page or the mini exam at \texttt{/try}.}
 \begin{enumerate}
@@ -462,6 +470,15 @@ marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$
 \item The mini exam calls \texttt{GET /api/v1/demo/questions}. The API returns one random question from each of the ten subjects, without the answers.
 \item \texttt{POST /api/v1/demo/check} marks the answers with the current Quick Commute Run rules and returns the result with explanations. It accepts only questions of the supplied dataset.
 \item Nothing is stored, and each address has a limit of 120 requests per minute.
+\end{enumerate}
+\section{Flow 9: Flashcards and Quick Games}
+\flow{A learner opens a deck or starts a game.}
+\begin{enumerate}
+\item The \texttt{quick} module asks the \texttt{exam} module for the questions of running exams and leaves them out.
+\item A deck of up to 20 cards has the cards that are due today first. Half of the free places go to mistakes from the vault, the rest to new questions.
+\item \texttt{POST /api/v1/cards/\{id\}} counts the card and moves it in one transaction: one box up when known, back to box 1 when not. The boxes wait 1, 2, 4, 8 and 16 days.
+\item On the Free plan one \texttt{INSERT ... ON CONFLICT ... WHERE} statement raises the counter only below the limit, so parallel requests cannot pass it.
+\item A game loads 40 questions with one request and runs in the browser. Nothing of it changes results or averages.
 \end{enumerate}
 % ------------------------------------------------------------------ 6
 \chapter{Security and Access Design}
@@ -642,7 +659,7 @@ bcs-or-bcs-/
 |   |-- cmd/devdb/             # local PostgreSQL without Docker
 |   |-- internal/app/          # wires modules and routes
 |   |-- internal/platform/     # config, database, cache, http, auth, logs
-|   |-- internal/modules/      # identity billing catalog exam vault insight ai admin
+|   |-- internal/modules/      # identity billing catalog exam vault insight quick ai admin
 |   |-- migrations/            # SQL schema
 |   |-- seed/                  # CSV files
 |   `-- Dockerfile

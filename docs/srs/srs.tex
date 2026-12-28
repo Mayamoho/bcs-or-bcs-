@@ -62,7 +62,7 @@ The platform delivers six core capabilities:
 \item AI weakness analysis, a study strategy and an ``Explain Simply'' button, all of which keep working without an API key
 \item An admin dashboard for content, users, results and exam rules
 \end{itemize}
-It then adds a small set of original features chosen for their effect on marks and on revenue: Guess Coach, Marks at Stake, commute-safe answer saving, and partner codes.
+It then adds a small set of original features chosen for their effect on marks and on revenue: Guess Coach, Marks at Stake with a target planner, past BCS practice, flashcards and quick games, commute-safe answer saving, and partner codes.
 \newpage
 % ------------------------------------------------------------------ 3
 \section{Problem Definition}
@@ -167,7 +167,10 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \subsubsection{Growth Features}
 \begin{itemize}
 \item \textbf{Guess Coach.} The learner marks an answer as a guess; the result shows what guessing earned or cost
-\item \textbf{Marks at Stake.} Weak subjects ranked by the marks they carry in the official 200-mark syllabus
+\item \textbf{Marks at Stake.} Each mark of the 200-mark exam as one square: won or lost today, with the most expensive subject first
+\item \textbf{Target planner.} The easiest way from today's expected score to the marks a learner wants
+\item \textbf{Past BCS practice.} 200 facts that the 38th to 50th BCS asked, written in our own words
+\item \textbf{Flashcards and quick games.} Spaced repetition, a 60-second round and matching pairs for two spare minutes
 \item \textbf{Commute-safe saving.} Answers are kept on the phone while offline and sent when the signal returns
 \item \textbf{Partner codes.} Discount codes for coaching centres, with commission recorded on each sale
 \item \textbf{Question reports.} Learners flag a faulty question, and editors work through the queue
@@ -216,7 +219,7 @@ Operations&Simple deployment, clear logs, low running cost&High\\\bottomrule\end
 \subsection{User Roles and Permissions}
 \begin{table}[h!]\centering\small\begin{tabular}{L{2.4cm}L{3.6cm}L{8cm}}\toprule\textbf{Role}&\textbf{Description}&\textbf{Permissions}\\\midrule
 Visitor&Not logged in&View the landing page and plans; register; log in\\\addlinespace
-Free learner&Logged in, no active subscription&Limited Quick Commute Runs, Full Mock Exams and Daily Practice; basic results with subject scores; answer review; view the vault count\\\addlinespace
+Free learner&Logged in, no active subscription&Limited Quick Commute Runs, Full Mock Exams, Daily Practice, past BCS sets, flashcards and quick games; basic results with subject scores; answer review; view the vault count\\\addlinespace
 Pro learner&Active subscription&Unlimited mocks, runs and practice, vault retry, topic breakdown, progress, Guess Coach and all AI features\\\addlinespace
 Editor&Content staff&Manage questions, subjects, topics and reports. No access to users, money or rules\\\addlinespace
 Admin&Platform operator&Everything an editor can do, plus users, subscriptions, results, exam rules, plans, partner codes and revenue\\\bottomrule\end{tabular}\caption{User Roles and Permissions}\end{table}
@@ -231,7 +234,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BCS-003}{Session}{The system shall keep a user logged in with JWT sessions.}{M}{\item Access token lasts 15 minutes, refresh token 14 days\item Tokens live in HTTP-only cookies\item Reuse of an old refresh token ends that login\item Logout ends the session on the server}
 \fr{FR-BCS-004}{Profile}{The system shall show and update the learner's profile.}{M}{\item Shows name, email, target BCS batch and subscription status\item Name and batch can be edited}
 \fr{FR-BCS-005}{Role-based access}{The system shall check the role on every protected request.}{M}{\item No session returns HTTP 401\item Missing permission returns HTTP 403\item The API enforces this, not the screen}
-\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 3 Quick Commute Runs, 1 Full Mock Exam and 5 Daily Practice sets a day\item Vault retry and AI are refused with a clear reason\item The first page and the plans page show the limits that apply}
+\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 3 Quick Commute Runs, 1 Full Mock Exam, 5 Daily Practice sets, 1 past BCS set, 20 flashcards and 5 quick games a day\item Vault retry and AI are refused with a clear reason\item The first page and the plans page show the limits that apply}
 \fr{FR-BCS-007}{Pro plan}{The system shall unlock all learner features during an active subscription.}{M}{\item Unlimited mocks and runs, vault retry and AI work\item Access ends at the expiry time without a manual step}
 \fr{FR-BCS-008}{Simulated checkout}{The system shall provide a checkout that takes no real payment.}{M}{\item Screen is clearly labelled as a test\item No card number, PIN or OTP is requested\item Success, failure and cancel can each be tried\item A double click creates one payment}
 \fr{FR-BCS-009}{Subscription period}{The system shall record a start and an expiry date for each subscription.}{M}{\item Both dates are visible to the learner and the admin\item Renewing early adds time after the current expiry}
@@ -266,30 +269,35 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \subsection{AI Coach Requirements}
 \begin{reqtable}
 \fr{FR-AI-001}{Weakness analysis}{The AI Coach shall describe the learner's weak subjects and topics from their own results.}{M}{\item Uses only submitted attempts\item Names specific topics\item Asks for more practice when there is too little data}
-\fr{FR-AI-002}{Study strategy}{The AI Coach shall produce a personal study strategy.}{M}{\item A 7-day plan with a task for each day\item Priorities follow the marks at stake}
+\fr{FR-AI-002}{Study strategy}{The AI Coach shall produce a personal study strategy.}{M}{\item A 7-day plan with steps that fill the minutes the learner has\item Priorities follow the marks at stake\item Uses the exam date and the target of the learner\item Names habits that cost marks, each with its number and advice}
 \fr{FR-AI-003}{Explain Simply}{The AI Coach shall explain a wrong or skipped question in simple words.}{M}{\item Button appears on wrong and skipped questions\item Covers why the answer is right and why the chosen one is wrong}
 \fr{FR-AI-004}{Simple examples}{Each explanation shall include an everyday example.}{M}{\item Present in both AI and offline modes}
-\fr{FR-AI-005}{Provider}{The system shall call Google Gemini from the backend when a key is set.}{M}{\item Model name is configurable\item Request times out within 12 seconds}
+\fr{FR-AI-005}{Provider}{The system shall call Google Gemini from the backend when a key is set.}{M}{\item Model name is configurable\item Request times out within 12 seconds, a study plan within 20}
 \fr{FR-AI-006}{Fallback mode}{The system shall answer without an external AI service.}{M}{\item Works with no key, on timeout, on quota errors and on malformed output\item Has the same fields as the AI answer}
 \fr{FR-AI-007}{Key protection}{API keys shall stay on the backend.}{M}{\item No key in the browser bundle, responses or logs}
 \fr{FR-AI-008}{Pro only}{AI features shall require an active subscription.}{M}{\item Free learners receive HTTP 402 and an upgrade prompt}
 \fr{FR-AI-009}{Daily quota}{The system shall limit AI requests per learner per day.}{S}{\item Limit is set by the admin\item Cached answers do not count}
 \fr{FR-AI-010}{Shared cache}{The system shall reuse an explanation for the same question, choice and language.}{S}{\item The provider is called once for each combination}
-\fr{FR-AI-011}{No personal data}{The system shall not send personal data to the provider.}{M}{\item Prompts contain question text and performance numbers only}
+\fr{FR-AI-011}{No personal data}{The system shall not send personal data to the provider.}{M}{\item Prompts contain question text, performance numbers and the question a learner types\item The page asks learners to leave out personal details}
 \fr{FR-AI-012}{Language}{The AI Coach shall answer in Bangla or English.}{S}{\item Follows the learner's language setting}
 \fr{FR-AI-013}{Output checks}{The system shall check AI output before showing it.}{M}{\item Must match the expected structure\item Shown as plain text, never as HTML}
 \fr{FR-AI-014}{Clear origin}{The system shall say whether an answer came from AI or the built-in coach.}{S}{\item A label is shown on every answer}
+\fr{FR-AI-015}{Ask the coach}{The AI Coach shall answer typed questions about the preparation.}{S}{\item Uses the learner's own numbers\item Offers an exercise that fits\item Works without an external AI service\item Questions are not stored}
 \end{reqtable}
 \subsection{Growth Requirements}
 \begin{reqtable}
 \fr{FR-BIZ-001}{Guess Coach}{The system shall let a learner flag an answer as a guess and report what guesses earned or cost.}{S}{\item Shows accuracy of sure answers and guesses separately\item Shows the score without the guesses\item States the break-even accuracy of one in three}
-\fr{FR-BIZ-002}{Marks at Stake}{The system shall rank subjects by likely marks lost in the 200-mark syllabus.}{S}{\item Marks at stake = subject marks $\times$ (1 $-$ accuracy)\item Updates after every attempt}
+\fr{FR-BIZ-002}{Marks at Stake}{The system shall rank subjects by likely marks lost in the 200-mark syllabus.}{S}{\item Marks at stake = subject marks $-$ expected marks, with negative marking\item Expected and lost marks add up to the marks of the subject\item Updates after every attempt}
 \fr{FR-BIZ-003}{Partner codes}{The system shall accept partner discount codes at checkout.}{S}{\item Expired, exhausted and inactive codes are refused\item Commission is stored on the payment}
 \fr{FR-BIZ-004}{Revenue view}{The system shall show admins revenue, active subscribers and partner sales.}{S}{\item Counts successful payments only}
 \fr{FR-BIZ-005}{Conversion funnel}{The system shall record the steps from sign-up to payment.}{S}{\item Sign-up, first exam, upgrade prompt, checkout, payment}
 \fr{FR-BIZ-006}{Question reports}{The system shall let learners report a faulty question.}{S}{\item One report per learner per question\item Editors can resolve or reject it}
 \fr{FR-BIZ-007}{Upgrade prompt}{The system shall explain the benefit of Pro when a limit is reached.}{S}{\item Names the limit and when it resets}
 \fr{FR-BIZ-008}{Plan control}{The system shall let admins change plan price and availability.}{C}{\item Past payments keep their original price}
+\fr{FR-BIZ-009}{Past BCS practice}{The system shall offer questions about facts that past BCS exams asked.}{S}{\item As a mix, by subject or one exam at a time\item Each question names its exam\item Wording, options and explanations are our own}
+\fr{FR-BIZ-010}{Flashcards}{The system shall repeat questions as flashcards.}{S}{\item Cards come back after 1, 2, 4, 8 and 16 days\item A forgotten card starts again\item Questions of a running exam never appear}
+\fr{FR-BIZ-011}{Quick games}{The system shall offer games of one or two minutes.}{C}{\item 60-second round and matching pairs\item Results do not change averages}
+\fr{FR-BIZ-012}{Target planner}{The system shall show the easiest way to a target score.}{S}{\item Says how many of 10 questions each subject needs\item The saved target is used by the coach}
 \end{reqtable}
 \textbf{Priority Legend:} M = Must have, S = Should have, C = Could have, W = Won't have (this iteration)
 \newpage
@@ -365,13 +373,18 @@ Attempt&One sitting of an exam&user, mode, status, started\_at, expires\_at, res
 Attempt question&One question in an attempt&position, selected\_option, is\_marked, is\_guess&No repeats inside an attempt.\\\addlinespace
 Vault item&A missed question&status, correct\_streak, wrong\_count&One per learner and question.\\\addlinespace
 AI explanation&A stored explanation&question, option, language, content&One per combination.\\\addlinespace
+Flashcard&A question a learner repeats&box 1 to 5, due\_on, reviews&One per learner and question.\\\addlinespace
 Audit log&An admin action&actor, action, entity, time&Never edited.\\
 \end{longtable}}
 \subsection{Data Dictionary}
 {\small\begin{longtable}{L{2.8cm}L{1.7cm}L{1.5cm}L{4.6cm}L{3.0cm}}\toprule\textbf{Field}&\textbf{Type}&\textbf{Required}&\textbf{Validation / Constraint}&\textbf{Example}\\\midrule\endhead\bottomrule\endlastfoot
 email&Text&Yes&Valid address, at most 254 characters, lower case&learner@example.com\\\addlinespace
 target\_bcs&Integer&Yes&40 to 99&52\\\addlinespace
+exam\_date&Date&No&Today or later; empty = not known yet&2027-05-14\\\addlinespace
+daily\_minutes&Integer&Yes&15 to 600&60\\\addlinespace
+target\_score&Integer&Yes&40 to 200&120\\\addlinespace
 correct\_option&Char&Yes&A, B, C or D&C\\\addlinespace
+bcs\_no&Integer&No&10 to 99; the past exam that asked this fact&46\\\addlinespace
 body&Text&Yes&3 to 2000 characters, UTF-8&{\bn বাংলাদেশের জাতীয় ফুল কোনটি?}\\\addlinespace
 marks\_wrong\_x100&Integer&Yes&0 to 1000; 50 means half a mark&50\\\addlinespace
 score\_x100&Integer&After submit&Can be negative&3150\\\addlinespace
@@ -394,8 +407,9 @@ idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
 \begin{enumerate}
 \item \textbf{Explanation input.} Question text, four options, correct option, chosen option, bank explanation, language.
 \item \textbf{Explanation output.} \texttt{summary}, \texttt{why\_correct}, \texttt{why\_wrong}, \texttt{example}, \texttt{memory\_tip}.
-\item \textbf{Strategy input.} Accuracy and counts by subject and topic, syllabus marks and guess statistics. No name, email or ID.
-\item \textbf{Strategy output.} \texttt{headline}, \texttt{weaknesses[]}, \texttt{strengths[]}, \texttt{daily\_plan[7]}, \texttt{exam\_tactic}.
+\item \textbf{Strategy input.} Accuracy and counts by subject and topic, syllabus marks, guess statistics, habits and the goal. No name, email or ID.
+\item \textbf{Strategy output.} \texttt{headline}, \texttt{note}, \texttt{goal}, \texttt{findings[]}, \texttt{weaknesses[]}, \texttt{strengths[]}, \texttt{daily\_plan[7]} with \texttt{steps[]}, \texttt{exam\_tactic}.
+\item \textbf{Question input and output.} The typed question with the facts of a strategy; \texttt{answer}, \texttt{mode}, \texttt{subject\_id}.
 \end{enumerate}
 \newpage
 % ------------------------------------------------------------------ 9
