@@ -36,7 +36,7 @@ export function HomePage() {
       <h1 className="mt-1">{t(greeting(), { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
       <p className="mt-1 text-soft">
         {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
-        {plan.data && <span className="ml-3 rounded-md bg-gold-tint px-2.5 py-0.5 text-sm font-semibold text-deep">{t(plan.data.is_pro ? "pro" : "free")}</span>}
+        {plan.data && <span className="ml-3 rounded border-2 border-edge bg-gold px-2.5 py-0.5 text-sm font-semibold text-black">{t(plan.data.is_pro ? "pro" : "free")}</span>}
       </p>
       {/* the three kinds of exam that can be started here */}
       <Load query={exams}>
@@ -44,9 +44,9 @@ export function HomePage() {
           // picks one kind of exam out of the list
           const find = (mode: string) => list.find((m) => m.mode === mode);
           return (
-            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
               <ModePanel mode={find("quick_run")} pitch={t("quickPitch")} hero />
-              <div className="grid gap-4">
+              <div className="grid gap-6">
                 <ModePanel mode={find("full_mock")} pitch={t("mockPitch")} />
                 <ModePanel mode={find("daily_practice")} pitch={t("practicePitch")} withSubject />
               </div>
@@ -55,18 +55,18 @@ export function HomePage() {
         }}
       </Load>
       {/* the work for today, the journey so far, and a proverb */}
-      <div className="mt-9 grid gap-4 lg:grid-cols-2">
-        <div className="grid content-start gap-4">
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div className="grid content-start gap-6">
           <Missions />
           <Saying />
         </div>
         <div>{!!overview.data?.exams && <Journey overview={overview.data} short />}</div>
       </div>
       {/* the daily streak and the last three exams */}
-      <section className="mt-9">
+      <section className="mt-12">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2>{t("lastExams")}</h2>
-          {!!overview.data?.streak_days && <p className="font-medium text-print">{t("streak", { n: overview.data.streak_days })}</p>}
+          {!!overview.data?.streak_days && <p className="rounded border-2 border-edge bg-sun px-2.5 py-0.5 font-semibold text-black">{t("streak", { n: overview.data.streak_days })}</p>}
         </div>
         <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <NewLearner />)}</Load>
       </section>
@@ -80,7 +80,7 @@ function NewLearner() {
   return (
     <div>
       <p className="text-soft">{t("noExams")}</p>
-      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-print underline underline-offset-4">
+      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-leaf underline underline-offset-4">
         {t("newHere")}
       </Link>
     </div>
@@ -99,57 +99,59 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
   // the daily limit is reached
   const usedUp = mode.remaining_today === 0;
   return (
-    <section className={hero ? "flex flex-col rounded-xl border-2 border-line bg-sheet p-5" : "rounded-xl border border-line p-5"}>
-      <h2 className={hero ? "text-2xl" : undefined}>{text.mode(mode.mode)}</h2>
-      <p className="mt-1 text-soft">{pitch}</p>
-      {/* number of questions, minutes and marks */}
-      <dl className="mt-3 flex gap-6">
-        <Fact value={mode.question_count} unit={t("questions")} />
-        <Fact value={mode.duration_seconds / 60} unit={t("minutes")} />
-        <Fact value={(mode.question_count * mode.marks_correct_x100) / 100} unit={t("marks")} />
-      </dl>
-      {hero && <SubjectMix />}
-      {/* What the button does depends on the learner: continue, see the plans, or start. */}
-      <div className="mt-4 grid gap-3">
-        {mode.running_attempt_id ? (
-          <>
-            <p>{t("running")}</p>
-            <LinkButton href={`/exam/${mode.running_attempt_id}`}>{t("continue")}</LinkButton>
-          </>
-        ) : mode.pro_only ? (
-          <LinkButton kind="quiet" href="/pricing">
-            {t("proOnly")}: {t("goPro")}
-          </LinkButton>
-        ) : usedUp ? (
-          <>
-            <p className="text-soft">{t("noneLeft")}</p>
+    <section className="box overflow-hidden">
+      <div className={cx("flex h-full flex-col p-5", hero && "on-bright bg-desh text-black")}>
+        <h2 className={hero ? "text-4xl" : undefined}>{text.mode(mode.mode)}</h2>
+        <p className={cx("mt-1", !hero && "text-soft")}>{pitch}</p>
+        {/* number of questions, minutes and marks */}
+        <dl className="mt-3 flex flex-wrap gap-x-6">
+          <Fact value={mode.question_count} unit={t("questions")} />
+          <Fact value={mode.duration_seconds / 60} unit={t("minutes")} />
+          <Fact value={(mode.question_count * mode.marks_correct_x100) / 100} unit={t("marks")} />
+        </dl>
+        {hero && <SubjectMix />}
+        {/* What the button does depends on the learner: continue, see the plans, or start. */}
+        <div className="mt-4 grid gap-3">
+          {mode.running_attempt_id ? (
+            <>
+              <p>{t("running")}</p>
+              <LinkButton href={`/exam/${mode.running_attempt_id}`} kind={hero ? "danger" : "main"}>{t("continue")}</LinkButton>
+            </>
+          ) : mode.pro_only ? (
             <LinkButton kind="quiet" href="/pricing">
-              {t("goPro")}
+              {t("proOnly")}: {t("goPro")}
             </LinkButton>
-          </>
-        ) : (
-          <>
-            {/* Daily Practice only: choose a subject that has questions */}
-            {withSubject && subjects.data && (
-              <Select label={t("subject")} value={subject} onChange={(e) => setSubject(Number(e.target.value))}>
-                <option value={0}>{t("anySubject")}</option>
-                {subjects.data
-                  .filter((s) => s.questions > 0)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {text.subject(s)}
-                    </option>
-                  ))}
-              </Select>
-            )}
-            <Button kind={hero ? "main" : "quiet"} busy={start.isPending} onClick={() => start.mutate({ mode: mode.mode, ...(subject ? { subject_id: subject } : {}) })}>
-              {t("start")}
-            </Button>
-            {/* null means unlimited, then nothing is shown */}
-            {mode.remaining_today !== null && <p className="text-center text-sm text-soft">{t("leftToday", { n: mode.remaining_today })}</p>}
-          </>
-        )}
-        <FormError error={start.error} />
+          ) : usedUp ? (
+            <>
+              <p className="text-soft">{t("noneLeft")}</p>
+              <LinkButton kind="quiet" href="/pricing">
+                {t("goPro")}
+              </LinkButton>
+            </>
+          ) : (
+            <>
+              {/* Daily Practice only: choose a subject that has questions */}
+              {withSubject && subjects.data && (
+                <Select label={t("subject")} value={subject} onChange={(e) => setSubject(Number(e.target.value))}>
+                  <option value={0}>{t("anySubject")}</option>
+                  {subjects.data
+                    .filter((s) => s.questions > 0)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {text.subject(s)}
+                      </option>
+                    ))}
+                </Select>
+              )}
+              <Button kind={hero ? "danger" : "main"} className={hero ? "min-h-14! text-xl!" : ""} busy={start.isPending} onClick={() => start.mutate({ mode: mode.mode, ...(subject ? { subject_id: subject } : {}) })}>
+                {t("start")}
+              </Button>
+              {/* null means unlimited, then nothing is shown */}
+              {mode.remaining_today !== null && <p className="text-center text-sm">{t("leftToday", { n: mode.remaining_today })}</p>}
+            </>
+          )}
+          <FormError error={start.error} />
+        </div>
       </div>
     </section>
   );
@@ -160,8 +162,8 @@ function Fact({ value, unit }: { value: number; unit: string }) {
   const { n } = useText();
   return (
     <div className="flex items-baseline gap-1.5">
-      <dt className="order-last text-sm text-soft">{unit}</dt>
-      <dd className="text-2xl font-bold tabular-nums font-stretch-[85%]">{n(value)}</dd>
+      <dt className="order-last">{unit}</dt>
+      <dd className="font-head text-3xl leading-tight font-extrabold tabular-nums">{n(value)}</dd>
     </div>
   );
 }
@@ -172,20 +174,20 @@ function SubjectMix() {
   const subjects = (useSubjects().data ?? []).filter((s) => s.syllabus_marks > 0);
   return (
     <div className="my-auto pt-5">
-      <p className="mb-2 text-sm text-soft">{t("mixOf")}</p>
+      <p className="mb-2 text-sm">{t("mixOf")}</p>
       {/* on a phone one bar is enough, so the start button stays in sight */}
-      <div aria-hidden className="flex h-5 gap-0.5 lg:hidden">
+      <div aria-hidden className="bar flex h-7 gap-0.5 bg-black lg:hidden">
         {subjects.map((s, i) => (
-          <span key={s.id} className={cx("rounded-sm", i % 2 ? "bg-desh/55" : "bg-desh")} style={{ flexGrow: s.syllabus_marks }} />
+          <span key={s.id} className={["bg-card", "bg-gold", "bg-sun"][i % 3]} style={{ flexGrow: s.syllabus_marks }} />
         ))}
       </div>
       <ul className="hidden gap-1.5 text-sm lg:grid xl:grid-cols-2 xl:gap-x-5">
         {subjects.map((s) => (
           <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-2 leading-tight">
             <span>{subject(s)}</span>
-            <span className="text-soft tabular-nums">{n(s.syllabus_marks)}</span>
-            <span aria-hidden className="col-span-2 mt-1 h-1 rounded bg-white">
-              <span className="block h-full rounded bg-desh/70" style={{ width: `${(s.syllabus_marks / 30) * 100}%` }} />
+            <b className="tabular-nums">{n(s.syllabus_marks)}</b>
+            <span aria-hidden className="col-span-2 mt-1 h-2.5 rounded-sm border-2 border-black bg-transparent">
+              <span className="block h-full bg-card" style={{ width: `${(s.syllabus_marks / 30) * 100}%` }} />
             </span>
           </li>
         ))}

@@ -25,7 +25,7 @@ export function Subjects() {
       <p className="mb-4 max-w-prose text-soft">Syllabus marks decide how many questions of a subject an exam contains.</p>
       <Load query={query}>
         {(subjects) => (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="box divide-y-2 divide-line px-4">
             {subjects.map((s) => (
               <li key={s.id}>
                 {/* a closed row; a tap opens the topics */}

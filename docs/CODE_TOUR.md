@@ -83,10 +83,11 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Add a set to the vault | 1. a name in `contracts.go` 2. a case in `entry.in` and the lists in `vault/shelves.go` 3. `VAULT_SETS` in `types.ts` 4. title and text in `i18n.ts` |
 | Start in English instead of Bangla | `current` and `useText` in `web/src/lib/i18n.ts` |
 | Add sources to a question | No code: Admin > Questions > Edit. For the question files: `api/seed/sources.csv` |
-| Add a field to the profile | 1. a new migration with the next free number, now `00005_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Add a field to the profile | 1. a new migration with the next free number, now `00006_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
-| Change a colour | the tokens at the top of `web/src/app/globals.css` |
+| Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value |
+| Change a daily limit | no code: log in as admin, page "Exam rules and limits". The start values are in `api/migrations/00005_free_limits.sql` |
 | Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
 | Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `rulesVersion`, so stored answers are written again |
 | Add an AI provider | a new type with the `Provider` interface in `ai/types.go`, passed to `NewChain` in `app.go` |

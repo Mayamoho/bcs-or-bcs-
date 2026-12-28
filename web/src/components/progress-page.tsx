@@ -108,7 +108,7 @@ export function ProgressPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="min-w-0">
-      <h2 className="mb-2 text-2xl">{title}</h2>
+      <h2 className="mb-3 text-3xl">{title}</h2>
       {children}
     </section>
   );
@@ -120,23 +120,22 @@ export function Journey({ overview: o, short }: { overview: Overview; short?: bo
   const real = o.projection;
   const score = real ? real.score : Math.max(o.average_percent, 0) * 2; // Free: the average, simply doubled
   return (
-    <section className="overflow-hidden rounded-xl bg-deep text-white">
-      <div className="p-5 sm:p-6">
-        <h2 className="text-lg font-medium">{t("ifToday")}</h2>
+    <section className="box overflow-hidden">
+      <div className="on-deep h-full bg-deep p-5 text-ink sm:p-6">
+        <h2>{t("ifToday")}</h2>
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-6xl font-bold tabular-nums font-stretch-[85%]">{n(Math.round(score))}</span>
+          <span className="font-head text-7xl leading-none font-extrabold tabular-nums">{n(Math.round(score))}</span>
           <span className="text-xl">{t("outOf")}</span>
           {real && <span>{t("range", { a: Math.round(real.low), b: Math.round(real.high) })}</span>}
         </p>
         <MetroLine score={score} low={real?.low} high={real?.high} />
         {short && (
-          <Link href="/progress" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          <Link href="/progress" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             {t("seeProgress")}
           </Link>
         )}
-        <p className={cx("mt-1 max-w-prose text-sm text-white/90", short && "hidden")}>{real ? `${t("rangeNote")}${real.subjects < 10 ? ` ${t("rangeSome", { n: real.subjects })}` : ""}` : t("simpleNote")}</p>
+        <p className={cx("mt-1 max-w-prose text-sm text-soft", short && "hidden")}>{real ? `${t("rangeNote")}${real.subjects < 10 ? ` ${t("rangeSome", { n: real.subjects })}` : ""}` : t("simpleNote")}</p>
       </div>
-      <div aria-hidden className="jamdani-dark mb-2" />
     </section>
   );
 }
@@ -156,15 +155,15 @@ function Numbers({ overview: o }: { overview: Overview }) {
   ];
   return (
     <section>
-      <h2 className="mb-3 text-2xl">{t("numbers")}</h2>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+      <h2 className="mb-3 text-3xl">{t("numbers")}</h2>
+      <dl className="box grid grid-cols-2 gap-0.75 overflow-hidden bg-edge sm:grid-cols-4">
         {cells.map(([value, label, note]) => (
-          <div key={label} className="flex flex-col-reverse justify-end bg-white p-4">
+          <div key={label} className="flex flex-col-reverse justify-end bg-card p-4">
             <dt className="text-sm text-soft">
               {label}
               {note && <span className="block">{note}</span>}
             </dt>
-            <dd className="text-3xl font-bold tabular-nums font-stretch-[85%]">{value}</dd>
+            <dd className="font-head text-4xl leading-tight font-extrabold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

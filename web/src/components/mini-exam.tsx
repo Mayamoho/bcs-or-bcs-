@@ -87,7 +87,7 @@ function Run({ questions, onAgain }: { questions: ExamQuestion[]; onAgain: () =>
       <div className="px-4">
         <FormError error={error} />
       </div>
-      <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t-3 border-edge bg-paper px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <Button kind="quiet" disabled={index === 0} onClick={() => go(index - 1)}>
           {t("prev")}
         </Button>
@@ -134,9 +134,9 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-16">
       <p className="text-soft">{t("miniTitle")}</p>
       <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3">
-        <span className="text-6xl tabular-nums">{n(r.score)}</span>
+        <span className="text-7xl leading-none tabular-nums">{n(r.score)}</span>
         <span className="text-2xl font-medium text-soft">/ {n(r.full_marks)}</span>
-        <span className={cx("text-2xl", r.passed ? "text-good" : "text-bad")}>
+        <span className={cx("rounded border-3 border-edge px-3 text-2xl leading-normal text-black", r.passed ? "bg-desh" : "bg-sun")}>
           {n(r.percentage)}%, {t(r.passed ? "passed" : "failed").toLowerCase()}
         </span>
       </h1>
@@ -145,8 +145,8 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
       </p>
       {guesses.length > 0 && <p className="mt-2 font-medium">{t("gNet", { n: guesses.length, m: (net > 0 ? "+" : net < 0 ? "−" : "") + n(Math.abs(net)) })}</p>}
       <Sheet review={review} onPick={(x) => document.getElementById(`q${x.position}`)?.scrollIntoView({ block: "start" })} />
-      <section className="mt-6 rounded-xl bg-sheet p-5">
-        <p className="text-lg font-semibold">{missed > 0 ? t("miniMissed", { n: missed }) : t("miniPerfect")}</p>
+      <section className="box mt-6 bg-gold p-5 text-black">
+        <p className="font-head text-xl leading-snug font-bold">{missed > 0 ? t("miniMissed", { n: missed }) : t("miniPerfect")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <LinkButton href="/register">{t("register")}</LinkButton>
           <Button kind="quiet" onClick={onAgain}>
@@ -155,13 +155,13 @@ function Marked({ questions, answers, result: r, onAgain }: { questions: ExamQue
         </div>
       </section>
       <h2 className="mt-9 mb-4">{t("review")}</h2>
-      <ol className="grid gap-4">
+      <ol className="grid gap-6">
         {review.map((x, i) => (
           <li key={x.position} id={`q${x.position}`} className="scroll-mt-4">
             <ReviewCard item={x} attemptId="" isPro={false} forAdmin />
             {/* the everyday example that Pro learners get from the coach */}
-            <p className="mt-1 rounded-xl bg-sheet px-4 py-3">
-              <b className="text-print">{t("simply")}: </b>
+            <p className="mt-3 rounded border-2 border-edge bg-gold-tint px-4 py-3">
+              <b className="text-leaf">{t("simply")}: </b>
               {r.items[i].simple_example}
             </p>
           </li>

@@ -31,29 +31,31 @@ export default function QuestionStream() {
     setAt(at + 1);
   };
   return (
-    <div className="rounded-xl border-2 border-line bg-sheet p-5">
+    <div className="box p-5">
       {/* The ride of this visit: every right answer is one station on metro line 6. */}
       <div className="mb-4 min-h-14">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-desh">{marks.length === 0 ? t("tryOne") : t("nextStop", { s: stations[(right + 1) % stations.length][lang] })}</span>
-          <span role="status" className="shrink-0 font-bold tabular-nums">
+          <span className="font-semibold text-leaf">{marks.length === 0 ? t("tryOne") : t("nextStop", { s: stations[(right + 1) % stations.length][lang] })}</span>
+          <span role="status" className="shrink-0 font-head text-lg font-extrabold tabular-nums">
             {marks.length > 0 && t("yourScore", { n: signed(score, n) })}
           </span>
         </div>
-        <div aria-hidden className="relative mx-3.5 mt-3 h-1.5 rounded bg-line">
-          <span className="absolute inset-y-0 left-0 rounded bg-gold transition-[width] duration-500" style={{ width: ride }} />
-          <span className="absolute top-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-md bg-sun text-white transition-[left] duration-500" style={{ left: ride }}>
+        <div aria-hidden className="relative mx-4 mt-3">
+          <span className="bar block h-4">
+            <span className="block h-full bg-desh transition-[width] duration-500" style={{ width: ride }} />
+          </span>
+          <span className="absolute top-1/2 flex size-8 -translate-1/2 items-center justify-center rounded-md border-2 border-edge bg-sun text-black transition-[left] duration-500" style={{ left: ride }}>
             <TrainFront className="size-4" />
           </span>
         </div>
       </div>
-      <h2 className="mb-4 whitespace-pre-line">{q.body}</h2>
-      <div key={at} className="grid gap-2">
+      <h2 className="mb-4 font-sans text-xl leading-normal font-semibold whitespace-pre-line">{q.body}</h2>
+      <div key={at} className="grid gap-3">
         {LETTERS.map((l) => {
           // Before the answer all bubbles are empty. Then the right one is green, a wrong choice red.
           const tone = chosen === null ? "empty" : l === q.correct ? "good" : l === chosen ? "bad" : "empty";
           return (
-            <button key={l} type="button" disabled={chosen !== null} onClick={() => choose(l)} className={cx("flex min-h-13 items-center gap-3 rounded-full border bg-white py-1.5 pr-4 pl-2 text-left text-lg leading-snug", tone === "good" ? "border-good" : tone === "bad" ? "border-bad" : "border-line")}>
+            <button key={l} type="button" disabled={chosen !== null} onClick={() => choose(l)} className={cx("flex min-h-13 items-center gap-3 rounded-lg border-3 border-edge py-1.5 pr-4 pl-2 text-left text-lg leading-snug", tone === "good" ? "bg-good-tint" : tone === "bad" ? "bg-bad-tint" : "bg-card", chosen === null && "press")}>
               <Bubble tone={tone}>{letter(l)}</Bubble>
               <span className="min-w-0 break-words">{q.options[l]}</span>
             </button>
@@ -64,10 +66,10 @@ export default function QuestionStream() {
       <div aria-live="polite">
         {chosen !== null && (
           <div className="mt-4 grid gap-3">
-            <p className={cx("text-lg font-bold", chosen === q.correct ? "text-good" : "text-bad")}>{t(chosen === q.correct ? "plusOne" : "minusHalf")}</p>
+            <p className={cx("font-head text-xl font-extrabold", chosen === q.correct ? "text-good" : "text-bad")}>{t(chosen === q.correct ? "plusOne" : "minusHalf")}</p>
             <p>{q.explanation}</p>
-            <p className="rounded-lg bg-white px-3 py-2">
-              <b className="text-print">{t("simply")}: </b>
+            <p className="rounded-lg border-2 border-edge bg-gold-tint px-3 py-2">
+              <b className="text-leaf">{t("simply")}: </b>
               {q.example}
             </p>
             <div className="flex flex-wrap gap-2">

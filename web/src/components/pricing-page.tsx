@@ -1,82 +1,109 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { Check, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import type { Plan } from "@/lib/types";
+import { useExamRules } from "@/lib/session";
+import type { ExamConfig, Plan } from "@/lib/types";
 import { PublicHeader } from "./shell";
-import { Bubble, cx, LinkButton, Load } from "./ui";
+import { cx, LinkButton, Load } from "./ui";
 
-// What each plan includes. The limits themselves are set by the admin and checked by the API.
-const compare = [["c_basic", "yes"], ["c_quick", "few"], ["c_mock", "no"], ["c_vault", "no"], ["c_deep", "no"], ["c_ai", "no"]] as const;
+/** What a plan includes: everything, nothing, or a number each day. */
+type Share = number | "all" | "none";
+/** The limit of an exam: null means unlimited, 0 means that the plan does not have it. */
+const share = (limit: number | null): Share => (limit === null ? "all" : limit || "none");
 
 /** All plans and what they include. No login is needed. */
 export function PricingPage() {
-  const { t, n } = useText();
+  const { t, n, mode } = useText();
+  const rules = useExamRules().data ?? [];
   const plans = useQuery({ queryKey: ["plans"], queryFn: () => api<Plan[]>("/plans"), staleTime: 5 * 60_000 });
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-16">
+      <main className="mx-auto max-w-5xl px-4 pt-10 pb-16">
         <h1>{t("pricingTitle")}</h1>
         <p className="mt-2 text-soft">{t("pricingIntro")}</p>
         {/* one card per plan */}
         <Load query={plans}>
           {(list) => (
-            <ul className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {list.map((p) => (
-                <li key={p.code} className={cx("flex flex-col rounded-xl p-5", p.is_highlighted ? "border-2 border-ink bg-sheet" : "border border-line")}>
-                  <h2>{p.name}</h2>
-                  <p className="mt-2 text-4xl font-bold font-stretch-[85%]">৳{n(p.price_bdt)}</p>
-                  <p>{t("days", { n: p.duration_days })}</p>
-                  {/* price per day, at least 1 taka */}
-                  <p className="text-sm text-soft">{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
-                  <p className="mt-2 mb-4 font-medium sm:min-h-6 text-print">{p.is_highlighted && t("popular")}</p>
-                  <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "main" : "quiet"} className="mt-auto">
-                    {t("choose")}
-                  </LinkButton>
+                <li key={p.code} className="box overflow-hidden">
+                  <div className={cx("flex h-full flex-col p-5", p.is_highlighted && "on-bright bg-desh text-black")}>
+                    <h2>{p.name}</h2>
+                    <p className="mt-2 font-head text-5xl leading-tight font-extrabold">৳{n(p.price_bdt)}</p>
+                    <p>{t("days", { n: p.duration_days })}</p>
+                    {/* price per day, at least 1 taka */}
+                    <p className={cx("text-sm", !p.is_highlighted && "text-soft")}>{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
+                    <p className="mt-2 mb-4 font-semibold sm:min-h-6">{p.is_highlighted && t("popular")}</p>
+                    <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "danger" : "quiet"} className="mt-auto">
+                      {t("choose")}
+                    </LinkButton>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </Load>
         {/* Free and Pro side by side */}
-        <table className="mt-12 w-full max-w-3xl text-left">
-          <thead>
-            <tr className="border-b-2 border-ink">
-              <td />
-              <th scope="col" className="w-[24%] py-2 pr-2">
-                {t("freeCol")}
-              </th>
-              <th scope="col" className="w-[24%] py-2">
-                {t("proCol")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {compare.map(([row, free]) => (
-              <tr key={row} className="border-b border-line">
-                <th scope="row" className="py-3 pr-3 font-normal">
-                  {t(row)}
+        <div className="box mt-12 overflow-hidden">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b-3 border-edge font-head text-xl">
+                <td />
+                <th scope="col" className="w-[26%] px-3 py-2">
+                  {t("freeCol")}
                 </th>
-                <Cell filled={free !== "no"} text={t(free)} hide={free !== "few"} />
-                <Cell filled text={t(free === "few" ? "unlimited" : "yes")} hide={free !== "few"} />
+                <th scope="col" className="w-[26%] bg-desh px-3 py-2 text-black">
+                  {t("proCol")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y-2 divide-line">
+              {/* the exams with the limits that the admin has set and the API checks */}
+              {rules.filter((c) => c.mode !== "vault_retry").map((c: ExamConfig) => (
+                <Row key={c.mode} label={mode(c.mode)} free={share(c.free_daily_limit)} pro={share(c.pro_daily_limit)} exam />
+              ))}
+              <Row label={t("c_basic")} free="all" pro="all" />
+              <Row label={t("c_vault")} free="none" pro="all" />
+              <Row label={t("c_deep")} free="none" pro="all" />
+              <Row label={t("c_ai")} free="none" pro="all" />
+            </tbody>
+          </table>
+        </div>
       </main>
     </>
   );
 }
 
-/** A filled or an empty bubble, with words where they say more. */
-function Cell({ filled, text, hide }: { filled: boolean; text: string; hide: boolean }) {
+/** One line of the comparison. */
+function Row({ label, free, pro, exam }: { label: string; free: Share; pro: Share; exam?: boolean }) {
   return (
-    <td className="py-3 pr-2">
-      <span className="flex items-center gap-2 leading-tight">
-        <Bubble tone={filled ? "ink" : "empty"} size="size-5" />
-        <span className={hide ? "sr-only" : "text-sm"}>{text}</span>
-      </span>
+    <tr>
+      <th scope="row" className="px-3 py-3 font-medium sm:px-4">
+        {label}
+      </th>
+      <Cell value={free} exam={exam} />
+      <Cell value={pro} exam={exam} />
+    </tr>
+  );
+}
+
+/** A tick, a cross, or a number. Exams say "unlimited" in words. */
+function Cell({ value, exam }: { value: Share; exam?: boolean }) {
+  const { t } = useText();
+  const word = typeof value === "number" ? t("perDayN", { n: value }) : value === "none" ? t("no") : t(exam ? "unlimited" : "yes");
+  const inWords = exam && value !== "none";
+  const Icon = value === "none" ? X : Check;
+  return (
+    <td className="px-3 py-3 font-semibold">
+      {!inWords && (
+        <span aria-hidden className={cx("inline-flex size-7 items-center justify-center rounded border-2 border-edge text-black", value === "none" ? "bg-sun" : "bg-desh")}>
+          <Icon className="size-4" strokeWidth={4} />
+        </span>
+      )}
+      <span className={inWords ? undefined : "sr-only"}>{word}</span>
     </td>
   );
 }

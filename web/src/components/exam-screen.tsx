@@ -58,7 +58,7 @@ export function ExamScreen({ id }: { id: string }) {
   if (state.phase === "submitting")
     return (
       <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <LoaderCircle className="size-8 animate-spin text-print" aria-hidden />
+        <LoaderCircle className="size-8 animate-spin text-leaf" aria-hidden />
         {state.timeUp && <p className="text-lg font-semibold">{t("timeUp")}</p>}
         {state.sync === "offline" && <p className="max-w-sm text-soft">{t("sendFail")}</p>}
       </div>
@@ -82,7 +82,7 @@ export function ExamScreen({ id }: { id: string }) {
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8 lg:px-6">
       <main className="flex min-w-0 flex-1 flex-col">
         {/* stays at the top: number of the question, saved or not, clock */}
-        <header className="sticky top-0 z-10 bg-white px-4 pt-3 pb-2">
+        <header className="sticky top-0 z-10 border-b-3 border-edge bg-paper px-4 pt-3 pb-2.5">
           <div className="flex items-center justify-between gap-3">
             <Position now={index + 1} total={questions.length} />
             <SyncState sync={state.sync} />
@@ -95,7 +95,7 @@ export function ExamScreen({ id }: { id: string }) {
         <Question key={question.position} question={question} answer={answer} onChange={(change) => runner.change(question.position, change)} notes />
 
         {/* stays at the bottom, near the thumb */}
-        <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <footer className="sticky bottom-0 grid grid-cols-[1fr_auto_1fr] gap-2 border-t-3 border-edge bg-paper px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Button kind="quiet" disabled={index === 0} onClick={() => go(index - 1)}>
             {t("prev")}
           </Button>
@@ -116,7 +116,7 @@ export function ExamScreen({ id }: { id: string }) {
       </main>
 
       {/* on a computer all questions are always visible on the right */}
-      <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-l border-line py-4 pl-6 lg:block">
+      <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-l-3 border-edge py-4 pr-2 pl-6 lg:block">
         <h2 className="mb-3">{t("palette")}</h2>
         {palette}
       </aside>
@@ -147,7 +147,7 @@ export function ExamScreen({ id }: { id: string }) {
 export function Position({ now, total }: { now: number; total: number }) {
   const { n } = useText();
   return (
-    <p className="font-semibold tabular-nums">
+    <p className="font-head text-xl font-extrabold tabular-nums">
       {n(now)} <span className="font-normal text-soft">/ {n(total)}</span>
     </p>
   );
@@ -176,7 +176,7 @@ export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
   const seconds = useSyncExternalStore(tick, () => Math.ceil(runner.left() / 1000), () => 0);
   return (
     // red in the last minute
-    <p role="timer" aria-label={t("left")} className={cx("rounded-full px-3 py-1 text-lg font-bold tabular-nums", seconds <= 60 ? "bg-bad text-white" : "bg-sheet")}>
+    <p role="timer" aria-label={t("left")} className={cx("rounded border-3 border-edge px-3 font-head text-xl font-extrabold tabular-nums", seconds <= 60 ? "bg-sun text-black" : "bg-card")}>
       {digits(clock(seconds * 1000))}
     </p>
   );
@@ -185,11 +185,11 @@ export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
 /** One small mark per question, like the timing marks on the edge of an answer sheet. */
 export function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number }) {
   return (
-    <div aria-hidden className="mt-2 flex h-3 items-end gap-px">
+    <div aria-hidden className="mt-2 flex h-4 items-end gap-px">
       {questions.map((q, i) => {
         const a = answers[q.position];
         // yellow = marked for review, dark = answered
-        return <span key={q.position} className={cx("flex-1 rounded-[1px]", i === index ? "h-3" : "h-1.5", a.marked ? "bg-flag" : a.selected ? "bg-ink" : i === index ? "bg-print" : "bg-line")} />;
+        return <span key={q.position} className={cx("flex-1", i === index ? "h-4" : "h-2", a.marked ? "bg-gold" : a.selected ? "bg-ink" : i === index ? "bg-sun" : "bg-line")} />;
       })}
     </div>
   );
@@ -202,16 +202,16 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
   return (
     <section className="flex flex-1 flex-col px-4 py-4">
       <p className="mb-1 text-sm text-soft">{subject(question)}</p>
-      <h1 id="question" className="text-xl leading-snug font-semibold whitespace-pre-line font-stretch-100% sm:text-2xl">
+      <h1 id="question" className="font-sans text-xl leading-normal font-semibold whitespace-pre-line sm:text-2xl sm:leading-normal">
         {question.body}
       </h1>
       {/* the options sit at the bottom of a phone, near the thumb */}
-      <div role="radiogroup" aria-labelledby="question" className="mt-auto grid gap-2.5 pt-8 lg:mt-0 lg:max-w-2xl">
+      <div role="radiogroup" aria-labelledby="question" className="mt-auto grid gap-3 pt-8 lg:mt-0 lg:max-w-2xl">
         {/* one row per option: a hidden radio button for the keyboard, a bubble for the eye */}
         {LETTERS.map((l) => {
           const chosen = answer.selected === l;
           return (
-            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-full border py-2 pr-5 pl-2.5 text-lg leading-snug has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-print", chosen ? "border-ink bg-ink/5 font-semibold" : "border-line active:bg-sheet")}>
+            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-sun", chosen ? "bg-gold-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card hover:bg-sheet")}>
               <input type="radio" name={`q${question.position}`} className="sr-only" checked={chosen} onChange={() => onChange({ selected: l })} />
               <Bubble tone={chosen ? "ink" : "empty"}>{letter(l)}</Bubble>
               <span className="min-w-0 break-words">{question.options[l]}</span>
@@ -220,9 +220,9 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
         })}
       </div>
       {/* Mark for review, "I'm guessing" and "Clear answer". The last two need a chosen answer. */}
-      <div className="mt-3 flex flex-wrap gap-2 lg:max-w-2xl">
+      <div className="mt-4 flex flex-wrap gap-2 lg:max-w-2xl">
         <Toggle on={answer.marked} onClick={() => onChange({ marked: !answer.marked })}>
-          <Flag className={cx("size-4", answer.marked && "fill-flag")} aria-hidden />
+          <Flag className={cx("size-4", answer.marked && "fill-black")} aria-hidden />
           {t("mark")}
         </Toggle>
         {answer.selected && (
@@ -247,7 +247,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
 /** A small button that stays pressed, such as "Mark for review". */
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium", on ? "border-ink bg-sheet" : "border-ink/25")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-edge px-4 font-medium", on ? "bg-gold text-black" : "bg-card")}>
       {children}
     </button>
   );
@@ -262,13 +262,13 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
       {/* what the three signs mean, with their numbers */}
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-4 rounded bg-ink" /> {n(counts.answered)} {t("answered")}
+          <span aria-hidden className="size-5 rounded-sm bg-ink" /> {n(counts.answered)} {t("answered")}
         </li>
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-4 rounded border-2 border-desh/60" /> {n(counts.left)} {t("notAnswered")}
+          <span aria-hidden className="size-5 rounded-sm border-2 border-edge bg-card" /> {n(counts.left)} {t("notAnswered")}
         </li>
         <li className="flex items-center gap-1.5">
-          <Flag className="size-4 fill-flag" aria-hidden /> {n(counts.marked)} {t("marked")}
+          <Flag className="size-4 fill-gold" aria-hidden /> {n(counts.marked)} {t("marked")}
         </li>
       </ul>
       {/* one button per question, as many in a row as fit */}
@@ -278,9 +278,9 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           // read aloud by screen readers, for example "7, answered, marked"
           const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
           return (
-            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded-lg border-2 font-semibold tabular-nums", a.selected ? "border-ink bg-ink text-white" : "border-desh/40 bg-white text-desh", i === index && "ring-3 ring-gold ring-offset-1")}>
+            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded border-2 border-edge font-semibold tabular-nums", a.selected ? "bg-ink text-card" : "bg-card text-ink", i === index && "outline-4 outline-offset-1 outline-sun")}>
               {n(q.position)}
-              {a.marked && <Flag className="absolute -top-1 -right-1 size-4 fill-flag text-ink" aria-hidden />}
+              {a.marked && <Flag className="absolute -top-1.5 -right-1.5 size-5 fill-gold text-black" aria-hidden />}
             </button>
           );
         })}

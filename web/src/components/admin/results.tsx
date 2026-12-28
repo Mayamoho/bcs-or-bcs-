@@ -45,7 +45,7 @@ export function Results() {
               {a.status === "auto_submitted" && <span className="block text-sm text-soft">time ran out</span>}
             </td>
             <td>
-              <Link href={`/admin/results/${a.id}`} className="font-medium text-print underline underline-offset-4">
+              <Link href={`/admin/results/${a.id}`} className="font-medium text-leaf underline underline-offset-4">
                 Open
               </Link>
             </td>
@@ -61,7 +61,7 @@ export function OneResult({ id }: { id: string }) {
   const query = useQuery({ queryKey: ["admin", "result", id], queryFn: () => api<Result>(`/admin/attempts/${id}`) });
   return (
     <>
-      <Link href="/admin/results" className="mb-3 inline-flex min-h-11 items-center text-print underline underline-offset-4">
+      <Link href="/admin/results" className="mb-3 inline-flex min-h-11 items-center text-leaf underline underline-offset-4">
         All results
       </Link>
       <Load query={query}>{(result) => <ResultView result={result} forAdmin />}</Load>

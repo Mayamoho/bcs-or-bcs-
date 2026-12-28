@@ -25,7 +25,7 @@ export function MePage() {
       <h1>{t("me")}</h1>
       <Load query={me}>
         {(user) => (
-          <div className="mt-5 grid gap-9">
+          <div className="mt-5 grid gap-10">
             {/* staff get a link to the admin app */}
             {user.role !== "learner" && (
               <LinkButton href="/admin" kind="quiet" className="justify-self-start">
@@ -55,7 +55,7 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
   const paid = s.payments.filter((p) => p.status === "succeeded");
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-line bg-sheet p-4">
+      <div className="flex flex-wrap items-center justify-between box gap-3 p-4">
         <p className="font-semibold">{s.is_pro && s.pro_until ? t("proUntil", { d: date(s.pro_until) }) : t("freePlan")}</p>
         <LinkButton href="/pricing" kind={s.is_pro ? "quiet" : "main"}>
           {t(s.is_pro ? "extend" : "goPro")}
@@ -71,7 +71,7 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
       {/* payments, closed until somebody opens the list */}
       {paid.length > 0 && (
         <details>
-          <summary className="min-h-11 py-2 font-medium text-print">{t("payments")}</summary>
+          <summary className="min-h-11 py-2 font-medium text-leaf">{t("payments")}</summary>
           {paid.map((p) => (
             <p key={p.id} className="flex justify-between gap-4 py-1 tabular-nums">
               <span>

@@ -4,7 +4,7 @@
 
 A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, and meet their mistakes again in the **Mistake Vault** until they master them. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
-![Home, a result by subject, the vault by topic, the expected score and the target sliders on a phone](docs/screenshots/phone.png)
+![The first page, home and a result by subject in light mode, the expected score and the vault by topic in dark mode, on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
@@ -87,7 +87,8 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 **Our own additions**
 
-- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date, a proverb for each day, the colours of the flag and the pattern of a jamdani. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, past the PSC in Agargaon to the station "Bangladesh Secretariat".
+- **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day, and the first page is the flag: a green field with the red sun behind the question. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, past the PSC in Agargaon to the station "Bangladesh Secretariat".
+- **Light and dark.** One tap changes the theme. Until then the app follows the phone. Colours are flat, outlines thick and shadows hard (neobrutalism), so buttons are easy to find in sunlight.
 - **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range. Sliders show what a better subject would be worth.
 - **Topic map, study calendar and work for today.** Every topic with its worth in real marks, twelve weeks of activity, and two or three exercises that fit the day.
 - **Marked questions stay.** "Mark for Review" keeps a question in the vault after the exam, also when the answer was right.
@@ -109,7 +110,8 @@ The brief leaves some points open. These are our decisions:
 | Open point | What we assumed |
 |---|---|
 | Pass mark | 50%. The Public Service Commission publishes no fixed mark for the Preliminary, so an admin can change it. |
-| "Limited daily practice" (Free) | One Quick Commute Run and two sets of ten questions a day. The day ends at midnight in Dhaka. |
+| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam and five sets of ten questions a day. The day ends at midnight in Dhaka. |
+| Full mock tests are part of Pro | Pro has no limit. Free gets one a day, because learners decide for Pro after they have felt a real exam. An admin can set this number to 0 on the page "Exam rules and limits", and full mocks are Pro only again. |
 | "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time and Guess Coach belong to Pro. |
 | "Until mastered" | Two correct answers in a row. One lucky guess is not enough. |
 | Questions of a mock | Spread over the subjects like the marks in the official 200-mark syllabus. Questions the learner has seen least come first. |
@@ -183,15 +185,16 @@ Three rules live in the database itself, so no race condition can break them:
 
 | | Free | Pro |
 |---|---|---|
-| Quick Commute Run | 1 a day | unlimited |
-| Daily Practice (10 questions) | 2 a day | unlimited |
-| Full Mock Exam | no | unlimited |
+| Quick Commute Run | 3 a day | unlimited |
+| Full Mock Exam | 1 a day | unlimited |
+| Daily Practice (10 questions) | 5 a day | unlimited |
 | Mistake Vault | collects mistakes | retry until mastered |
 | Results | score, subjects, all answers | also topics, progress, Guess Coach |
 | AI Coach | no | 30 requests a day |
 
 - Every limit is checked **in the API**. Hiding a button is never the protection. The answer is HTTP 402 with a code such as `PLAN_LIMIT`, and the app shows the plans.
 - A day starts at midnight in Dhaka.
+- An admin can change these numbers without a release. The first page and the plans page read them from the API (`GET /exam-rules`), so they always show what is true.
 - Pro status is calculated from the subscription dates, so it ends by itself on the expiry date. A renewal starts when the current period ends, so no paid day is lost.
 - Admins change all limits under "Exam rules and limits", without a new release.
 
@@ -275,4 +278,9 @@ All variables are explained in [`api/.env.example`](api/.env.example) and [`web/
 
 ## Licence and sources
 
-The question dataset was supplied by MARKORA SOLUTIONS for this assessment. The Anek Bangla font uses the SIL Open Font License. This is an independent practice app and is not connected with the Bangladesh Public Service Commission.
+- **50 questions** were supplied by MARKORA SOLUTIONS for this assessment.
+- **146 sample questions** were written for this project. They are not copied from past papers or books. Facts such as dates and rules are common knowledge, and the same fact may appear in a real exam.
+- **Past BCS papers** are not part of the app. A licensed set can be added with the CSV import on the Questions page.
+- The fonts Hind Siliguri and Baloo Da 2 use the SIL Open Font License.
+
+ This is an independent practice app and is not connected with the Bangladesh Public Service Commission.

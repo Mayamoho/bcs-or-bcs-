@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useText } from "@/lib/i18n";
 import type { Summary } from "@/lib/types";
+import { cx } from "./ui";
 
-/** Scores of the last exams, oldest first. Every point opens its result. */
+/** Scores of the last exams, oldest first. Every mark opens its result: green is passed, red is not. */
 export function TrendChart({ exams }: { exams: Summary[] }) {
   const { n, date, mode } = useText();
   const x = (i: number) => (exams.length === 1 ? 50 : (i / (exams.length - 1)) * 100); // percent of the width
@@ -24,19 +25,19 @@ export function TrendChart({ exams }: { exams: Summary[] }) {
       <div className="relative h-48">
         {/* five thin lines for 0, 25, 50, 75 and 100 percent */}
         {[0, 25, 50, 75, 100].map((v) => (
-          <span key={v} aria-hidden className="absolute inset-x-0 border-t border-line" style={{ top: `${v}%` }} />
+          <span key={v} aria-hidden className={cx("absolute inset-x-0", v === 0 ? "border-t-3 border-edge" : "border-t-2 border-line")} style={{ top: `${v}%` }} />
         ))}
         {/* the line that connects all points */}
         <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <polyline points={exams.map((s, i) => `${x(i)},${y(s)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <polyline points={exams.map((s, i) => `${x(i)},${y(s)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         {/* one point per exam; a tap opens its result */}
         {exams.map((s, i) => (
           <Link key={s.id} href={`/result/${s.id}`} aria-label={`${mode(s.mode)}, ${date(s.submitted_at)}, ${n(s.percentage)}%`} className="group absolute flex size-7 -translate-1/2 items-center justify-center" style={{ left: `${x(i)}%`, top: `${y(s)}%` }}>
-            <span className="size-2.5 rounded-full bg-ink ring-2 ring-white group-hover:size-3.5 group-focus-visible:size-3.5" />
+            <span className={cx("rounded-sm border-2 border-edge group-hover:size-5 group-focus-visible:size-5", exams.length > 12 ? "size-3" : "size-4", s.passed ? "bg-desh" : "bg-sun")} />
             {/* the newest value is always visible, the others on hover or focus */}
-            {i === last && <span className="absolute bottom-6 rounded bg-white/85 px-1 text-sm font-bold group-hover:hidden">{n(s.percentage)}%</span>}
-            <span className={`pointer-events-none absolute bottom-7 z-10 hidden rounded-lg bg-ink px-2.5 py-1.5 text-sm leading-tight whitespace-nowrap text-white group-hover:block group-focus-visible:block ${i < exams.length / 3 ? "left-0" : i > (exams.length * 2) / 3 ? "right-0" : ""}`}>
+            {i === last && <span className="absolute bottom-7 rounded border-2 border-edge bg-gold px-1.5 text-sm font-bold text-black group-hover:hidden">{n(s.percentage)}%</span>}
+            <span className={`pointer-events-none absolute bottom-7 z-10 hidden rounded bg-ink px-2.5 py-1.5 text-sm leading-tight whitespace-nowrap text-card group-hover:block group-focus-visible:block ${i < exams.length / 3 ? "left-0" : i > (exams.length * 2) / 3 ? "right-0" : ""}`}>
               <b>{n(s.percentage)}%</b> {mode(s.mode)}
               <br />
               {date(s.submitted_at)}

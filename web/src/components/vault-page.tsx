@@ -17,7 +17,7 @@ import { Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs } from ".
 type Scope = { subject_id?: number; topic_id?: number; set?: VaultSet };
 
 const icons = { stubborn: Flame, almost: Footprints, skipped: SquareDashed, old: Hourglass, saved: Flag };
-const linkClass = "inline-flex min-h-11 items-center font-medium text-desh underline underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
 
 /** Reads /vault?topic=12, ?subject=3 or ?set=saved. The address decides what is open, so other
     pages can lead to one shelf and the Back button works. */
@@ -48,7 +48,7 @@ export function VaultPage() {
             <>
               <p className="mt-1 max-w-prose text-soft">{t("vaultIntro", { n: v.mastery_target })}</p>
               {retry.running && (
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-gold-tint p-4">
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-3 border-edge bg-gold-tint p-4">
                   <p>{t("runningOther")}</p>
                   <LinkButton href={`/exam/${retry.running}`}>{t("continue")}</LinkButton>
                 </div>
@@ -91,32 +91,31 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
     );
   return (
     <div className="mt-5 grid gap-10">
-      <section className="overflow-hidden rounded-xl bg-deep text-white">
-        <div className="grid gap-4 p-5 sm:p-6">
-          <p className="text-3xl font-bold font-stretch-[85%]">{t("vaultDone", { a: v.mastered, b: all })}</p>
-          <Meter share={all ? v.mastered / all : 0} label={t("vaultDone", { a: v.mastered, b: all })} className="h-4! bg-white/25! [&>span]:bg-gold" />
+      <section className="box overflow-hidden">
+        <div className="on-deep grid gap-4 bg-deep p-5 text-ink sm:p-6">
+          <p className="font-head text-4xl leading-tight font-extrabold">{t("vaultDone", { a: v.mastered, b: all })}</p>
+          <Meter share={all ? v.mastered / all : 0} label={t("vaultDone", { a: v.mastered, b: all })} className="h-7!" />
           <p className="flex flex-wrap gap-x-5">
             <span>{t("wrongN", { n: v.wrong })}</span>
             <span>{t("skippedN", { n: v.skipped })}</span>
           </p>
-          <RetryButton count={v.active} retry={retry} scope={{}} kind="quiet" mix />
+          <RetryButton count={v.active} retry={retry} scope={{}} mix />
         </div>
-        <div aria-hidden className="jamdani-dark mb-2" />
       </section>
       {retry.locked && <ProLock text={t("lockVault")} />}
 
       <section>
-        <h2 className="mb-3 text-2xl">{t("setsTitle")}</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <h2 className="mb-3 text-3xl">{t("setsTitle")}</h2>
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {VAULT_SETS.map((set) => {
             const Icon = icons[set];
             const count = v.sets[set] ?? 0;
             return (
-              <li key={set} className={cx("flex gap-3 rounded-xl border p-4", count ? "border-desh/40" : "border-line text-soft")}>
-                <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-flag", count > 0 && "text-desh")} aria-hidden />
+              <li key={set} className={cx("flex gap-3 p-4", count ? "box" : "rounded-lg border-3 border-dashed border-line text-soft")}>
+                <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-gold")} aria-hidden />
                 <div className="grid min-w-0 flex-1 content-start gap-1">
                   <p className="flex items-baseline justify-between gap-2 font-semibold">
-                    {t(`set_${set}`)} <span className="text-xl tabular-nums">{n(count)}</span>
+                    {t(`set_${set}`)} <span className="font-head text-3xl leading-none font-extrabold tabular-nums">{n(count)}</span>
                   </p>
                   <p className="text-sm text-soft">{t(`set_${set}_t`)}</p>
                   {count > 0 && (
@@ -135,9 +134,9 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
       </section>
 
       <section>
-        <h2 className="text-2xl">{t("shelvesTitle")}</h2>
+        <h2 className="text-3xl">{t("shelvesTitle")}</h2>
         <p className="mt-1 mb-4 max-w-prose text-soft">{t("shelvesHint")}</p>
-        <ul className="grid gap-3">
+        <ul className="grid gap-5">
           {v.subjects.map((s, i) => (
             <SubjectRow key={s.id} shelf={s} retry={retry} onOpen={onOpen} startOpen={i === 0} />
           ))}
@@ -160,11 +159,11 @@ function SubjectRow({ shelf: s, retry, onOpen, startOpen }: { shelf: SubjectShel
   const [open, setOpen] = useState(startOpen);
   const all = s.active + s.mastered;
   return (
-    <li className={cx("rounded-xl border", open ? "border-desh/50" : "border-line")}>
+    <li className="box">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid w-full gap-2 p-4 text-left">
         <span className="flex items-center gap-3">
           <span className="min-w-0 flex-1">
-            <span className="block text-lg leading-tight font-semibold">{subject(s)}</span>
+            <span className="block font-head text-xl leading-tight font-bold">{subject(s)}</span>
             <Waiting count={s} />
           </span>
           <span className="shrink-0 text-sm text-soft">{t("inReal", { n: s.syllabus_marks })}</span>
@@ -173,8 +172,7 @@ function SubjectRow({ shelf: s, retry, onOpen, startOpen }: { shelf: SubjectShel
         {all > 0 && <Meter share={s.mastered / all} label={t("vaultDone", { a: s.mastered, b: all })} />}
       </button>
       {open && (
-        <div className="px-4 pb-4">
-          <hr className="stitch mb-4" />
+        <div className="border-t-3 border-edge p-4">
           <ul className="grid gap-3 md:grid-cols-2">
             {s.topics.map((x) => (
               <TopicCard key={x.id} shelf={x} retry={retry} onOpen={onOpen} />
@@ -199,11 +197,11 @@ function TopicCard({ shelf: x, retry, onOpen }: { shelf: TopicShelf; retry: Retr
   const { t, topic } = useText();
   const all = x.active + x.mastered;
   return (
-    <li className="grid content-start gap-2 rounded-lg bg-sheet p-4">
+    <li className="grid content-start gap-2 rounded-lg border-2 border-edge bg-sheet p-4">
       <p className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{topic(x)}</span> <Waiting count={x} />
       </p>
-      {all > 0 && <Meter share={x.mastered / all} label={t("vaultDone", { a: x.mastered, b: all })} className="bg-white!" />}
+      {all > 0 && <Meter share={x.mastered / all} label={t("vaultDone", { a: x.mastered, b: all })} />}
       <p className="text-sm text-soft">{t("vaultDone", { a: x.mastered, b: all })}</p>
       <div className="flex flex-wrap items-start gap-x-4">
         <RetryButton count={x.active} retry={retry} scope={{ topic_id: x.id }} kind="quiet" />
@@ -234,7 +232,7 @@ function QuestionList({ scope, shelves: v, retry, onBack }: { scope: Scope; shel
       <button type="button" onClick={onBack} className={cx(linkClass, "gap-1.5")}>
         <ArrowLeft className="size-4" aria-hidden /> {t("backShelves")}
       </button>
-      <h2 className="mt-1 text-2xl">{title}</h2>
+      <h2 className="mt-1 text-3xl">{title}</h2>
       {scope.set && <p className="text-soft">{t(`set_${scope.set}_t`)}</p>}
       <div className="my-4 flex flex-wrap items-start gap-3">
         <RetryButton count={count} retry={retry} scope={scope} />
@@ -255,7 +253,7 @@ function QuestionList({ scope, shelves: v, retry, onBack }: { scope: Scope; shel
         {(q) => (
           <>
             {q.list.items.length === 0 && <p className="py-6 text-soft">{t(scope.set === "saved" ? "savedEmpty" : scope.set ? "emptySet" : status === "active" ? "allMastered" : "masteredEmpty")}</p>}
-            <ul className="mt-4 grid gap-3">
+            <ul className="mt-4 grid gap-5">
               {q.list.items.map((x) => (
                 <QuestionCard key={x.question_id} item={x} target={v.mastery_target} withTopic={!scope.topic_id} />
               ))}
@@ -276,9 +274,9 @@ function QuestionCard({ item: x, target, withTopic }: { item: VaultItem; target:
   const missed = x.wrong_count + x.skipped_count;
   const done = x.mastered ? target : x.correct_streak;
   return (
-    <li className="rounded-xl border border-line p-4">
+    <li className="box p-4">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-        {x.saved && <Flag className="size-4 fill-flag text-ink" aria-label={t("marked")} />}
+        {x.saved && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
         {withTopic && `${subject(x)}, ${topic(x)}`}
         {missed > 0 && <span>{t("missed", { n: missed })}</span>}
       </p>
@@ -294,7 +292,7 @@ function QuestionCard({ item: x, target, withTopic }: { item: VaultItem; target:
       )}
       <details className="mt-1">
         <summary className={linkClass}>{t("showAnswer")}</summary>
-        <div className="grid gap-3 rounded-lg bg-sheet p-4">
+        <div className="grid gap-3 rounded border-2 border-edge bg-sheet p-4">
           <p className="text-lg font-semibold text-good">{x.answer}</p>
           {x.explanation && <p className="max-w-prose">{x.explanation}</p>}
           <Sources items={x.sources} search={x.body} />

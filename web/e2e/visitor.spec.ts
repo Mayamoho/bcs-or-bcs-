@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { fill, newAddress, watchErrors } from "./helpers";
+import type { ExamConfig } from "../src/lib/types";
+import { call, fill, newAddress, watchErrors } from "./helpers";
 
 // Everything a visitor can do without an account.
 
@@ -81,8 +82,35 @@ test("the walkthrough film is there and its chapters jump", async ({ page }) => 
   if (plays) await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.duration)).toBeLessThan(120);
 });
 
-for (const lang of ["en", "bn"])
-  test(`the visitor pages are accessible and fit the screen (${lang})`, async ({ page }) => {
+test("the first page and the plans show the free limits that the API really uses", async ({ page }) => {
+  const rules = await call<ExamConfig[]>(page.request, "GET", "/exam-rules");
+  const free = Object.fromEntries(rules.map((r) => [r.mode, r.free_daily_limit]));
+  expect(free).toEqual({ quick_run: 3, full_mock: 1, daily_practice: 5, vault_retry: 0 });
+  await page.goto("/");
+  const strip = page.locator("section").filter({ has: page.getByRole("heading", { name: "Free, every day" }) });
+  await expect(strip.getByRole("listitem")).toHaveText([/^3.*Quick Commute Run/, /^1.*Full Mock Exam/, /^5.*Daily Practice/]);
+  await page.goto("/pricing");
+  for (const [name, limit] of [["Quick Commute Run", 3], ["Full Mock Exam", 1], ["Daily Practice", 5]]) await expect(page.getByRole("row", { name: `${name} ${limit} a day Unlimited` })).toBeVisible();
+});
+
+test("light and dark: follows the device, changes with one tap, and stays", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.getByRole("button", { name: "Switch between light and dark" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(dark);
+  await page.goto("/login"); // another page, loaded from the start
+  await expect(html).toHaveAttribute("data-theme", "light");
+  expect(errors).toEqual([]);
+});
+
+for (const [lang, theme] of [["en", "dark"], ["bn", "light"]] as const)
+  test(`the visitor pages are accessible and fit the screen (${lang}, ${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
     for (const path of ["/", "/try"]) {
       await page.goto(path);

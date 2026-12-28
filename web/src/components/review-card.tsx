@@ -20,24 +20,24 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
   // asks the AI Coach, but only when the button is pressed
   const explain = useMutation({ mutationFn: () => api<AiAnswer<Explanation>>("/ai/explain", "POST", { attempt_id: attemptId, position: r.position, language: lang }) });
   return (
-    <article className="rounded-xl border border-line p-4 sm:p-5">
+    <article className="box p-4 sm:p-5">
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-        {r.is_marked && <Flag className="size-4 fill-flag text-ink" aria-label={t("marked")} />}
+        {r.is_marked && <Flag className="size-4 fill-gold text-ink" aria-label={t("marked")} />}
         {n(r.position)}. {[subject(r), topic(r)].filter(Boolean).join(", ")}
       </p>
-      <h3 className="mt-1 mb-3 text-lg whitespace-pre-line">{r.body}</h3>
+      <h3 className="mt-1 mb-3 font-sans leading-normal font-semibold whitespace-pre-line">{r.body}</h3>
       {/* The four options. Green is the right answer, red is a wrong choice. */}
       <ul className="grid gap-1.5">
         {LETTERS.map((l) => {
           const right = l === r.correct_option;
           const mine = l === r.selected_option;
           return (
-            <li key={l} className={cx("flex items-center gap-3 rounded-full py-1 pr-4 pl-1", right && "bg-good-tint", mine && !right && "bg-bad-tint")}>
+            <li key={l} className={cx("flex items-center gap-3 rounded border-2 py-1 pr-3 pl-1", right ? "border-edge bg-good-tint" : mine ? "border-edge bg-bad-tint" : "border-transparent")}>
               <Bubble tone={right ? "good" : mine ? "bad" : "empty"} size="size-8" className="text-sm">
                 {right ? "✓" : mine ? "✕" : letter(l)}
               </Bubble>
               <span className="min-w-0 flex-1 break-words">{r.options[l]}</span>
-              {(right || mine) && <span className={cx("shrink-0 text-sm font-medium", right ? "text-good" : "text-bad")}>{t(mine ? "yourAnswer" : "rightAnswer")}</span>}
+              {(right || mine) && <span className={cx("shrink-0 text-sm font-semibold", right ? "text-good" : "text-bad")}>{t(mine ? "yourAnswer" : "rightAnswer")}</span>}
             </li>
           );
         })}
@@ -83,20 +83,20 @@ function ExplanationBox({ answer, question }: { answer: AiAnswer<Explanation>; q
   // title in the dictionary, then the text
   const parts = [["whyCorrect", e.why_correct], ["whyWrong", e.why_wrong], ["example", e.example], ["tip", e.memory_tip]] as const;
   return (
-    <section aria-live="polite" className="mt-2 rounded-xl bg-sheet p-4">
-      <p className="text-lg font-semibold">{e.summary}</p>
+    <section aria-live="polite" className="mt-2 rounded border-3 border-edge bg-sheet p-4">
+      <p className="font-head text-xl leading-snug font-bold">{e.summary}</p>
       <dl className="mt-2 grid gap-2.5">
         {parts
           // leave out empty parts
           .filter(([, text]) => text)
           .map(([title, text]) => (
             <div key={title}>
-              <dt className="font-semibold text-print">{t(title)}</dt>
+              <dt className="font-semibold text-leaf">{t(title)}</dt>
               <dd className="max-w-prose whitespace-pre-line">{text}</dd>
             </div>
           ))}
       </dl>
-      <hr className="stitch my-3" />
+      <hr className="my-4 border-t-3 border-edge" />
       <Sources items={answer.sources} search={question} />
       <p className="mt-3 text-sm text-soft">{t(answer.origin === "gemini" ? "byGemini" : "byCoach")}</p>
     </section>

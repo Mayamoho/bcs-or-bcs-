@@ -126,11 +126,11 @@ export function QuestionForm({ question: q, onClose }: { question?: AdminQuestio
             const name = `option_${l.toLowerCase()}`;
             return (
               <div key={l} className="flex items-center gap-2">
-                <label className="relative cursor-pointer rounded-full has-focus-visible:outline-3 has-focus-visible:outline-print">
+                <label className="relative cursor-pointer rounded-full has-focus-visible:outline-4 has-focus-visible:outline-sun">
                   <input type="radio" name="correct_option" value={l} className="sr-only" aria-label={`Option ${l} is correct`} checked={correct === l} onChange={() => setCorrect(l)} />
                   <Bubble tone={correct === l ? "ink" : "empty"}>{l}</Bubble>
                 </label>
-                <input name={name} aria-label={`Option ${l}`} defaultValue={q?.[name as "option_a"]} aria-invalid={!!fieldError(save.error, name) || undefined} className={cx("min-h-12 min-w-0 flex-1 rounded-lg border px-3", fieldError(save.error, name) ? "border-2 border-bad" : "border-ink/30")} />
+                <input name={name} aria-label={`Option ${l}`} defaultValue={q?.[name as "option_a"]} aria-invalid={!!fieldError(save.error, name) || undefined} className={cx("min-h-12 min-w-0 flex-1 rounded-lg border-3 bg-card px-3", fieldError(save.error, name) ? "border-bad" : "border-edge")} />
               </div>
             );
           })}

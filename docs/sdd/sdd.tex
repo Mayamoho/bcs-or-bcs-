@@ -127,6 +127,7 @@ Cache&None, memory only, Redis only&\textbf{Redis with memory fallback}&Correct 
 AI&Gemini only, mock only, chain&\textbf{Chain with fallback}&The feature always answers\\\addlinespace
 Study plan&AI writes everything, rules only, split work&\textbf{Code decides, AI writes}&In a live test the model claimed that 39\% is below 33\%. Subjects, order, numbers and the advice on guessing now come from code\\\addlinespace
 Payment&SSLCommerz sandbox, simulated&\textbf{Simulated behind an interface}&Reviewers can test every outcome without an account\\\addlinespace
+Light and dark&Two style sheets, a class on each element, CSS variables&\textbf{CSS variables}&One attribute on the page changes all colours. A tiny script sets it before the first drawing, so a dark page never flashes white\\\addlinespace
 Hosting&One host for all, split hosts&\textbf{Vercel + Render + Neon}&Each has a usable free tier for its part\\
 \end{longtable}}
 \begin{callout}\textbf{The biggest call:} the server owns time. The browser only draws a countdown from the stored end time. This one decision removes a whole group of bugs: refresh, sleep mode, changed clocks, multiple tabs and closed pages.\end{callout}
@@ -478,8 +479,8 @@ marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$
 \section{Authorization Model (RBAC)}
 {\small\begin{longtable}{L{5.6cm}ccccc}\caption{Role-Based Access Control Matrix}\\\toprule\textbf{Permission}&\textbf{Visitor}&\textbf{Free}&\textbf{Pro}&\textbf{Editor}&\textbf{Admin}\\\midrule\endfirsthead\bottomrule\endlastfoot
 View plans&$\checkmark$&$\checkmark$&$\checkmark$&$\checkmark$&$\checkmark$\\
-Quick Commute Run, Daily Practice&$\times$&limited&$\checkmark$&limited&limited\\
-Full Mock, vault retry, AI&$\times$&$\times$&$\checkmark$&$\times$&$\times$\\
+Quick Commute Run, Full Mock, Daily Practice&$\times$&limited&$\checkmark$&limited&limited\\
+Vault retry, AI&$\times$&$\times$&$\checkmark$&$\times$&$\times$\\
 Topic breakdown, progress, Guess Coach&$\times$&$\times$&$\checkmark$&$\times$&$\times$\\
 Manage questions, subjects, topics, reports&$\times$&$\times$&$\times$&$\checkmark$&$\checkmark$\\
 Manage users, rules, plans, codes; view revenue&$\times$&$\times$&$\times$&$\times$&$\checkmark$\\

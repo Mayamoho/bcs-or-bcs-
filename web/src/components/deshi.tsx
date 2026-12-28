@@ -10,10 +10,10 @@ import { cx } from "./ui";
 /** Green field, red sun, and a tick for the right answer. */
 export function BrandMark() {
   return (
-    <svg aria-hidden viewBox="0 0 64 64" className="size-8">
-      <rect width="64" height="64" rx="14" className="fill-desh" />
-      <circle cx="29" cy="32" r="15" className="fill-sun" />
-      <path d="M22 33l6 6 13-14" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <svg aria-hidden viewBox="0 0 64 64" className="size-9">
+      <rect x="3" y="3" width="58" height="58" rx="8" className="fill-desh stroke-edge" strokeWidth="6" />
+      <circle cx="30" cy="32" r="15" className="fill-sun" />
+      <path d="M21 33l7 7 16-17" fill="none" stroke="#000" strokeWidth="6" strokeLinecap="square" />
     </svg>
   );
 }
@@ -27,7 +27,7 @@ export function Today() {
   return (
     <p className="text-soft">
       {now.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-      <span className="text-desh">
+      <span className="font-medium text-leaf">
         {" / "}
         {n(b.day)} {lang === "bn" ? b.name : b.nameEn} {year}
       </span>
@@ -40,12 +40,12 @@ export function Saying() {
   const { t, lang } = useText();
   const s = sayingOf(inputDay(new Date().toISOString()));
   return (
-    <figure className="rounded-xl bg-gold-tint px-5 py-4">
-      <figcaption className="text-sm text-soft">{t("saying")}</figcaption>
-      <blockquote lang="bn" className="mt-0.5 font-sign text-2xl leading-relaxed text-deep">
+    <figure className="box bg-gold px-5 py-4 text-black">
+      <figcaption className="text-sm">{t("saying")}</figcaption>
+      <blockquote lang="bn" className="mt-0.5 font-head text-2xl leading-snug font-extrabold">
         {s.bn}
       </blockquote>
-      <p>{lang === "bn" ? s.meaning : s.en}</p>
+      <p className="mt-1">{lang === "bn" ? s.meaning : s.en}</p>
     </figure>
   );
 }
@@ -57,9 +57,9 @@ export function RideDemo() {
   return (
     <div>
       <label htmlFor="ride" className="flex items-baseline justify-between gap-3 text-lg">
-        {t("rideAsk")} <b className="text-3xl tabular-nums">{n(score)}</b>
+        {t("rideAsk")} <b className="font-head text-5xl leading-none font-extrabold tabular-nums">{n(score)}</b>
       </label>
-      <input id="ride" type="range" min={0} max={150} value={score} onChange={(e) => setScore(Number(e.target.value))} className="slider mb-3 [--track:linear-gradient(90deg,var(--color-gold)_var(--at),rgb(255_255_255/0.25)_var(--at))]" style={{ "--at": `${(score / 150) * 100}%` } as React.CSSProperties} />
+      <input id="ride" type="range" min={0} max={150} value={score} onChange={(e) => setScore(Number(e.target.value))} className="slider mb-3" style={{ "--at": `${(score / 150) * 100}%` } as React.CSSProperties} />
       <MetroLine score={score} />
     </div>
   );
@@ -76,42 +76,43 @@ export function MetroLine({ score, low, high }: { score: number; low?: number; h
   const name = (i: number) => stations[i][lang];
   return (
     <div>
-      <div className="relative mx-3 h-32" role="img" aria-label={`${t("yourStation")}: ${name(here)}. ${t("goalStation")}: ${name(GOAL)}, ${n(goal)}`}>
-        {/* the track, the way that is done, and the likely range */}
-        <span className="absolute inset-x-0 top-14 h-2 rounded bg-white/25" />
-        {low !== undefined && high !== undefined && <span className="absolute top-12.5 h-5 rounded bg-white/20" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
-        <span className="absolute left-0 top-14 h-2 rounded bg-gold" style={{ width: at(score) }} />
-        {/* one mark for each station; PSC and the goal are larger */}
+      <div className="relative mx-4 h-39 sm:h-34" role="img" aria-label={`${t("yourStation")}: ${name(here)}. ${t("goalStation")}: ${name(GOAL)}, ${n(goal)}`}>
+        {/* the likely range, the track, and the way that is done */}
+        {low !== undefined && high !== undefined && <span className="absolute top-11 h-9 rounded border-2 border-dashed border-edge" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
+        <span className="bar absolute inset-x-0 top-13 h-5">
+          <span className="block h-full bg-desh" style={{ width: at(score) }} />
+        </span>
+        {/* one mark for each station; PSC and the goal are longer */}
         {stations.map((s, i) => (
-          <span key={s.en} className={cx("absolute top-13 h-4 -translate-x-1/2 rounded-sm", i === PSC || i === GOAL ? "w-1.5 bg-white" : "w-1", i <= here ? "bg-gold" : "bg-white/70")} style={{ left: at(i * 10) }} />
+          <span key={s.en} className={cx("absolute w-0.5 -translate-x-1/2 bg-edge", i === PSC || i === GOAL ? "top-13 h-8" : "top-18 h-2")} style={{ left: at(i * 10) }} />
         ))}
         {/* the train of the learner */}
-        <span className="absolute top-2 flex -translate-x-1/2 flex-col items-center" style={{ left: at(score) }}>
-          <span className="flex size-9 items-center justify-center rounded-lg border-2 border-white bg-sun text-white">
-            <TrainFront className="size-5" />
+        <span className="absolute top-1 flex -translate-x-1/2 flex-col items-center" style={{ left: at(score) }}>
+          <span className="flex size-10 items-center justify-center rounded-md border-3 border-edge bg-sun text-black">
+            <TrainFront className="size-6" />
           </span>
-          <span className="h-3 w-0.5 bg-white" />
+          <span className="h-2.5 w-1 bg-edge" />
         </span>
-        <span className="absolute top-19 flex -translate-x-1/2 flex-col items-center text-center text-xs leading-tight whitespace-nowrap" style={{ left: at(PSC * 10) }}>
+        <span className="absolute top-22 flex -translate-x-1/2 flex-col items-center text-center text-xs leading-tight whitespace-nowrap sm:text-sm" style={{ left: at(PSC * 10) }}>
           <MapPin className="size-4" />
-          {name(PSC)}
-          <span className="text-white/80">{t("pscHere")}</span>
+          <b>{name(PSC)}</b>
+          <span className="text-soft">{t("pscHere")}</span>
         </span>
-        <span className="absolute top-19 right-0 flex flex-col items-end text-right text-xs leading-tight whitespace-nowrap">
+        <span className="absolute top-22 right-0 flex max-w-22 flex-col items-end text-right text-xs leading-tight sm:max-w-none sm:text-sm">
           <Landmark className="size-4" />
-          {name(GOAL)}
-          <span className="text-white/80">{t("goalStation")}</span>
+          <b>{name(GOAL)}</b>
+          <span className="text-soft">{t("goalStation")}</span>
         </span>
       </div>
-      <p className="mt-1">
+      <p className="mt-3 text-lg">
         {t("yourStation")}: <b>{name(here)}</b>. {score >= goal ? t("arrived") : t("nextStation", { s: name(GOAL), n: Math.ceil(goal - score) })}
       </p>
-      <details className="mt-1 text-sm">
-        <summary className="inline-flex min-h-11 items-center underline underline-offset-4">{t("allStations")}</summary>
-        <p className="mb-2 max-w-prose text-white/90">{t("lineNote")}</p>
+      <details className="mt-1">
+        <summary className="inline-flex min-h-11 items-center font-medium underline decoration-2 underline-offset-4">{t("allStations")}</summary>
+        <p className="mb-2 max-w-prose text-soft">{t("lineNote")}</p>
         <ol className="grid grid-cols-2 gap-x-5 sm:grid-cols-4">
           {stations.map((s, i) => (
-            <li key={s.en} className={cx("flex justify-between border-b border-white/20 py-1", i === here && "font-bold text-gold")}>
+            <li key={s.en} className={cx("flex justify-between border-b-2 border-line px-1 py-1", i === here && "bg-gold font-semibold text-black")}>
               {s[lang]} <span className="tabular-nums">{n(i * 10)}</span>
             </li>
           ))}

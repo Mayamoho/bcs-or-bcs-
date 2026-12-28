@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { logout, useMe } from "@/lib/session";
-import { Brand, RequireLogin } from "../shell";
+import { Brand, RequireLogin, ThemeButton } from "../shell";
 import { cx } from "../ui";
 
 // [address, name, may editors open it?]
@@ -30,7 +30,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <RequireLogin staff>
       <div className="mx-auto max-w-7xl md:grid md:grid-cols-[14rem_1fr]">
-        <div className="px-4 py-2 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:border-r md:border-line md:py-4">
+        <div className="border-b-3 border-edge bg-card px-4 py-2 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:border-r-3 md:border-b-0 min-[1300px]:border-l-3 md:py-4">
           <div className="flex items-center justify-between">
             <Brand href="/admin" />
             {/* on a phone these links are at the top, on a computer at the bottom of the menu */}
@@ -43,7 +43,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 // "/admin" is the start of every address here, so it must match exactly
                 const active = href === "/admin" ? path === href : path.startsWith(href);
                 return (
-                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-full px-4 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "bg-desh font-semibold text-white" : "text-soft")}>
+                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-11 shrink-0 items-center rounded-md border-2 px-3 whitespace-nowrap md:whitespace-normal md:leading-tight", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
                     {name}
                   </Link>
                 );
@@ -61,12 +61,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
 function AccountLinks({ className }: { className: string }) {
   return (
     <div className={className}>
-      <Link href="/home" className="flex min-h-11 items-center px-3 text-print md:px-4">
+      <Link href="/home" className="flex min-h-11 items-center px-2 text-sm font-medium whitespace-nowrap md:px-3 md:text-base">
         Learner app
       </Link>
-      <button type="button" onClick={logout} className="min-h-11 px-3 text-left text-print md:px-4">
+      <button type="button" onClick={logout} className="min-h-11 px-2 text-left text-sm font-medium whitespace-nowrap md:px-3 md:text-base">
         Log out
       </button>
+      <ThemeButton />
     </div>
   );
 }

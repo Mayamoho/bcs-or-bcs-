@@ -20,9 +20,11 @@ async function check(page: Page, paths: string[]) {
   expect(errors).toEqual([]);
 }
 
-for (const lang of ["en", "bn"])
-  test(`learner pages are accessible and fit the screen (${lang})`, async ({ page }) => {
+// Each language is checked with one theme, so both languages and both themes are covered.
+for (const [lang, theme] of [["en", "dark"], ["bn", "light"]] as const)
+  test(`learner pages are accessible and fit the screen (${lang}, ${theme})`, async ({ page }) => {
     test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
     await check(page, ["/", "/login", "/register", "/pricing"]);
     await newLearner(page, { pro: true });
@@ -31,11 +33,13 @@ for (const lang of ["en", "bn"])
     await check(page, ["/home", "/vault", "/progress", "/coach", "/me", "/pricing", "/checkout?plan=pro_month", `/result/${result}`, `/exam/${exam.id}`]);
   });
 
-test("admin pages are accessible and fit the screen", async ({ page }) => {
-  test.setTimeout(120_000);
-  await loginAs(page, "admin@bcs.test");
-  await check(page, ["", "/questions", "/subjects", "/reports", "/users", "/results", "/subscriptions", "/rules", "/offers", "/audit"].map((p) => `/admin${p}`));
-});
+for (const theme of ["light", "dark"] as const)
+  test(`admin pages are accessible and fit the screen (${theme})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme: theme });
+    await loginAs(page, "admin@bcs.test");
+    await check(page, ["", "/questions", "/subjects", "/reports", "/users", "/results", "/subscriptions", "/rules", "/offers", "/audit"].map((p) => `/admin${p}`));
+  });
 
 test("an exam can be taken with the keyboard only", async ({ page }) => {
   await newLearner(page);

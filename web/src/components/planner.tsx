@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useText } from "@/lib/i18n";
 import { expected, planned } from "@/lib/stats";
 import type { Subject, Tally } from "@/lib/types";
-import { Button, cx, percent } from "./ui";
+import { Button, percent } from "./ui";
 
 const round = (x: number) => Math.round(x * 10) / 10;
 
@@ -26,13 +26,13 @@ export function Planner({ subjects, tallies }: { subjects: Subject[]; tallies: T
       <p className="max-w-prose text-soft">{t("plannerText")}</p>
       {best && <p className="mt-1 font-medium">{t("bestWin", { s: subject(best.r.s), n: round(best.win) })}</p>}
       {/* the result stays in view while the sliders move */}
-      <div role="status" className="sticky top-0 z-5 my-4 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl bg-gold-tint px-4 py-3">
+      <div role="status" className="sticky top-0 z-5 my-4 flex flex-wrap items-center gap-x-5 gap-y-1 box bg-gold px-4 py-2 text-black">
         <p>
-          {t("target200")}: <b className="text-2xl tabular-nums">{n(round(Math.max(total, 0)))}</b> <span className="text-soft">{t("outOf")}</span>
+          {t("target200")}: <b className="font-head text-3xl tabular-nums">{n(round(Math.max(total, 0)))}</b> <span>{t("outOf")}</span>
         </p>
-        {gain !== 0 && <p className={cx("font-semibold", gain > 0 ? "text-good" : "text-bad")}>{t(gain > 0 ? "gain" : "loss", { n: Math.abs(gain) })}</p>}
+        {gain !== 0 && <p className="font-semibold">{t(gain > 0 ? "gain" : "loss", { n: Math.abs(gain) })}</p>}
         {Object.keys(targets).length > 0 && (
-          <Button kind="text" className="min-h-0! px-0! py-0!" onClick={() => setTargets({})}>
+          <Button kind="text" className="min-h-0! px-0! py-0! text-black!" onClick={() => setTargets({})}>
             {t("resetPlan")}
           </Button>
         )}
@@ -48,8 +48,8 @@ export function Planner({ subjects, tallies }: { subjects: Subject[]; tallies: T
             </label>
             <div className="relative">
               <input id={`plan-${s.id}`} type="range" min={0} max={100} step={1} value={target} onChange={(e) => setTargets({ ...targets, [s.id]: Number(e.target.value) })} aria-valuetext={`${n(target)}%`} className="slider" style={{ "--at": `${target}%` } as React.CSSProperties} />
-              {/* where the learner is now */}
-              <span aria-hidden className="pointer-events-none absolute top-1/2 h-5 w-0.75 -translate-1/2 rounded bg-ink" style={{ left: `calc(0.875rem + (100% - 1.75rem) * ${now / 100})` }} />
+              {/* where the learner is now, as soon as the handle has left that place */}
+              {Math.abs(target - now) > 4 && <span aria-hidden className="pointer-events-none absolute top-1/2 h-7 w-1.5 -translate-1/2 rounded-sm bg-gold ring-2 ring-edge" style={{ left: `calc(0.875rem + (100% - 1.75rem) * ${now / 100})` }} />}
             </div>
             <p className="-mt-1 text-sm text-soft">{tally ? `${t("now")}: ${n(now)}%` : t("untested")}</p>
           </li>

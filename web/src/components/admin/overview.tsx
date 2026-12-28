@@ -31,7 +31,7 @@ export function Overview() {
         {({ totals: t, days, funnel, partners }) => (
           <div className="grid gap-10">
             {/* eight totals */}
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+            <dl className="box grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
               <Total label="Users" value={t.users} />
               <Total label="Active Pro" value={t.active_pro} />
               <Total label="Revenue" value={taka(t.revenue_bdt)} />
@@ -90,7 +90,7 @@ export function Overview() {
 function Total({ label, value, href }: { label: string; value: string | number; href?: string }) {
   return (
     <div>
-      <dd className="text-3xl font-bold tabular-nums font-stretch-[85%]">{href ? <Link href={href} className="underline decoration-line underline-offset-4">{value}</Link> : value}</dd>
+      <dd className="font-head text-4xl leading-tight font-extrabold tabular-nums">{href ? <Link href={href} className="underline decoration-edge underline-offset-4">{value}</Link> : value}</dd>
       <dt className="text-sm text-soft">{label}</dt>
     </div>
   );
@@ -110,13 +110,13 @@ function DayBars({ title, days, value, format = String }: { title: string; days:
         <span className="font-semibold">{title}</span>
         <span className="text-soft tabular-nums">{format(total)} in total</span>
       </figcaption>
-      <ul className="flex h-32 items-end gap-0.5 border-b border-line">
+      <ul className="flex h-32 items-end gap-0.5 border-b-3 border-edge">
         {days.map((d) => (
           <li key={d.date} tabIndex={0} aria-label={`${day(d.date)}: ${format(value(d))}`} className="group relative flex h-full flex-1 items-end">
             {/* at least 3 pixels high, so a small number is still visible */}
-            <span className="w-full rounded-t bg-print group-hover:bg-ink group-focus:bg-ink" style={{ height: value(d) ? `max(${(value(d) / most) * 100}%, 3px)` : 0 }} />
+            <span className="w-full border-2 border-b-0 border-edge bg-desh group-hover:bg-gold group-focus:bg-gold" style={{ height: value(d) ? `max(${(value(d) / most) * 100}%, 3px)` : 0 }} />
             {/* the exact number, on hover or keyboard focus */}
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1 text-sm whitespace-nowrap text-white group-hover:block group-focus:block">
+            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded bg-ink px-2.5 py-1 text-sm whitespace-nowrap text-card group-hover:block group-focus:block">
               <b>{format(value(d))}</b> {day(d.date)}
             </span>
           </li>
@@ -143,8 +143,8 @@ function Funnel({ steps: rows }: { steps: { name: string; users: number }[] }) {
             <span>{steps[r.name] ?? r.name}</span>
             <span className="font-semibold tabular-nums">{r.users}</span>
           </div>
-          <div aria-hidden className="mt-1 h-3">
-            <div className="h-full rounded-r bg-print" style={{ width: `${(r.users / most) * 100}%` }} />
+          <div aria-hidden className="bar mt-1 h-5">
+            <div className="h-full bg-desh" style={{ width: `${(r.users / most) * 100}%` }} />
           </div>
         </li>
       ))}

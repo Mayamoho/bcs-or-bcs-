@@ -1,18 +1,19 @@
 "use client";
 // The frame around the pages: brand, navigation and the login check.
-import { Archive, ChartNoAxesColumn, GraduationCap, House, UserRound } from "lucide-react";
+import { Archive, ChartNoAxesColumn, GraduationCap, House, Moon, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { setLang, useText } from "@/lib/i18n";
 import { useMe } from "@/lib/session";
+import { switchTheme } from "@/lib/theme";
 import { BrandMark } from "./deshi";
 import { cx, Load, Loading } from "./ui";
 
 export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex min-h-12 items-center gap-2 text-lg font-bold font-stretch-[85%]">
+    <Link href={href} className="inline-flex min-h-12 shrink-0 items-center gap-2 font-head text-xl font-extrabold whitespace-nowrap">
       <BrandMark />
       BCS or BCS
     </Link>
@@ -25,8 +26,19 @@ export function LangButton() {
   // the language that the button switches to
   const other = lang === "bn" ? "en" : "bn";
   return (
-    <button type="button" lang={other} onClick={() => setLang(other)} className="min-h-12 rounded-full px-3 font-medium text-print">
+    <button type="button" lang={other} onClick={() => setLang(other)} className="min-h-11 rounded-lg px-2.5 font-medium hover:bg-sheet">
       {other === "bn" ? "বাংলা" : "English"}
+    </button>
+  );
+}
+
+/** Light or dark. The CSS shows the right picture, so the button needs no state of its own. */
+export function ThemeButton() {
+  const { t } = useText();
+  return (
+    <button type="button" aria-label={t("theme")} title={t("theme")} onClick={switchTheme} className="press inline-flex size-11 shrink-0 items-center justify-center rounded-lg border-3 border-edge bg-gold text-black">
+      <Moon className="size-5 dark:hidden" strokeWidth={2.5} aria-hidden />
+      <Sun className="hidden size-5 dark:block" strokeWidth={2.5} aria-hidden />
     </button>
   );
 }
@@ -37,22 +49,22 @@ export function PublicHeader() {
   // tells whether the visitor is logged in already
   const me = useMe();
   return (
-    <>
-    <div aria-hidden className="jamdani mt-1.5" />
-    <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2">
-      <Brand />
-      <nav className="flex items-center">
-        <LangButton />
-        <Link href="/pricing" className="hidden min-h-12 items-center px-3 font-medium sm:flex">
-          {t("pricing")}
-        </Link>
-        {/* logged-in visitors go to their home page, all others to the login */}
-        <Link href={me.data ? "/home" : "/login"} className="flex min-h-12 items-center px-3 font-medium">
-          {me.data ? t("home") : t("login")}
-        </Link>
-      </nav>
+    <header className="border-b-3 border-edge bg-card">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
+        <Brand />
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <Link href="/pricing" className="hidden min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet sm:flex">
+            {t("pricing")}
+          </Link>
+          <LangButton />
+          {/* logged-in visitors go to their home page, all others to the login */}
+          <Link href={me.data ? "/home" : "/login"} className="flex min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-sheet">
+            {me.data ? t("home") : t("login")}
+          </Link>
+          <ThemeButton />
+        </nav>
+      </div>
     </header>
-    </>
   );
 }
 
@@ -91,21 +103,21 @@ export function LearnerShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
     <RequireLogin>
-      <div aria-hidden className="jamdani mt-1.5" />
       {/* on a computer: menu on the left, page on the right */}
       <div className="mx-auto max-w-6xl md:grid md:grid-cols-[13rem_1fr]">
-        <div className="flex items-center justify-between px-4 pt-1 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:gap-2 md:border-r md:border-line md:py-4">
+        <div className="flex items-center justify-between border-b-3 border-edge bg-card px-4 py-1.5 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:gap-3 md:border-r-3 md:border-b-0 min-[1180px]:border-l-3 md:py-4">
           <Brand href="/home" />
-          <div className="md:order-last md:mt-auto">
+          <div className="flex items-center justify-between gap-2 md:order-last md:mt-auto">
             <LangButton />
+            <ThemeButton />
           </div>
           {/* fixed at the bottom of a phone, near the thumb; part of the side menu on a computer */}
-          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:flex-col md:gap-1 md:border-0">
+          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t-3 border-edge bg-card px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:static md:flex-col md:border-0 md:p-0">
             {tabs.map(([href, key, Icon]) => {
               // marks the page that is open
               const active = path.startsWith(href);
               return (
-                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-4 md:text-base", active ? "font-bold text-desh md:bg-sheet" : "text-soft")}>
+                <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs md:min-h-11 md:flex-none md:flex-row md:justify-start rounded-md border-2 md:gap-3 md:px-3 md:text-base", active ? "border-edge bg-desh font-semibold text-black" : "border-transparent hover:bg-sheet")}>
                   <Icon className="size-6 md:size-5" strokeWidth={active ? 2.5 : 1.75} aria-hidden />
                   {t(key)}
                 </Link>
@@ -114,7 +126,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
         {/* the page itself; the space below keeps the last line above the tabs of a phone */}
-        <main className="min-w-0 px-4 pt-3 pb-28 md:px-8 md:py-8">{children}</main>
+        <main className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:py-8">{children}</main>
       </div>
     </RequireLogin>
   );

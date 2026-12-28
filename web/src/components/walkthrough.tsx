@@ -8,9 +8,9 @@ import { cx } from "./ui";
 // [start in seconds, title, text]
 const chapters = [
   [0, "w1", "w1t"],
-  [16.2, "w2", "w2t"],
-  [55.4, "w3", "w3t"],
-  [85.6, "w4", "w4t"],
+  [18.7, "w2", "w2t"],
+  [59.4, "w3", "w3t"],
+  [90.6, "w4", "w4t"],
 ] as const;
 
 export function Walkthrough() {
@@ -36,7 +36,7 @@ export function Walkthrough() {
         width={1600}
         height={900}
         aria-label={t("walkTitle")}
-        className="aspect-video h-auto w-full rounded-xl border-2 border-line bg-ink"
+        className="aspect-video h-auto w-full rounded-lg border-3 border-edge bg-black shadow-[5px_5px_0_var(--edge)]"
         onTimeUpdate={(e) => {
           const at = e.currentTarget.currentTime;
           setNow(chapters.findLastIndex(([start]) => at >= start));
@@ -44,16 +44,16 @@ export function Walkthrough() {
       >
         <source src="/walkthrough.mp4" type="video/mp4" />
       </video>
-      <ol className="grid content-start gap-2">
+      <ol className="grid content-start gap-3">
         {chapters.map(([start, title, text], i) => (
           <li key={title}>
-            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-xl border p-3 text-left", i === now ? "border-desh bg-sheet" : "border-line")}>
-              <span aria-hidden className={cx("w-7 text-center font-sign text-3xl leading-none", i === now ? "text-desh" : "text-soft")}>
+            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-lg border-3 border-edge p-3 text-left", i === now ? "bg-desh text-black" : "bg-card hover:bg-sheet")}>
+              <span aria-hidden className="w-7 text-center font-head text-3xl leading-none font-extrabold">
                 {n(i + 1)}
               </span>
               <span className="min-w-0">
                 <span className="block font-semibold">{t(title)}</span>
-                <span className="block text-sm text-soft">{t(text)}</span>
+                <span className={cx("block text-sm", i !== now && "text-soft")}>{t(text)}</span>
               </span>
             </button>
           </li>

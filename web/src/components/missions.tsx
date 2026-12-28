@@ -24,7 +24,7 @@ export function Missions() {
     return m.kind === "mock" ? [t("m_mock"), t("m_mock_t")] : [t("m_run"), t("m_run_t")];
   };
   return (
-    <section className="rounded-xl border-2 border-desh/30 p-5">
+    <section className="box p-5">
       <h2 className="text-2xl">{t("missionsTitle")}</h2>
       <Load query={overview}>
         {(o) => (
@@ -41,14 +41,14 @@ export function Missions() {
                         <Meter share={list.length ? done / list.length : 0} label={label} />
                         <span className="shrink-0 text-sm text-soft">{label}</span>
                       </div>
-                      <ul className="mt-3 divide-y divide-line">
+                      <ul className="mt-3 divide-y-2 divide-line">
                         {list.map((m) => {
                           const [title, why] = words(m);
                           return (
                             <li key={m.kind} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
                               <div className="flex min-w-0 flex-1 basis-60 gap-3">
-                                <span aria-hidden className={cx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border-2", m.done ? "border-desh bg-desh text-white" : "border-desh/50")}>
-                                  {m.done && <Check className="size-4" strokeWidth={3} />}
+                                <span aria-hidden className={cx("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded border-3 border-edge", m.done ? "bg-desh text-black" : "bg-card")}>
+                                  {m.done && <Check className="size-4" strokeWidth={4} />}
                                 </span>
                                 <div>
                                   <p className="font-semibold">{title}</p>

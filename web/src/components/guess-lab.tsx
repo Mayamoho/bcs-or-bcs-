@@ -19,12 +19,12 @@ export function GuessLab() {
   return (
     <div>
       <p className="max-w-prose">{t("whyGuessText")}</p>
-      <div className="mt-4 grid gap-4 rounded-xl bg-sheet p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+      <div className="mt-4 grid gap-4 box p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
         <div>
           {sliders.map((s) => (
             <div key={s.key}>
               <label htmlFor={`${id}-${s.key}`} className="flex justify-between gap-3">
-                {s.label} <b className="tabular-nums">{n(s.value)}</b>
+                {s.label} <b className="font-head text-xl tabular-nums">{n(s.value)}</b>
               </label>
               <input id={`${id}-${s.key}`} type="range" min={0} max={s.max} step={s.step} value={s.value} onChange={(e) => s.set(Number(e.target.value))} className="slider" style={{ "--at": `${(s.value / s.max) * 100}%` } as React.CSSProperties} />
             </div>
@@ -32,7 +32,7 @@ export function GuessLab() {
         </div>
         <div role="status" className="sm:w-52">
           <p className="text-sm text-soft">{t("labResult")}</p>
-          <p className={cx("text-4xl font-bold tabular-nums", marks > 0 ? "text-good" : marks < 0 ? "text-bad" : "text-ink")}>
+          <p className={cx("font-head text-5xl leading-tight font-extrabold tabular-nums", marks > 0 ? "text-good" : marks < 0 ? "text-bad" : "text-ink")}>
             {marks > 0 ? "+" : marks < 0 ? "−" : ""}
             {n(Math.abs(marks))}
           </p>

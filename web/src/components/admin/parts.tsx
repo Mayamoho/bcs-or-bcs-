@@ -25,9 +25,9 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
 /** A table that scrolls sideways on a phone instead of breaking the page. */
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="relative overflow-x-auto rounded-xl border border-line" tabIndex={0} role="region" aria-label="Table, scroll sideways for more">
+    <div className="box relative overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scroll sideways for more">
       <table className="w-full text-left [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-top">
-        <thead className="bg-sheet">
+        <thead className="border-b-3 border-edge bg-sheet">
           <tr>
             {head.map((h, i) => (
               <th key={h || i} scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">
@@ -36,7 +36,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">{children}</tbody>
+        <tbody className="divide-y-2 divide-line">{children}</tbody>
       </table>
     </div>
   );
@@ -44,7 +44,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 
 /** A small action inside a table row. */
 export function RowButton({ danger, ...rest }: React.ComponentProps<"button"> & { danger?: boolean }) {
-  return <button type="button" {...rest} className={cx("-my-1.5 min-h-9 px-2 font-medium underline underline-offset-4", danger ? "text-bad" : "text-print")} />;
+  return <button type="button" {...rest} className={cx("-my-1.5 min-h-9 px-2 font-medium underline decoration-2 underline-offset-4", danger ? "text-bad" : "text-leaf")} />;
 }
 
 /** Loads one page of a list and shows the pager below it. */
@@ -80,7 +80,7 @@ export function SearchBox({ label, onSearch }: { label: string; onSearch: (text:
         onSearch(String(new FormData(e.currentTarget).get("q")).trim());
       }}
     >
-      <input name="q" type="search" aria-label={label} placeholder={label} className="min-h-12 min-w-0 flex-1 rounded-lg border border-ink/30 px-3" />
+      <input name="q" type="search" aria-label={label} placeholder={label} className="min-h-12 min-w-0 flex-1 rounded-lg border-3 border-edge bg-card px-3" />
       <Button type="submit" kind="quiet" aria-label="Search">
         <Search className="size-5" aria-hidden />
       </Button>

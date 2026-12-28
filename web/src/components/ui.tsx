@@ -12,18 +12,18 @@ export const cx = (...names: (string | false | null | undefined)[]) => names.fil
 
 // ---------------------------------------------------------------- buttons
 
-/** Four looks: the main action, a second choice, a dangerous action, and a plain text link. */
+/** Four looks: the main action, a second choice, a red one for danger and for the first page, and a plain text link. */
 const kinds = {
-  main: "bg-desh text-white hover:bg-deep active:bg-deep",
-  quiet: "border border-desh/40 bg-white text-deep hover:bg-sheet active:bg-sheet",
-  danger: "bg-bad text-white active:bg-bad/85",
-  text: "text-print underline underline-offset-4",
+  main: "press border-3 border-edge bg-desh text-black",
+  quiet: "press border-3 border-edge bg-card text-ink",
+  danger: "press border-3 border-edge bg-sun text-black",
+  text: "text-leaf underline decoration-2 underline-offset-4",
 };
 type Kind = keyof typeof kinds;
 
 /** The look of a button. Links that act like buttons use it too. */
 export const buttonClass = (kind: Kind = "main", extra = "") =>
-  cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2 text-center font-semibold leading-tight disabled:opacity-50", kinds[kind], extra);
+  cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-center font-head text-lg font-bold leading-tight disabled:opacity-50", kinds[kind], extra);
 
 /** A button. While `busy` is true it shows a spinner and cannot be pressed a second time. */
 export function Button({ kind, busy, className, children, ...rest }: ComponentProps<"button"> & { kind?: Kind; busy?: boolean }) {
@@ -44,7 +44,10 @@ export function LinkButton({ kind, className, ...rest }: ComponentProps<typeof L
 // ---------------------------------------------------------------- forms
 
 /** One look for all text boxes and menus. The border turns red when a field has a problem. */
-const inputClass = "w-full min-h-12 rounded-lg border border-ink/30 bg-white px-3 py-2 text-base aria-invalid:border-bad aria-invalid:border-2";
+export const inputClass = "w-full min-h-12 rounded-lg border-3 border-edge bg-card px-3 py-2 text-base aria-invalid:border-bad";
+
+/** A small drop-down menu without a label of its own. */
+export const menuClass = "min-h-12 max-w-full rounded-lg border-3 border-edge bg-card px-3 font-medium";
 
 /** Shows a label, a control and its problem, and connects them for screen readers. */
 function Labelled({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: (p: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
@@ -101,7 +104,7 @@ export const fieldError = (error: unknown, name: string) => (error instanceof Ap
 export function FormError({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-lg bg-bad-tint px-3 py-2 text-bad">
+    <p role="alert" className="rounded-lg border-2 border-bad bg-bad-tint px-3 py-2 font-medium text-bad">
       {messageOf(error)}
     </p>
   );
@@ -122,17 +125,17 @@ export function useLetter() {
 
 /** Colours of a bubble: not filled, filled with ink, correct, wrong. */
 const tones = {
-  empty: "border-print/60 bg-white text-print",
-  ink: "border-ink bg-ink text-white",
-  good: "border-good bg-good text-white",
-  bad: "border-bad bg-bad text-white",
+  empty: "bg-card text-ink",
+  ink: "bg-ink text-card",
+  good: "bg-desh text-black",
+  bad: "bg-sun text-black",
 };
 export type Tone = keyof typeof tones;
 
 /** One circle of the answer sheet. */
 export function Bubble({ tone = "empty", size = "size-9", className, children }: { tone?: Tone; size?: string; className?: string; children?: ReactNode }) {
   return (
-    <span aria-hidden className={cx("inline-flex shrink-0 items-center justify-center rounded-full border-2 leading-none font-semibold", size, tones[tone], tone !== "empty" && "filled", className)}>
+    <span aria-hidden className={cx("inline-flex shrink-0 items-center justify-center rounded-full border-2 border-edge font-head leading-none font-bold", size, tones[tone], tone !== "empty" && "filled", className)}>
       {children}
     </span>
   );
@@ -151,7 +154,7 @@ export function Loading() {
   }, []);
   return (
     <div role="status" className="flex flex-col items-center gap-3 px-4 py-20 text-center text-soft">
-      <LoaderCircle className="size-7 animate-spin text-print" aria-hidden />
+      <LoaderCircle className="size-8 animate-spin text-leaf" aria-hidden />
       <p>{slow ? t("waking") : t("loading")}</p>
     </div>
   );
@@ -196,7 +199,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
         onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()} // a tap on the dark area
-      className={cx("fixed inset-x-0 mx-auto mt-auto mb-0 max-h-[88dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-0 text-ink sm:my-auto sm:rounded-2xl", wide ? "max-w-2xl" : "max-w-md")}
+      className={cx("fixed inset-x-0 mx-auto mt-auto mb-0 max-h-[88dvh] w-full overflow-y-auto rounded-t-xl border-3 border-edge bg-card p-0 text-ink sm:my-auto sm:rounded-xl", wide ? "max-w-2xl" : "max-w-md")}
     >
       <div className="p-5">
         <h2 id={id} className="mb-3">
@@ -211,9 +214,9 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
 /** Two or three choices of which one is active. */
 export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-3xl border border-desh/30 bg-white p-1">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border-3 border-edge bg-card p-1">
       {options.map(([key, text]) => (
-        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)} className={cx("min-h-10 rounded-full px-4 font-medium", key === value ? "bg-desh text-white" : "text-ink")}>
+        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)} className={cx("min-h-10 rounded px-3.5 font-medium", key === value ? "bg-ink text-card" : "text-ink hover:bg-sheet")}>
           {text}
         </button>
       ))}
@@ -246,7 +249,7 @@ export function Pager({ page, size, total, onPage }: { page: number; size: numbe
 export function ProLock({ text }: { text: string }) {
   const { t } = useText();
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-print/60 bg-sheet p-4">
+    <div className="flex flex-col items-start gap-3 rounded-lg border-3 border-dashed border-edge bg-gold-tint p-5">
       <p>{text}</p>
       <LinkButton href="/pricing">{t("goPro")}</LinkButton>
     </div>

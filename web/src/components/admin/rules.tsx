@@ -16,7 +16,7 @@ export function Rules() {
       <p className="mb-5 max-w-prose text-soft">Changes apply to exams that start from now on. Running exams keep the rules they started with.</p>
       <Load query={configs}>
         {(list) => (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-2">
             {list.map((c) => (
               <RuleForm key={c.mode} config={c} />
             ))}
@@ -26,7 +26,7 @@ export function Rules() {
       <h2 className="mt-10 mb-4">Other limits</h2>
       <Load query={settings}>
         {(list) => (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-2">
             {list.map((s) => (
               <SettingForm key={s.key} setting={s} />
             ))}
@@ -44,7 +44,7 @@ function RuleForm({ config: c }: { config: ExamConfig }) {
   const error = (name: string) => fieldError(save.error, name);
   return (
     <form
-      className="grid gap-4 rounded-xl border border-line p-5"
+      className="grid box gap-4 p-5"
       onSubmit={(e) => {
         const f = readForm(e);
         save.mutate({
@@ -87,7 +87,7 @@ function SettingForm({ setting: s }: { setting: Setting }) {
   const save = useSave();
   return (
     <form
-      className="grid gap-4 rounded-xl border border-line p-5"
+      className="grid box gap-4 p-5"
       onSubmit={(e) => {
         const f = readForm(e);
         save.mutate({ path: `/admin/settings/${s.key}`, body: { value: Number(f.value) } });

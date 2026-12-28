@@ -24,7 +24,7 @@ export function CheckoutPage({ planCode }: { planCode: string }) {
   return (
     <div className="max-w-md">
       {/* says clearly that this is a test payment */}
-      <p className="mb-5 rounded-lg bg-sheet px-4 py-3 text-sm">{t("testNote")}</p>
+      <p className="mb-5 rounded-lg border-2 border-edge bg-gold-tint px-4 py-3 text-sm">{t("testNote")}</p>
       {payment ? (
         <PayStep payment={payment} onChange={setPayment} />
       ) : (
@@ -72,9 +72,9 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
       {/* Payment method. The real radio button is hidden, the bubble shows the choice. */}
       <fieldset>
         <legend className="mb-2 font-medium">{t("method")}</legend>
-        <div className="grid gap-2">
+        <div className="grid gap-3">
           {methods.map(([value, name]) => (
-            <label key={value} className={cx("flex min-h-13 cursor-pointer items-center gap-3 rounded-full border px-3 has-focus-visible:outline-3 has-focus-visible:outline-print", method === value ? "border-ink bg-ink/5 font-semibold" : "border-line")}>
+            <label key={value} className={cx("flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge px-3 has-focus-visible:outline-4 has-focus-visible:outline-sun", method === value ? "bg-gold-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card")}>
               <input
                 type="radio"
                 name="method"
@@ -108,7 +108,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
         </Button>
       </form>
       {/* list price, discount and total */}
-      <dl className="grid gap-1 border-t border-line pt-4 tabular-nums">
+      <dl className="grid gap-1 border-t-3 border-edge pt-4 tabular-nums">
         <Line label={t("listPrice")} value={`৳${n(price.list_price_bdt)}`} />
         {price.discount_bdt > 0 && <Line label={t("discount")} value={`−৳${n(price.discount_bdt)}`} />}
         <Line label={t("total")} value={`৳${n(price.amount_bdt)}`} strong />
@@ -125,7 +125,7 @@ function OrderStep({ plan, onOrder }: { plan: Plan; onOrder: (p: Payment) => voi
 /** One line of the bill. */
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={cx("flex justify-between", strong && "text-xl font-bold")}>
+    <div className={cx("flex justify-between", strong && "font-head text-2xl font-extrabold")}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>

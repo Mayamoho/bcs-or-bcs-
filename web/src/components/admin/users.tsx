@@ -74,7 +74,7 @@ function Manage({ user, onClose }: { user: AdminUser; onClose: () => void }) {
         </Button>
       </form>
       <form
-        className="mt-6 grid gap-4 border-t border-line pt-5"
+        className="mt-6 grid gap-4 border-t-3 border-edge pt-5"
         onSubmit={(e) => {
           const f = readForm(e);
           grant.mutate({ path: `/admin/users/${user.id}/grant`, method: "POST", body: { days: Number(f.days) } });

@@ -10,7 +10,7 @@ import { Change, SplitBar, SplitLegend } from "./bars";
 import { StartButton } from "./start";
 import { cx, percent, Tabs } from "./ui";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium text-desh underline underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
 const round = (x: number) => Math.round(x * 10) / 10;
 
 /** Every subject of an exam. A tap opens its topics and what to do next. */
@@ -29,18 +29,18 @@ export function SubjectList({ subjects, topics, summary: s, onSee, readOnly }: {
         <SplitLegend before={subjects.some((x) => x.before != null)} />
         <Tabs label={t("bySubject")} value={sort} onChange={setSort} options={[["lost", t("sortLost")], ["syllabus", t("sortSyllabus")]]} />
       </div>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="box divide-y-2 divide-edge overflow-hidden">
         {list.map((x) => {
           const shown = open === x.subject_id;
           const parts = (topics ?? []).filter((p) => p.subject_id === x.subject_id).sort((a, b) => lost(b) - lost(a));
           const missed = x.wrong + x.skipped;
           return (
             <li key={x.subject_id} className={cx(shown && "bg-sheet")}>
-              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : x.subject_id)} className="grid w-full gap-1.5 px-2 py-3 text-left sm:px-3">
+              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : x.subject_id)} className="grid w-full gap-1.5 px-3 py-3 text-left sm:px-4">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="font-semibold">{subject(x)}</span>
                   <span className="shrink-0 tabular-nums">
-                    <b>{n(round(wonMarks(x, s.marks_right, s.marks_wrong)))}</b> <span className="text-soft">/ {n(x.total * s.marks_right)}</span>
+                    <b className="font-head text-xl">{n(round(wonMarks(x, s.marks_right, s.marks_wrong)))}</b> <span className="text-soft">/ {n(x.total * s.marks_right)}</span>
                   </span>
                 </span>
                 <span className="flex items-center gap-3">
@@ -53,9 +53,9 @@ export function SubjectList({ subjects, topics, summary: s, onSee, readOnly }: {
                 </span>
               </button>
               {shown && (
-                <div className="grid gap-3 px-2 pb-4 sm:px-3">
+                <div className="grid gap-3 px-3 pb-5 sm:px-4">
                   {parts.length > 0 && (
-                    <ul aria-label={t("topicsHere")} className="grid gap-2 border-l-3 border-gold pl-3">
+                    <ul aria-label={t("topicsHere")} className="grid gap-2 border-l-4 border-edge pl-3">
                       {parts.map((p) => (
                         <li key={p.topic_id} className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_3rem]">
                           <span>{topic(p)}</span>
@@ -95,10 +95,10 @@ export function WeakTopics({ topics, summary: s, readOnly }: { topics: Tally[]; 
   return (
     <>
       <p className="mb-3 max-w-prose text-soft">{t("weakIntro")}</p>
-      <ol className="grid gap-3">
+      <ol className="grid gap-4">
         {list.map((x, i) => (
-          <li key={x.topic_id} className="flex gap-4 rounded-xl border border-line p-4">
-            <span aria-hidden className="w-7 text-center font-sign text-4xl leading-none text-desh">
+          <li key={x.topic_id} className="box flex gap-4 p-4">
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded border-3 border-edge bg-sun font-head text-2xl leading-none font-extrabold text-black">
               {n(i + 1)}
             </span>
             <div className="grid min-w-0 flex-1 gap-1.5">

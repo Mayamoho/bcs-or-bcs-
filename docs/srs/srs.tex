@@ -216,8 +216,8 @@ Operations&Simple deployment, clear logs, low running cost&High\\\bottomrule\end
 \subsection{User Roles and Permissions}
 \begin{table}[h!]\centering\small\begin{tabular}{L{2.4cm}L{3.6cm}L{8cm}}\toprule\textbf{Role}&\textbf{Description}&\textbf{Permissions}\\\midrule
 Visitor&Not logged in&View the landing page and plans; register; log in\\\addlinespace
-Free learner&Logged in, no active subscription&Limited Quick Commute Runs and Daily Practice; basic results with subject scores; answer review; view the vault count\\\addlinespace
-Pro learner&Active subscription&Full mocks, unlimited runs and practice, vault retry, topic breakdown, progress, Guess Coach and all AI features\\\addlinespace
+Free learner&Logged in, no active subscription&Limited Quick Commute Runs, Full Mock Exams and Daily Practice; basic results with subject scores; answer review; view the vault count\\\addlinespace
+Pro learner&Active subscription&Unlimited mocks, runs and practice, vault retry, topic breakdown, progress, Guess Coach and all AI features\\\addlinespace
 Editor&Content staff&Manage questions, subjects, topics and reports. No access to users, money or rules\\\addlinespace
 Admin&Platform operator&Everything an editor can do, plus users, subscriptions, results, exam rules, plans, partner codes and revenue\\\bottomrule\end{tabular}\caption{User Roles and Permissions}\end{table}
 \newpage
@@ -231,8 +231,8 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BCS-003}{Session}{The system shall keep a user logged in with JWT sessions.}{M}{\item Access token lasts 15 minutes, refresh token 14 days\item Tokens live in HTTP-only cookies\item Reuse of an old refresh token ends that login\item Logout ends the session on the server}
 \fr{FR-BCS-004}{Profile}{The system shall show and update the learner's profile.}{M}{\item Shows name, email, target BCS batch and subscription status\item Name and batch can be edited}
 \fr{FR-BCS-005}{Role-based access}{The system shall check the role on every protected request.}{M}{\item No session returns HTTP 401\item Missing permission returns HTTP 403\item The API enforces this, not the screen}
-\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 1 Quick Commute Run and 2 Daily Practice sets a day\item Full mock, vault retry and AI are refused with a clear reason}
-\fr{FR-BCS-007}{Pro plan}{The system shall unlock all learner features during an active subscription.}{M}{\item Full mocks, unlimited runs, vault retry and AI work\item Access ends at the expiry time without a manual step}
+\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 3 Quick Commute Runs, 1 Full Mock Exam and 5 Daily Practice sets a day\item Vault retry and AI are refused with a clear reason\item The first page and the plans page show the limits that apply}
+\fr{FR-BCS-007}{Pro plan}{The system shall unlock all learner features during an active subscription.}{M}{\item Unlimited mocks and runs, vault retry and AI work\item Access ends at the expiry time without a manual step}
 \fr{FR-BCS-008}{Simulated checkout}{The system shall provide a checkout that takes no real payment.}{M}{\item Screen is clearly labelled as a test\item No card number, PIN or OTP is requested\item Success, failure and cancel can each be tried\item A double click creates one payment}
 \fr{FR-BCS-009}{Subscription period}{The system shall record a start and an expiry date for each subscription.}{M}{\item Both dates are visible to the learner and the admin\item Renewing early adds time after the current expiry}
 \fr{FR-BCS-010}{Dataset import}{The system shall import the supplied CSV with a seed command.}{M}{\item All 50 questions, 10 subjects and their topics are created\item Running it twice adds nothing\item A bad row is reported with its line number}
@@ -240,7 +240,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BCS-012}{Changing answers}{The system shall let a learner change or clear an answer before submission.}{M}{\item The last choice is the one marked\item No change is accepted after submission}
 \fr{FR-BCS-013}{100-question coverage}{The system shall supply a complete 100-question mock.}{M}{\item Labelled sample questions fill the gap\item With a smaller pool the exam shrinks in proportion}
 \fr{FR-BCS-014}{Syllabus weighting}{The system shall spread exam questions by official subject marks.}{S}{\item A 100-question mock follows the 200-mark weights to within one question when the pool allows\item No question repeats inside an exam}
-\fr{FR-BCS-015}{Full Mock Exam}{The system shall run a 100-question, 100-mark, 60-minute exam.}{M}{\item Question count, time and marks come from the admin rules\item Pro only by default}
+\fr{FR-BCS-015}{Full Mock Exam}{The system shall run a 100-question, 100-mark, 60-minute exam.}{M}{\item Question count, time and marks come from the admin rules\item One a day on Free by default, unlimited on Pro}
 \fr{FR-BCS-016}{Quick Commute Run}{The system shall run a 50-question, 50-mark, 30-minute exam for phones.}{M}{\item Answers and navigation sit in the lower part of the screen\item Touch targets are at least 44 px high}
 \fr{FR-BCS-017}{Daily Practice}{The system shall offer a short practice set.}{M}{\item 10 questions by default\item Can be limited to one subject}
 \fr{FR-BCS-018}{Marking}{The system shall mark $+1$ correct, $-0.5$ wrong, $0$ unanswered.}{M}{\item 36 correct, 9 wrong, 5 skipped gives 31.5\item Arithmetic is exact\item A rule change does not affect a running exam}
@@ -377,7 +377,7 @@ marks\_wrong\_x100&Integer&Yes&0 to 1000; 50 means half a mark&50\\\addlinespace
 score\_x100&Integer&After submit&Can be negative&3150\\\addlinespace
 expires\_at&Timestamp&Yes&After started\_at; set by the server&2026-12-27 08:30 UTC\\\addlinespace
 client\_seq&Integer&Yes&Higher value wins for the same question&14\\\addlinespace
-free\_daily\_limit&Integer&No&Empty = unlimited, 0 = Pro only&1\\\addlinespace
+free\_daily\_limit&Integer&No&Empty = unlimited, 0 = Pro only&3\\\addlinespace
 idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
 \end{longtable}}
 \subsection{Data Model and Relationships}
@@ -415,7 +415,8 @@ idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
 \begin{itemize}
 \item Learner screens are available in Bangla and English through a visible switch.
 \item Everything can be operated with a keyboard, and focus is always visible.
-\item Text contrast meets WCAG 2.1 AA. Colour is never the only signal.
+\item Text contrast meets WCAG 2.1 AA in the light and in the dark theme. Colour is never the only signal.
+\item The theme follows the device until the learner chooses light or dark.
 \item On phones navigation is a bottom bar; on wide screens it is a side bar.
 \item Every wait has a loading state, every list has an empty state, and every error says what to do next.
 \item Motion is reduced when the device asks for it.

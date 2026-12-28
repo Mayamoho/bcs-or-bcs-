@@ -8,9 +8,9 @@ import { level, topicStake } from "@/lib/stats";
 import type { Shelves, Tally } from "@/lib/types";
 import { Change, SplitBar } from "./bars";
 import { StartButton } from "./start";
-import { cx, percent } from "./ui";
+import { cx, menuClass, percent } from "./ui";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium text-desh underline underline-offset-4";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-leaf underline decoration-2 underline-offset-4";
 const round = (x: number) => Math.round(x * 10) / 10;
 
 /** Each subject as long as its marks in the real exam: what is safe and what is at risk. */
@@ -24,36 +24,36 @@ export function StakeList({ subjects, topics }: { subjects: Tally[]; topics: Tal
   return (
     <>
       <p className="mb-4 max-w-prose">{t("stakeText", { n: Math.round(total), p: total ? Math.round((top3 / total) * 100) : 0 })}</p>
-      <ul className="grid gap-1">
+      <ul className="box divide-y-2 divide-edge overflow-hidden">
         {subjects.map((x) => {
           const marks = x.syllabus_marks ?? 0;
           const shown = open === x.subject_id;
           const parts = topics.filter((p) => p.subject_id === x.subject_id).map((p) => ({ p, marks: topicStake(p, x) })).filter((p) => p.marks > 0.05).sort((a, b) => b.marks - a.marks);
           return (
-            <li key={x.subject_id} className={cx("rounded-xl", shown && "bg-sheet")}>
-              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : x.subject_id)} className="grid w-full gap-1.5 px-3 py-2.5 text-left">
+            <li key={x.subject_id} className={cx(shown && "bg-sheet")}>
+              <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : x.subject_id)} className="grid w-full gap-1.5 px-4 py-3 text-left">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="flex flex-wrap items-baseline gap-x-3 font-medium">
                     {subject(x)} <Change tally={x} />
                   </span>
                   <span className="shrink-0">
-                    <b className="text-lg text-bad tabular-nums">{n(round(stake(x)))}</b> <span className="text-sm text-soft">{t("ofMarks", { n: marks })}</span>
+                    <b className="font-head text-2xl leading-none font-extrabold text-bad tabular-nums">{n(round(stake(x)))}</b> <span className="text-sm text-soft">{t("ofMarks", { n: marks })}</span>
                   </span>
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="flex-1">
                     {/* the length is the weight of the subject: 30 marks are three times as long as 10 */}
-                    <span role="img" aria-label={`${t("safe")} ${n(round(marks - stake(x)))}, ${t("atRisk")} ${n(round(stake(x)))}`} className="flex h-5 gap-0.5" style={{ width: `${(marks / widest) * 100}%` }}>
-                      <span className="rounded-sm bg-desh" style={{ flexGrow: marks - stake(x) }} />
-                      <span className="striped rounded-sm" style={{ flexGrow: stake(x) }} />
+                    <span role="img" aria-label={`${t("safe")} ${n(round(marks - stake(x)))}, ${t("atRisk")} ${n(round(stake(x)))}`} className="bar flex h-7 gap-0.5 bg-edge" style={{ width: `${(marks / widest) * 100}%` }}>
+                      <span className="bg-desh" style={{ flexGrow: marks - stake(x) }} />
+                      <span className="striped" style={{ flexGrow: stake(x) }} />
                     </span>
                   </span>
                   <ChevronDown className={cx("size-5 shrink-0 transition-transform", shown && "rotate-180")} aria-hidden />
                 </span>
               </button>
               {shown && (
-                <div className="grid gap-3 px-3 pb-4">
-                  <ul className="grid gap-1 border-l-3 border-gold pl-3">
+                <div className="grid gap-3 px-4 pb-5">
+                  <ul className="grid gap-1 border-l-4 border-edge pl-3">
                     {parts.slice(0, 5).map(({ p, marks: m }) => (
                       <li key={p.topic_id} className="flex justify-between gap-3">
                         <span>
@@ -70,12 +70,12 @@ export function StakeList({ subjects, topics }: { subjects: Tally[]; topics: Tal
           );
         })}
       </ul>
-      <p aria-hidden className="mt-3 flex gap-4 px-3 text-sm text-soft">
+      <p aria-hidden className="mt-4 flex gap-4 text-sm text-soft">
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-5 rounded-sm bg-desh" /> {t("safe")}
+          <span className="h-4 w-6 rounded-sm border-2 border-edge bg-desh" /> {t("safe")}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="striped h-3 w-5 rounded-sm" /> {t("atRisk")}
+          <span className="striped h-4 w-6 rounded-sm border-2 border-edge" /> {t("atRisk")}
         </span>
       </p>
     </>
@@ -84,9 +84,9 @@ export function StakeList({ subjects, topics }: { subjects: Tally[]; topics: Tal
 
 /** Colour and word for each level. The word is always there, so nobody needs to see the colour. */
 const looks = {
-  weak: { word: "weakL", box: "border-bad/50 bg-bad-tint", text: "text-bad" },
-  fair: { word: "fairL", box: "border-gold bg-gold-tint", text: "text-ink" },
-  strong: { word: "strongL", box: "border-desh/40 bg-good-tint", text: "text-good" },
+  weak: { word: "weakL", box: "bg-bad-tint", text: "text-bad" },
+  fair: { word: "fairL", box: "bg-gold-tint", text: "text-ink" },
+  strong: { word: "strongL", box: "bg-good-tint", text: "text-good" },
 } as const;
 
 /** All topics as tiles, the most expensive ones first. A tap shows what to do. */
@@ -101,7 +101,7 @@ export function TopicMap({ subjects, topics, shelves }: { subjects: Tally[]; top
   return (
     <>
       <p className="mb-3 max-w-prose text-soft">{t("topicMapText")}</p>
-      <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className="mb-4 min-h-12 max-w-full rounded-full border border-desh/30 bg-white px-4">
+      <select aria-label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))} className={cx(menuClass, "mb-4")}>
         <option value={0}>{t("allSubjects")}</option>
         {subjects.map((s) => (
           <option key={s.subject_id} value={s.subject_id}>
@@ -109,19 +109,19 @@ export function TopicMap({ subjects, topics, shelves }: { subjects: Tally[]; top
           </option>
         ))}
       </select>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {shown.map((x) => {
           const look = looks[level(x.accuracy)];
           const active = open === x.topic_id;
           const waiting = shelves?.subjects.flatMap((s) => s.topics).find((s) => s.id === x.topic_id)?.active ?? 0;
           return (
-            <li key={x.topic_id} className={cx("rounded-lg border", look.box, active && "col-span-full")}>
+            <li key={x.topic_id} className={cx("rounded-lg border-3 border-edge", look.box, active && "col-span-full shadow-[5px_5px_0_var(--edge)]")}>
               <button type="button" aria-expanded={active} onClick={() => setOpen(active ? null : (x.topic_id ?? null))} className="grid w-full gap-0.5 p-3 text-left">
                 <span className="leading-tight font-semibold">{topic(x)}</span>
                 <span className="text-xs text-soft">{subject(x)}</span>
                 <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className={cx("text-sm font-semibold", look.text)}>{t(look.word)}</span>
-                  <b className="text-lg tabular-nums">{n(percent(x.accuracy))}%</b>
+                  <b className="font-head text-2xl leading-none font-extrabold tabular-nums">{n(percent(x.accuracy))}%</b>
                 </span>
               </button>
               {active && (

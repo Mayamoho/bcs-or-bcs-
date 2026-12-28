@@ -14,7 +14,7 @@ const en = {
   offline: "No connection", of: "of", questions: "questions", minutes: "min", marks: "marks", goPro: "See Pro plans", free: "Free", pro: "Pro", page: "Page", all: "All",
   // home
   hello: "Hello, {name}", target: "Preparing for the {n} BCS", start: "Start", continue: "Continue exam", running: "This exam is still running.", unlimited: "Unlimited", leftToday: "{n} left today", noneLeft: "Used up for today. Resets at midnight.", proOnly: "Part of Pro",
-  quickPitch: "Made for one hand and a moving bus.", mockPitch: "The real length, spread by the official syllabus.", practicePitch: "A short set, in every subject or just one.", vaultPitch: "Only questions you missed before.",
+  quickPitch: "Made for one hand and a moving bus.", mockPitch: "The real length, spread by the official syllabus.", practicePitch: "A mini exam of ten questions, in every subject or just one.", vaultPitch: "Only questions you missed before.",
   anySubject: "All subjects", subject: "Subject", vaultWaiting: "{n} waiting in your vault", lastExams: "Your last exams", noExams: "No exam yet. Your first Quick Commute Run is waiting above.", streak: "{n}-day streak",
   // exam
   left: "left", mark: "Mark for review", marked: "Marked", guess: "I'm guessing", clear: "Clear answer", palette: "All questions", submit: "Submit exam", keep: "Keep working", submitAsk: "Submit this exam?", submitText: "No answer: {left}. Marked for review: {marked}. You cannot change answers after this.",
@@ -77,7 +77,8 @@ const en = {
   goodMorning: "Good morning, {name}", goodNoon: "Good afternoon, {name}", goodEvening: "Good evening, {name}", saying: "Saying of the day", mixOf: "From all ten subjects, by their official marks",
   onRoute: "Your journey", seeProgress: "See your progress", nextStop: "Next stop: {s}", rideText: "Every right answer takes you further.",
   // free and Pro compared
-  c_quick: "Quick Commute Run and Daily Practice", c_mock: "Full mock exams", c_basic: "Score, subject results and answer review", c_vault: "Retry your Mistake Vault", c_deep: "Weak topics, marks at stake, Guess Coach", c_ai: "AI explanations and study plan", few: "A few each day", yes: "Included", no: "Not included",
+  c_basic: "Score, subject results and answer review", c_vault: "Retry your Mistake Vault", c_deep: "Weak topics, marks at stake, Guess Coach", c_ai: "AI explanations and study plan", yes: "Included", no: "Not included", perDayN: "{n} a day", freeDaily: "Free, every day",
+  theme: "Switch between light and dark",
 };
 type Words = typeof en;
 
@@ -86,7 +87,7 @@ const bn: Words = {
   loading: "লোড হচ্ছে", waking: "ফ্রি সার্ভারটি চালু হচ্ছে। এক মিনিট পর্যন্ত লাগতে পারে।", retry: "আবার চেষ্টা করুন", cancel: "বাতিল", close: "বন্ধ করুন", save: "সংরক্ষণ", saved: "সংরক্ষিত", next: "পরের", prev: "আগের", back: "ফিরে যান",
   offline: "ইন্টারনেট নেই", of: "/", questions: "প্রশ্ন", minutes: "মিনিট", marks: "নম্বর", goPro: "প্রো প্ল্যান দেখুন", free: "ফ্রি", pro: "প্রো", page: "পৃষ্ঠা", all: "সব",
   hello: "হ্যালো, {name}", target: "প্রস্তুতি: {n} বিসিএস", start: "শুরু করুন", continue: "পরীক্ষা চালিয়ে যান", running: "এই পরীক্ষাটি এখনো চলছে।", unlimited: "সীমাহীন", leftToday: "আজ বাকি {n}টি", noneLeft: "আজকের সীমা শেষ। রাত ১২টায় আবার চালু হবে।", proOnly: "প্রো-তে আছে",
-  quickPitch: "এক হাতে, চলন্ত বাসে দেওয়ার মতো করে বানানো।", mockPitch: "আসল পরীক্ষার দৈর্ঘ্য, সিলেবাসের নম্বর অনুযায়ী ভাগ করা।", practicePitch: "ছোট একটি সেট, সব বিষয়ে বা একটি বিষয়ে।", vaultPitch: "শুধু আগে ভুল করা প্রশ্ন।",
+  quickPitch: "এক হাতে, চলন্ত বাসে দেওয়ার মতো করে বানানো।", mockPitch: "আসল পরীক্ষার দৈর্ঘ্য, সিলেবাসের নম্বর অনুযায়ী ভাগ করা।", practicePitch: "দশ প্রশ্নের মিনি পরীক্ষা, সব বিষয়ে বা একটি বিষয়ে।", vaultPitch: "শুধু আগে ভুল করা প্রশ্ন।",
   anySubject: "সব বিষয়", subject: "বিষয়", vaultWaiting: "ভাণ্ডারে অপেক্ষায় {n}টি প্রশ্ন", lastExams: "আপনার শেষ পরীক্ষাগুলো", noExams: "এখনো কোনো পরীক্ষা দেননি। ওপরের কুইক কমিউট রান দিয়ে শুরু করুন।", streak: "টানা {n} দিন",
   left: "বাকি", mark: "পরে দেখব", marked: "চিহ্নিত", guess: "অনুমান করছি", clear: "উত্তর মুছুন", palette: "সব প্রশ্ন", submit: "জমা দিন", keep: "আরও কাজ করি", submitAsk: "পরীক্ষা জমা দেবেন?", submitText: "{left}টি প্রশ্নের উত্তর নেই এবং {marked}টি পরে দেখার জন্য চিহ্নিত। জমার পর উত্তর বদলানো যাবে না।",
   answered: "উত্তর দেওয়া", notAnswered: "উত্তর নেই", current: "এখনকার", stSaved: "সংরক্ষিত", stSaving: "সংরক্ষণ হচ্ছে", stOffline: "ইন্টারনেট নেই। উত্তর এই ফোনে রাখা আছে।", timeUp: "সময় শেষ। আপনার উত্তর পাঠানো হচ্ছে।", sendFail: "উত্তরগুলো এই ফোনে নিরাপদ আছে। পাঠানোর চেষ্টা চলছে।", examGone: "পরীক্ষাটি পাওয়া যায়নি।",
@@ -133,7 +134,8 @@ const bn: Words = {
   weekPlan: "আপনার সাত দিন", planMade: "{d} তারিখে তৈরি", tick: "শেষ", dayDone: "৭ দিনের মধ্যে {a} দিন শেষ", shelfTitle: "আপনার পড়ার টেবিল", shelfText: "সবচেয়ে দুর্বল বিষয়গুলোর জন্য বই ও ফ্রি পাতা।", freeLinks: "ফ্রি পাতা", books: "বই", examDay: "পরীক্ষার দিন",
   goodMorning: "শুভ সকাল, {name}", goodNoon: "শুভ অপরাহ্ন, {name}", goodEvening: "শুভ সন্ধ্যা, {name}", saying: "আজকের প্রবাদ", mixOf: "দশ বিষয় থেকেই, সিলেবাসের নম্বর অনুযায়ী",
   onRoute: "আপনার যাত্রা", seeProgress: "অগ্রগতি দেখুন", nextStop: "পরের স্টেশন: {s}", rideText: "প্রতিটি ঠিক উত্তরে এক ধাপ এগোবেন।",
-  c_quick: "কুইক কমিউট রান ও ডেইলি প্র্যাকটিস", c_mock: "পূর্ণাঙ্গ মডেল টেস্ট", c_basic: "স্কোর, বিষয়ভিত্তিক ফল ও উত্তর দেখা", c_vault: "ভুলের ভাণ্ডার আবার দেওয়া", c_deep: "দুর্বল টপিক, ঝুঁকিতে থাকা নম্বর, অনুমান কোচ", c_ai: "এআই ব্যাখ্যা ও পড়ার পরিকল্পনা", few: "প্রতিদিন কয়েকটি", yes: "আছে", no: "নেই",
+  c_basic: "স্কোর, বিষয়ভিত্তিক ফল ও উত্তর দেখা", c_vault: "ভুলের ভাণ্ডার আবার দেওয়া", c_deep: "দুর্বল টপিক, ঝুঁকিতে থাকা নম্বর, অনুমান কোচ", c_ai: "এআই ব্যাখ্যা ও পড়ার পরিকল্পনা", yes: "আছে", no: "নেই", perDayN: "দিনে {n}টি", freeDaily: "প্রতিদিন, একদম ফ্রি",
+  theme: "লাইট বা ডার্ক মোড",
 };
 export const dictionaries = { en, bn }; // exported for the test that compares both
 

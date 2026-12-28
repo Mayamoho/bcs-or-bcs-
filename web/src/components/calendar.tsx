@@ -8,7 +8,7 @@ import { cx } from "./ui";
 
 const WEEKS = 12;
 /** Four shades: the more questions, the darker. */
-const shade = (questions: number) => (questions === 0 ? "bg-line/60" : questions < 20 ? "bg-desh/35" : questions < 60 ? "bg-desh/65" : "bg-desh");
+const shade = (questions: number) => (questions === 0 ? "border-line bg-card" : questions < 20 ? "border-edge bg-desh/30" : questions < 60 ? "border-edge bg-desh/65" : "border-edge bg-desh");
 
 export function StudyCalendar({ days }: { days: Overview["days"] }) {
   const { t, date, lang } = useText();
@@ -43,7 +43,7 @@ export function StudyCalendar({ days }: { days: Overview["days"] }) {
             d > today ? (
               <span key={d} />
             ) : (
-              <button key={d} type="button" aria-label={info(d)} aria-pressed={d === chosen} onClick={() => setChosen(d)} onMouseEnter={() => setChosen(d)} className={cx("h-6 rounded sm:h-7", shade(work.get(d)?.questions ?? 0), d === chosen && "ring-2 ring-gold", d === today && "outline-2 outline-offset-1 outline-ink")} />
+              <button key={d} type="button" aria-label={info(d)} aria-pressed={d === chosen} onClick={() => setChosen(d)} onMouseEnter={() => setChosen(d)} className={cx("h-6 rounded-sm border-2 sm:h-7", shade(work.get(d)?.questions ?? 0), d === today && "ring-2 ring-sun", d === chosen && "bg-gold!")} />
             ),
           )}
         </div>
@@ -53,7 +53,7 @@ export function StudyCalendar({ days }: { days: Overview["days"] }) {
         <p aria-hidden className="flex items-center gap-1 text-soft">
           {t("less")}
           {[0, 10, 30, 90].map((q) => (
-            <span key={q} className={cx("size-4 rounded", shade(q))} />
+            <span key={q} className={cx("size-5 rounded-sm border-2", shade(q))} />
           ))}
           {t("more")}
         </p>

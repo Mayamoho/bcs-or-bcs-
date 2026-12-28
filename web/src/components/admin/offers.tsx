@@ -80,7 +80,7 @@ export function Offers() {
 function Check({ label, name, on }: { label: string; name: string; on: boolean }) {
   return (
     <label className="flex min-h-11 items-center gap-3">
-      <input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-ink" />
+      <input type="checkbox" name={name} defaultChecked={on} className="check" />
       {label}
     </label>
   );

@@ -5,8 +5,11 @@ import { answer, call, finishExam, newLearner } from "./helpers";
 
 test("a failed payment changes nothing, a successful one opens Pro at once", async ({ page }) => {
   await newLearner(page);
+  await finishExam(page, "full_mock"); // the one that is free today
   await page.goto("/home");
-  await page.getByRole("link", { name: "Part of Pro: See Pro plans" }).click();
+  const mock = page.locator("section").filter({ has: page.getByRole("heading", { name: "Full Mock", exact: false }) }).last();
+  await expect(mock.getByText("Used up for today.")).toBeVisible();
+  await mock.getByRole("link", { name: "See Pro plans" }).click();
   await page.getByRole("link", { name: "Choose" }).first().click();
   await expect(page.getByText("This is a test checkout.")).toBeVisible();
 
@@ -27,8 +30,7 @@ test("a failed payment changes nothing, a successful one opens Pro at once", asy
   await expect(page.getByRole("heading", { name: "You are Pro" })).toBeVisible();
   await page.getByRole("link", { name: "Go to your exams" }).click();
 
-  // the full mock is open now, with the length from the brief
-  const mock = page.locator("section").filter({ has: page.getByRole("heading", { name: "Full Mock", exact: false }) }).last();
+  // a second full mock is open now, with the length from the brief
   await mock.getByRole("button", { name: "Start" }).click();
   await expect(page.getByText("/ 100")).toBeVisible();
   await expect(page.getByRole("timer")).toHaveText(/^(1:00:00|60:00|59:\d\d)$/);
@@ -86,7 +88,7 @@ test("Free sees what Pro offers instead of an error", async ({ page }) => {
   await page.goto("/coach");
   await expect(page.getByText("Pro gives you a personal plan")).toBeVisible();
   // asking the API directly does not help
-  const direct = await page.request.post("/api/v1/attempts", { data: { mode: "full_mock" } });
+  const direct = await page.request.post("/api/v1/attempts", { data: { mode: "vault_retry" } });
   expect(direct.status()).toBe(402);
 });
 
