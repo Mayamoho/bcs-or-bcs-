@@ -186,7 +186,7 @@ function Days({ plan, onToggle }: { plan: SavedPlan; onToggle: (day: number) => 
                     <span className="block text-sm text-soft">
                       {weekday(d.day)}, {t("dayMinutes", { n: d.steps.reduce((sum, x) => sum + x.minutes, 0) })}
                     </span>
-                    <span className="block font-head text-xl leading-tight font-extrabold">{d.focus}</span>
+                    <span className="block font-head text-xl leading-tight font-extrabold">{[d.focus, d.topic].filter(Boolean).join(": ")}</span>
                   </span>
                   <ChevronDown className={cx("size-6 shrink-0 transition-transform", shown && "rotate-180")} aria-hidden />
                 </button>

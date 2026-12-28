@@ -106,6 +106,7 @@ type Step struct {
 type DayPlan struct {
 	Day   int    `json:"day"`
 	Focus string `json:"focus"`
+	Topic string `json:"topic"` // of a learning day, otherwise empty
 	Task  string `json:"task"`
 	Steps []Step `json:"steps"` // they fill the minutes the learner has
 }

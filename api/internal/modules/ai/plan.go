@@ -322,7 +322,7 @@ func (w writer) learn(day int, s contracts.Tally, part int) DayPlan {
 		rest -= x.Minutes
 	}
 	steps[0].Minutes = max(rest, 5)
-	return DayPlan{Day: day, Focus: w.subject(s), Task: w.say(task, name), Steps: steps}
+	return DayPlan{Day: day, Focus: w.subject(s), Topic: topic.Name, Task: w.say(task, name), Steps: steps}
 }
 
 // speed is the day for real questions under time pressure.
@@ -356,7 +356,7 @@ func tactic(g contracts.GuessReport) words {
 	case "skip":
 		return words{"Your guesses cost marks. Leave a question empty unless you can remove two options.", "আপনার অনুমানে নম্বর কমছে। দুটি অপশন বাদ দিতে না পারলে প্রশ্নটি ফাঁকা রাখুন।"}
 	case "narrow":
-		return words{"Your guesses neither win nor lose marks. Guess only when two options are left.", "আপনার অনুমানে লাভ-ক্ষতি প্রায় সমান। দুটি অপশন বাকি থাকলেই কেবল অনুমান করুন।"}
+		return words{"Your guesses change your score only a little. Be choosy: guess only when two options are left.", "আপনার অনুমানে নম্বর খুব একটা বদলায় না। তাই বেছে করুন: দুটি অপশন বাকি থাকলেই কেবল অনুমান করুন।"}
 	}
 	return words{"One wrong answer cancels half a correct one. Guess only when you can remove two options, and tap 'I am guessing' so we can measure it.", "একটি ভুল উত্তর অর্ধেক সঠিক উত্তর কেটে নেয়। দুটি অপশন বাদ দিতে পারলে তবেই অনুমান করুন, আর ‘অনুমান করছি’ চাপুন, যাতে আমরা হিসাব রাখতে পারি।"}
 }

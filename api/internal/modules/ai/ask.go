@@ -31,6 +31,13 @@ func find(s Strategy, keys ...string) Finding {
 // tell joins what we see and what to do.
 func tell(f Finding) string { return f.Detail + " " + f.Action }
 
+// routine answers a learner with little time: what fits into the minutes of a day.
+func routine(w writer, s Strategy) Reply {
+	day := dayReply(s.DailyPlan[0])
+	day.Answer = w.say(words{"Your plan is made for %d minutes a day. You can change this number under “Your goal”. ", "আপনার পরিকল্পনা দিনে %d মিনিট ধরে তৈরি। ‘আপনার লক্ষ্য’ অংশে সংখ্যাটি বদলাতে পারেন। "}, max(w.goal.Minutes, 15)) + day.Answer
+	return day
+}
+
 // intents are tried from top to bottom. The first key word that appears decides.
 var intents = []intent{
 	{[]string{"guess", "অনুমান", "আন্দাজ"}, func(_ writer, s Strategy) Reply {
@@ -39,6 +46,7 @@ var intents = []intent{
 	{[]string{"negative", "minus", "নেগেটিভ", "কাটা", "কাটে"}, func(_ writer, s Strategy) Reply {
 		return Reply{Answer: tell(find(s, "minus")), Mode: contracts.ModeDailyPractice}
 	}},
+	{[]string{"hour", "a day", "every day", "busy", "my job", "office", "routine", "schedule", "ঘণ্টা", "ঘন্টা", "চাকরি", "অফিস", "রুটিন", "ব্যস্ত", "দিনে কত", "প্রতিদিন"}, routine},
 	{[]string{"speed", "slow", "fast", "time", "minute", "সময়", "গতি", "ধীর", "দ্রুত"}, func(_ writer, s Strategy) Reply {
 		return Reply{Answer: tell(find(s, "timeout", "pace")), Mode: contracts.ModeQuickRun}
 	}},

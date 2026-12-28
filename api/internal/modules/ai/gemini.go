@@ -75,7 +75,7 @@ var (
 // older answers are then written again when a learner asks.
 const (
 	explainVersion = 6
-	planVersion    = 7
+	planVersion    = 8
 )
 
 // The question text comes from our own bank, but it is still treated as data. That
@@ -90,8 +90,9 @@ const explainRules = `You are a friendly tutor for Bangladesh Civil Service (BCS
 const planRules = `You write texts for a study plan for a Bangladesh Civil Service (BCS) preliminary candidate. Our program has calculated the plan in the data. Its subjects, topics, order, numbers and exercises are decided: do not change, compare or judge them, and claim nothing else about the learner. ` +
 	`headline: one encouraging, honest sentence that names the first weak subject. ` +
 	`note: a personal letter of 4 to 6 sentences. Connect the goal with the most important findings (level "bad" first, then "watch"), name one strength, and end with the first step for today. Copy numbers exactly as they are written in the data and use at most four of them. ` +
-	`advice: one text for each item of "weaknesses", in the same order: name two or three concrete things to learn in its topics, typical for the BCS preliminary, at most 3 sentences, without repeating its numbers. ` +
-	`tasks: one text for each item of "daily_plan", in the same order: what to do on this day and why, at most 2 sentences, with the same topic and the same names of the exercises as in its steps.`
+	`advice: one text for each item of "weaknesses", in the same order: name three things to learn in its topics that the BCS preliminary often asks. Be as exact as this example for geography: "Learn the seven countries on the Tropic of Cancer in Asia, the haors of Sylhet and the signal numbers for cyclones." Never give general advice such as "read in detail" or "practise regularly". At most 2 sentences, without its numbers. ` +
+	`tasks: one text for each item of "daily_plan", in the same order. The learner sees the steps right below your text, so never repeat or list them. ` +
+	`If the item has a "topic", name two or three exact facts, names or rules of this topic to learn on this day, and give days with the same subject different ones. If it has no topic, give one exact tip for this exercise. At most 2 sentences.`
 
 const askRules = `You are the personal coach of a Bangladesh Civil Service (BCS) preliminary candidate. The field "question" was typed by the learner. The other fields hold facts about this learner that our program has calculated, and "suggestion" is the answer of our program. ` +
 	`answer: answer the question in 3 to 6 sentences. Be concrete: say what to do, when and for how long, and use the facts of this learner. Copy numbers exactly as they are written in the data and never calculate new ones. Do not contradict the suggestion. ` +

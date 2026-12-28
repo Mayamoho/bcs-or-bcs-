@@ -201,7 +201,7 @@ export type Strategy = {
   findings: Finding[];
   weaknesses: Weakness[];
   strengths: string[];
-  daily_plan: { day: number; focus: string; task: string; steps: Step[] }[];
+  daily_plan: { day: number; focus: string; topic?: string; task: string; steps: Step[] }[];
   exam_tactic: string;
 };
 /** The answer to a typed question, with an exercise that fits. */

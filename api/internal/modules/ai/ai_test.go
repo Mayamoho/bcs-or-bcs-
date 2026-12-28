@@ -134,11 +134,13 @@ func TestFindingsAndGoal(t *testing.T) {
 // Without an AI service a typed question still gets an answer with the learner's own numbers.
 func TestCoachAnswersQuestions(t *testing.T) {
 	for question, want := range map[string]struct{ text, mode string }{
-		"Should I guess more?":          {"8 of your 40 guesses", ""},
-		"I am too slow. What can I do?": {"time was over", contracts.ModeQuickRun},
-		"What should I do today?":       {"History", contracts.ModeDailyPractice},
-		"কোন বিষয় আমার সবচেয়ে দুর্বল?": {"বাংলাদেশ বিষয়াবলি", contracts.ModeDailyPractice},
-		"পড়া মনে থাকে না, কী করব?":      {"১২টি প্রশ্ন", "cards"},
+		"Should I guess more?":               {"8 of your 40 guesses", ""},
+		"I am too slow. What can I do?":      {"time was over", contracts.ModeQuickRun},
+		"What should I do today?":            {"History", contracts.ModeDailyPractice},
+		"I work full time and have one hour": {"60 minutes a day", contracts.ModeDailyPractice},
+		"আমি চাকরি করি, দিনে এক ঘণ্টা সময় পাই": {"৬০ মিনিট", contracts.ModeDailyPractice},
+		"কোন বিষয় আমার সবচেয়ে দুর্বল?":        {"বাংলাদেশ বিষয়াবলি", contracts.ModeDailyPractice},
+		"পড়া মনে থাকে না, কী করব?":             {"১২টি প্রশ্ন", "cards"},
 		"Tell me something, please":        {"Your largest leak", contracts.ModeDailyPractice},
 		"How do I use past BCS questions?": {"examiners", contracts.ModePastBCS},
 	} {
@@ -290,7 +292,7 @@ func TestGeminiCannotChangeTheFacts(t *testing.T) {
 	if plan.Goal != facts.Goal || !slices.Equal(plan.Findings, facts.Findings) || !slices.Equal(plan.DailyPlan[0].Steps, facts.DailyPlan[0].Steps) {
 		t.Errorf("Gemini changed the goal, a finding or a step: %+v", plan)
 	}
-	if plan.ExamTactic != facts.ExamTactic || !slices.Equal(plan.Strengths, facts.Strengths) || plan.DailyPlan[6].Focus != facts.DailyPlan[6].Focus {
+	if plan.ExamTactic != facts.ExamTactic || !slices.Equal(plan.Strengths, facts.Strengths) || plan.DailyPlan[6].Focus != facts.DailyPlan[6].Focus || plan.DailyPlan[0].Topic != facts.DailyPlan[0].Topic {
 		t.Errorf("Gemini changed a fact: %+v", plan)
 	}
 	for i, w := range plan.Weaknesses {
