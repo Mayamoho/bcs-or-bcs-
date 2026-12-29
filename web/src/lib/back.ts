@@ -11,10 +11,11 @@ export function parentOf(path: string, query = ""): string {
   if (path === "/vault" && query) return "/vault"; // from one topic to all topics
   if (path === "/checkout") return "/pricing";
   if (path.startsWith("/play/")) return "/play";
+  if (path.startsWith("/past/")) return "/past";
   if (path.startsWith("/result/")) return "/progress";
   if (path.startsWith("/admin/results/")) return "/admin/results";
   if (path.startsWith("/admin/")) return "/admin";
-  if (["/login", "/register", "/pricing", "/try"].includes(path)) return "/";
+  if (["/login", "/register", "/pricing", "/try", "/features", "/walkthrough"].includes(path)) return "/";
   return "/home";
 }
 

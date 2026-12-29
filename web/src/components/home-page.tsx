@@ -1,13 +1,16 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
 import { useQuery } from "@tanstack/react-query";
-import { Layers, Link2, ScrollText, Timer } from "lucide-react";
+import { Flame, Layers, LibraryBig, Link2, Timer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
-import { useCards, useExams, useMe, useSubjects, useSubscription } from "@/lib/session";
+import { useCards, useExams, useMe, useStreak, useSubjects, useSubscription } from "@/lib/session";
 import type { ModeStatus, Overview } from "@/lib/types";
+import { Go, Shape, Tile, toneClass, WeekStrip, type ShapeName, type Tone } from "./blocks";
+import { BoardPeek } from "./board-page";
 import { Saying, Today } from "./deshi";
 import { ExamList } from "./exam-list";
 import { Missions } from "./missions";
@@ -32,47 +35,78 @@ export function HomePage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   return (
     <>
-      <Today />
-      {/* greets with the first name only, by the time in Dhaka */}
-      <h1 className="mt-1">{t(greeting(), { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
-      <p className="mt-1 text-soft">
-        {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
-        {plan.data && <span className="ml-3 rounded border-2 border-edge bg-card px-2.5 py-0.5 text-sm font-semibold text-ink">{t(plan.data.is_pro ? "pro" : "free")}</span>}
-      </p>
-      {/* the three kinds of exam that can be started here */}
+      <div className="grid items-end gap-4 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
+        <div>
+          <Today />
+          {/* greets with the first name only, by the time in Dhaka */}
+          <h1 className="mt-1">{t(greeting(), { name: me.data?.name.split(" ")[0] ?? "" })}</h1>
+          <p className="mt-1 text-soft">
+            {t("target", { n: text.ordinal(me.data?.target_bcs ?? 0) })}
+            {plan.data && <span className="ml-3 rounded border-2 border-edge bg-card px-2.5 py-0.5 text-sm font-semibold text-ink">{t(plan.data.is_pro ? "pro" : "free")}</span>}
+          </p>
+        </div>
+        <StreakCard />
+      </div>
+      {/* the kinds of exam that can be started here */}
       <Load query={exams}>
         {(list) => {
           // picks one kind of exam out of the list
           const find = (mode: string) => list.find((m) => m.mode === mode);
           return (
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="mt-6 grid gap-6 lg:grid-cols-[1.45fr_1fr]">
               <ModePanel mode={find("quick_run")} pitch={t("quickPitch")} hero />
               <div className="grid gap-6">
-                <ModePanel mode={find("full_mock")} pitch={t("mockPitch")} />
-                <ModePanel mode={find("daily_practice")} pitch={t("practicePitch")} withSubject />
+                <ModePanel mode={find("full_mock")} pitch={t("mockPitch")} tone="orange" shape="sun" />
+                <ModePanel mode={find("daily_practice")} pitch={t("practicePitch")} tone="mint" shape="flower" withSubject />
+              </div>
+              <div className="lg:col-span-2">
+                <ModePanel mode={find("model_test")} pitch={t("modelPitch")} tone="sky" shape="steps" />
               </div>
             </div>
           );
         }}
       </Load>
       <MorePractice />
-      {/* the work for today, the journey so far, and a proverb */}
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <div className="grid content-start gap-6">
+      {/* the work for today, the leaderboard, the journey so far, and a proverb */}
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid gap-6">
           <Missions />
           <Saying />
         </div>
-        <div>{!!overview.data?.exams && <Journey overview={overview.data} short />}</div>
-      </div>
-      {/* the daily streak and the last three exams */}
-      <section className="mt-12">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2>{t("lastExams")}</h2>
-          {!!overview.data?.streak_days && <p className="rounded border-2 border-edge bg-deep px-2.5 py-0.5 font-semibold text-white">{t("streak", { n: overview.data.streak_days })}</p>}
+        <div className="grid gap-6">
+          <BoardPeek />
+          {!!overview.data?.exams && <Journey overview={overview.data} short />}
         </div>
+      </div>
+      {/* the last three exams */}
+      <section className="mt-12">
+        <h2 className="mb-3">{t("lastExams")}</h2>
         <Load query={overview}>{(o) => (o.recent.length ? <ExamList items={o.recent.slice(0, 3)} /> : <NewLearner />)}</Load>
       </section>
     </>
+  );
+}
+
+/** The days in a row and the current week. It opens the streak page. */
+function StreakCard() {
+  const { t, n } = useText();
+  const streak = useStreak();
+  if (!streak.data) return <div className="min-h-32" />; // keeps the place, so nothing jumps
+  const { current, today, week } = streak.data;
+  return (
+    <section className={cx("box p-4", toneClass("lime"))}>
+      <div className="mb-3 flex items-center gap-3">
+        <Flame className="size-10 shrink-0 fill-[#ffb155]" strokeWidth={2} aria-hidden />
+        <p className="min-w-0 flex-1 leading-tight">
+          <b className="block font-head text-xl leading-tight font-extrabold">{current ? `${n(current)} ${t("streakBig")}` : t("streakStart")}</b>
+          <span className="text-sm">{t(today ? "streakToday" : current ? "streakOpen" : "readyFirst")}</span>
+        </p>
+        <Link href="/streak" aria-label={t("streakNav")}>
+          <Go />
+        </Link>
+      </div>
+      <WeekStrip week={week} today={inputDay(new Date().toISOString())} />
+    </section>
   );
 }
 
@@ -81,24 +115,20 @@ function MorePractice() {
   const { t } = useText();
   const due = useCards().data?.due ?? 0;
   const tiles = [
-    ["/past", ScrollText, t("pastTitle"), t("pastPitch")],
-    ["/play/cards", Layers, t("cardsTitle"), due ? t("dueN", { n: due }) : t("m_cards_new")],
-    ["/play/rapid", Timer, t("rapidTitle"), t("rapidShort")],
-    ["/play/match", Link2, t("matchTitle"), t("matchShort")],
+    ["/past", LibraryBig, "pink", "ring", t("pastTitle"), t("pastPitch")],
+    ["/play/cards", Layers, "lilac", "flower", t("cardsTitle"), due ? t("dueN", { n: due }) : t("m_cards_new")],
+    ["/play/rapid", Timer, "yellow", "bolt", t("rapidTitle"), t("rapidShort")],
+    ["/play/match", Link2, "lime", "steps", t("matchTitle"), t("matchShort")],
   ] as const;
   return (
     <section className="mt-10">
       <h2 className="mb-3">{t("morePractice")}</h2>
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {tiles.map(([href, Icon, title, text]) => (
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
+        {tiles.map(([href, icon, tone, shape, title, text]) => (
           <li key={href}>
-            <Link href={href} className="press flex h-full flex-col gap-1.5 rounded-lg border-3 border-edge bg-card p-3.5 sm:p-4">
-              <span aria-hidden className="mb-1 flex size-11 items-center justify-center rounded border-3 border-edge bg-sheet">
-                <Icon className="size-6" />
-              </span>
-              <span className="font-head text-lg leading-tight font-bold">{title}</span>
-              <span className="text-sm text-soft">{text}</span>
-            </Link>
+            <Tile href={href} icon={icon} tone={tone} shape={shape} title={title} className="h-full min-h-44">
+              {text}
+            </Tile>
           </li>
         ))}
       </ul>
@@ -112,15 +142,15 @@ function NewLearner() {
   return (
     <div>
       <p className="text-soft">{t("noExams")}</p>
-      <Link href="/#walkthrough" className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">
+      <Link href="/walkthrough" className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">
         {t("newHere")}
       </Link>
     </div>
   );
 }
 
-/** One kind of exam with its rules and its start button. */
-function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitch: string; hero?: boolean; withSubject?: boolean }) {
+/** One kind of exam with its rules and its start button. The violet one is the main one of the page. */
+function ModePanel({ mode, pitch, hero, tone = "white", shape, withSubject }: { mode?: ModeStatus; pitch: string; hero?: boolean; tone?: Tone; shape?: ShapeName; withSubject?: boolean }) {
   const text = useText();
   const { t } = text;
   const start = useStart();
@@ -131,10 +161,12 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
   // the daily limit is reached
   const usedUp = mode.remaining_today === 0;
   return (
-    <section className="box overflow-hidden">
-      <div className={cx("flex h-full flex-col p-5", hero && "on-deep bg-deep text-ink")}>
-        <h2 className={hero ? "text-4xl" : undefined}>{text.mode(mode.mode)}</h2>
-        <p className={cx("mt-1", !hero && "text-soft")}>{pitch}</p>
+    <section className="box relative h-full overflow-hidden">
+      <div className={cx("relative flex h-full flex-col overflow-hidden p-5 sm:p-6", hero ? "on-deep bg-deep text-ink" : toneClass(tone))}>
+        {hero && <Shape name="flower" className="absolute -top-10 -right-10 size-44" fill="#ff9dd8" />}
+        {shape && <Shape name={shape} className="absolute -top-7 -right-7 size-32" />}
+        <h2 className={cx("relative pr-24", hero && "text-4xl")}>{text.mode(mode.mode)}</h2>
+        <p className={cx("relative mt-1 max-w-prose pr-16", !hero && "text-soft")}>{pitch}</p>
         {/* number of questions, minutes and marks */}
         <dl className="mt-3 flex flex-wrap gap-x-6">
           <Fact value={mode.question_count} unit={t("questions")} />
@@ -205,15 +237,10 @@ function SubjectMix() {
   const { t, n, subject } = useText();
   const subjects = (useSubjects().data ?? []).filter((s) => s.syllabus_marks > 0);
   return (
-    <div className="my-auto pt-5">
+    // not on a phone, so the start button stays in sight
+    <div className="my-auto hidden pt-5 lg:block">
       <p className="mb-2 text-sm">{t("mixOf")}</p>
-      {/* on a phone one bar is enough, so the start button stays in sight */}
-      <div aria-hidden className="bar flex h-7 gap-0.5 bg-black lg:hidden">
-        {subjects.map((s, i) => (
-          <span key={s.id} className={["bg-white", "bg-link", "bg-line"][i % 3]} style={{ flexGrow: s.syllabus_marks }} />
-        ))}
-      </div>
-      <ul className="hidden gap-1.5 text-sm lg:grid xl:grid-cols-2 xl:gap-x-5">
+      <ul className="grid gap-1.5 text-sm xl:grid-cols-2 xl:gap-x-5">
         {subjects.map((s) => (
           <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-2 leading-tight">
             <span>{subject(s)}</span>

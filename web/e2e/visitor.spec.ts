@@ -71,8 +71,11 @@ test("the guess trainer shows when a guess pays off", async ({ page }) => {
   await expect(page.getByText("+0.25 marks per guess on average")).toBeVisible();
 });
 
-test("the walkthrough film is there and its chapters jump", async ({ page }) => {
-  await page.goto("/#walkthrough");
+test("the walkthrough has its own page, and its chapters jump", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("video")).toHaveCount(0); // not on the first page any more
+  await page.getByRole("navigation").getByRole("link", { name: "Walkthrough" }).click();
+  await expect(page).toHaveURL(/walkthrough$/);
   const film = page.getByLabel("Live walkthrough");
   await page.getByRole("button", { name: /Admin/ }).click();
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(80);
@@ -85,12 +88,24 @@ test("the walkthrough film is there and its chapters jump", async ({ page }) => 
 test("the first page and the plans show the free limits that the API really uses", async ({ page }) => {
   const rules = await call<ExamConfig[]>(page.request, "GET", "/exam-rules");
   const free = Object.fromEntries(rules.map((r) => [r.mode, r.free_daily_limit]));
-  expect(free).toEqual({ quick_run: 3, full_mock: 1, daily_practice: 5, past_bcs: 1, vault_retry: 0 });
+  expect(free).toEqual({ quick_run: 3, full_mock: 1, daily_practice: 5, past_bcs: 5, model_test: 0, vault_retry: 0 });
   await page.goto("/");
   const strip = page.locator("section").filter({ has: page.getByRole("heading", { name: "Free, every day" }) });
-  await expect(strip.getByRole("listitem")).toHaveText([/^3.*Quick Commute Run/, /^1.*Full Mock Exam/, /^5.*Daily Practice/, /^1.*Past BCS Practice/]);
+  await expect(strip.getByRole("listitem")).toHaveText([/^3.*Quick Commute Run/, /^1.*Full Mock Exam/, /^5.*Daily Practice/, /^5.*Past BCS Practice/]);
   await page.goto("/pricing");
-  for (const [name, limit] of [["Quick Commute Run", 3], ["Full Mock Exam", 1], ["Daily Practice", 5], ["Past BCS Practice", 1], ["Flashcards", 20], ["Quick games", 5]]) await expect(page.getByRole("row", { name: `${name} ${limit} a day Unlimited` })).toBeVisible();
+  for (const [name, limit] of [["Quick Commute Run", 3], ["Full Mock Exam", 1], ["Daily Practice", 5], ["Past BCS Practice", 5], ["Flashcards", 20], ["Quick games", 5]]) await expect(page.getByRole("row", { name: `${name} ${limit} a day Unlimited` })).toBeVisible();
+});
+
+test("the features page lists everything, and each card opens its page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("link", { name: "Features" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "What the app can do" })).toBeVisible();
+  const cards = page.getByRole("listitem");
+  const count = Number((await page.getByText(/^\d+ features$/).textContent())!.split(" ")[0]);
+  expect(await cards.count()).toBeGreaterThanOrEqual(count);
+  for (const feature of ["Quick Commute Run", "Mistake Vault", "Leaderboard", "Streak and badges", "Practice by topic", "A plan for seven days"]) await expect(page.getByRole("link", { name: new RegExp(`^${feature}`) }).first()).toBeVisible();
+  await page.getByRole("link", { name: /^Mini exam/ }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
 });
 
 test("light and dark: follows the device, changes with one tap, and stays", async ({ page }) => {
@@ -112,7 +127,7 @@ for (const [lang, theme] of [["en", "dark"], ["bn", "light"]] as const)
   test(`the visitor pages are accessible and fit the screen (${lang}, ${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
-    for (const path of ["/", "/try"]) {
+    for (const path of ["/", "/try", "/features", "/walkthrough"]) {
       await page.goto(path);
       await expect(page.getByRole(path === "/" ? "region" : "timer").or(page.getByRole("heading", { level: 1 })).first()).toBeAttached();
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

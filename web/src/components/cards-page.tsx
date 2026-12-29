@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
+import { refreshQuick } from "@/lib/session";
 import { LETTERS, type Card, type Deck } from "@/lib/types";
 import { Sources } from "./sources";
 import { BcsTag, Bubble, Button, cx, isLimit, LimitError, LinkButton, Load, useLetter } from "./ui";
@@ -64,7 +65,7 @@ function Sitting({ cards, onMore }: { cards: Card[]; onMore: () => void }) {
   const save = useMutation({
     mutationKey: ["review"],
     mutationFn: (x: { id: number; at: number; known: boolean }) => api<{ days: number }>(`/cards/${x.id}`, "POST", { known: x.known }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ["cards"] }),
+    onSuccess: () => refreshQuick(cache),
     onError: (_, x) => {
       setIndex(x.at);
       setKnown((list) => list.slice(0, x.at));
@@ -213,8 +214,8 @@ function Flashcard({ card: c, turned, onTurn, onRate }: { card: Card; turned: bo
           )}
         </div>
       </article>
-      {/* A bar of its own, near the thumb and right above the tabs of a phone. It hides the text below it. */}
-      <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-5 -mx-4 mt-5 border-t-3 border-edge bg-paper px-4 pt-3 pb-5 md:bottom-0 md:mx-0 md:border-0 md:px-0 md:pb-4">
+      {/* A bar of its own, near the thumb and right above the menu of a phone. It hides the text below it. */}
+      <div className="sticky bottom-0 z-5 -mx-4 mt-5 border-t-3 border-edge bg-paper px-4 pt-3 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:bottom-0 md:mx-0 md:border-0 md:px-0 md:pb-4">
         {turned ? (
           <div className="grid grid-cols-2 gap-3">
             <Button kind="danger" className="min-h-14! text-xl!" onClick={() => onRate(false)}>

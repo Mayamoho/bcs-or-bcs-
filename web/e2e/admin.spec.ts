@@ -1,5 +1,6 @@
 // Staff pages. They run on a desktop screen.
 import { expect, test } from "@playwright/test";
+import type { PastBank } from "../src/lib/types";
 import { call, fill, finishExam, loginAs, newLearner, watchErrors } from "./helpers";
 
 test("only staff can open the admin pages", async ({ page }) => {
@@ -39,7 +40,7 @@ test("an admin adds, finds, changes and deletes a question", async ({ page }) =>
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(row).toContainText("Changed answer");
   await expect(row).toContainText("BCS 49"); // learners find it under Past BCS now
-  expect((await call<{ bcs_no: number }[]>(page.request, "GET", "/past-papers")).map((p) => p.bcs_no)).toContain(49);
+  expect((await call<PastBank>(page.request, "GET", "/question-bank")).papers.map((p) => p.bcs_no)).toContain(49);
   await row.getByRole("button", { name: "Delete" }).click();
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No question matches.")).toBeVisible();

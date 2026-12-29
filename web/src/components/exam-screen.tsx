@@ -86,7 +86,7 @@ export function ExamScreen({ id }: { id: string }) {
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8 lg:px-6">
       <main className="flex min-w-0 flex-1 flex-col">
         {/* stays at the top: the way out, number of the question, saved or not, clock */}
-        <header className="sticky top-0 z-10 border-b-3 border-edge bg-paper px-4 pt-3 pb-2.5">
+        <header className="sticky top-0 z-10 border-b-3 border-edge bg-card px-4 pt-3 pb-2.5 lg:mt-4 lg:rounded-xl lg:border-3">
           <div className="flex items-center justify-between gap-3">
             <BackButton small />
             <Position now={index + 1} total={questions.length} />
@@ -207,7 +207,7 @@ export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
   const seconds = useSyncExternalStore(tick, () => Math.ceil(runner.left() / 1000), () => 0);
   return (
     // red in the last minute
-    <p role="timer" aria-label={t("left")} className={cx("rounded border-3 border-edge px-3 font-head text-xl font-extrabold tabular-nums", seconds <= 60 ? "bg-miss text-black" : "bg-card")}>
+    <p role="timer" aria-label={t("left")} className={cx("tone rounded-full border-3 border-edge px-3.5 font-head text-xl font-extrabold tabular-nums", seconds <= 60 ? "bg-miss" : "tone-lime")}>
       {digits(clock(seconds * 1000))}
     </p>
   );
@@ -216,7 +216,8 @@ export function Clock({ runner }: { runner: Pick<ExamRunner, "left"> }) {
 /** One small mark per question, like the timing marks on the edge of an answer sheet. */
 export function Ticks({ questions, answers, index }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number }) {
   return (
-    <div aria-hidden className="mt-2 flex h-4 items-end gap-px">
+    // more than 100 questions leave no room for gaps on a phone
+    <div aria-hidden className={cx("mt-2 flex h-4 items-end", questions.length <= 100 && "gap-px")}>
       {questions.map((q, i) => {
         const a = answers[q.position];
         // yellow = marked for review, dark = answered
@@ -244,7 +245,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
         {LETTERS.map((l) => {
           const chosen = answer.selected === l;
           return (
-            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring", chosen ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--edge)]" : "bg-card hover:bg-sheet")}>
+            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring", chosen ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--shade)]" : "bg-card hover:bg-sheet")}>
               <input type="radio" name={`q${question.position}`} className="sr-only" checked={chosen} onChange={() => onChange({ selected: l })} />
               <Bubble tone={chosen ? "ink" : "empty"}>{letter(l)}</Bubble>
               <span className="min-w-0 break-words">{question.options[l]}</span>
@@ -318,7 +319,8 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           );
         })}
       </div>
-      <Button className="mt-5 w-full" onClick={onSubmit}>
+      {/* quiet: the yellow button of the exam is "Next" */}
+      <Button kind="quiet" className="mt-5 w-full" onClick={onSubmit}>
         {t("submit")}
       </Button>
     </>

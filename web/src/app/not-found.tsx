@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto grid max-w-5xl justify-items-start gap-5 px-4 pt-6 pb-16">
+      <main className="mx-auto grid max-w-6xl justify-items-start gap-5 px-4 pt-6 pb-16">
         <h1>{t("noPage")}</h1>
         <p className="text-lg">{t("noPageText")}</p>
         <LinkButton href="/">{t("toStart")}</LinkButton>

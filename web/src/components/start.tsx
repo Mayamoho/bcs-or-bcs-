@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import type { VaultSet } from "@/lib/types";
 import { Button, FormError } from "./ui";
 
-export type StartBody = { mode: string; subject_id?: number; topic_id?: number; set?: VaultSet; bcs_no?: number };
+export type StartBody = { mode: string; subject_id?: number; topic_id?: number; set?: VaultSet; bcs_no?: number; all?: boolean };
 
 /** Starts an exam and opens it. If one of this kind is running already, the API returns that one. */
 export function useStart() {

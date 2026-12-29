@@ -11,17 +11,20 @@ test("Back opens the page that was open before", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "More ways to practise" })).toBeVisible();
   await expect(back(page)).toHaveCount(0); // home is the start
   await page.getByRole("link", { name: /^Past BCS questions/ }).click();
-  await page.getByRole("link", { name: "As flashcards" }).first().click();
+  await page.getByRole("link", { name: /^46th BCS/ }).click();
+  await page.getByRole("link", { name: "As flashcards" }).click();
   await expect(page).toHaveURL(/play\/cards\?from=past/);
   await back(page).click();
-  await expect(page).toHaveURL(/\/past$/); // where we came from, not the page of all exercises
+  await expect(page).toHaveURL(/\/past\/46$/); // where we came from, not the page of all exercises
+  await back(page).click();
+  await expect(page).toHaveURL(/\/past$/);
   await back(page).click();
   await expect(page).toHaveURL(/\/home$/);
 });
 
 test("a page opened from a link leads up step by step", async ({ page }) => {
   await newLearner(page);
-  for (const [from, ...steps] of [["/play/match", "/play", "/home"], ["/vault?set=saved", "/vault", "/home"], ["/checkout?plan=pro_week", "/pricing", "/"]]) {
+  for (const [from, ...steps] of [["/play/match", "/play", "/home"], ["/vault?set=saved", "/vault", "/home"], ["/past/topic/1", "/past", "/home"], ["/leaderboard", "/home"], ["/checkout?plan=pro_week", "/pricing", "/"]]) {
     const fresh = await page.context().newPage(); // a new tab has no page before
     await fresh.goto(from);
     for (const step of steps) {

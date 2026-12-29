@@ -25,14 +25,14 @@ async function open(page: Page, path: string) {
   await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
 }
 
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 180_000 });
 
 for (const lang of ["en", "bn"] as const) {
   const word = (en: string, bn: string) => (lang === "en" ? en : bn);
   test(`no text lies on another one: reading pages (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
     const problems: string[] = [];
-    for (const path of ["/", "/pricing", "/register"]) {
+    for (const path of ["/", "/features", "/walkthrough", "/pricing", "/register"]) {
       await open(page, path);
       problems.push(...(await look(page, path)));
     }
@@ -51,7 +51,7 @@ for (const lang of ["en", "bn"] as const) {
     await newLearner(page, { pro: true });
     await finishExam(page);
     const exam = await startExam(page, "past_bcs");
-    for (const path of ["/past", "/play", "/me", `/exam/${exam.id}`]) {
+    for (const path of ["/past", "/past/46", "/leaderboard", "/streak", "/more", "/play", "/me", `/exam/${exam.id}`]) {
       await open(page, path);
       problems.push(...(await look(page, path.slice(0, 10))));
     }

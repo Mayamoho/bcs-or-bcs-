@@ -9,6 +9,7 @@ import { useText } from "@/lib/i18n";
 import { useExams } from "@/lib/session";
 import { VAULT_SETS, type Shelves, type SubjectShelf, type TopicShelf, type VaultCount, type VaultItem, type VaultPage as Questions, type VaultSet } from "@/lib/types";
 import { Meter } from "./bars";
+import { toneAt, toneClass, type Tone } from "./blocks";
 import { Sources } from "./sources";
 import { StartButton, type StartBody } from "./start";
 import { BcsTag, Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs } from "./ui";
@@ -107,11 +108,11 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
       <section>
         <h2 className="mb-3 text-3xl">{t("setsTitle")}</h2>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {VAULT_SETS.map((set) => {
+          {VAULT_SETS.map((set, i) => {
             const Icon = icons[set];
             const count = v.sets[set] ?? 0;
             return (
-              <li key={set} className={cx("flex gap-3 p-4", count ? "box" : "rounded-lg border-3 border-dashed border-line text-soft")}>
+              <li key={set} className={cx("flex gap-3 p-4", count ? cx("box", toneClass(toneAt(i))) : "rounded-xl border-3 border-dashed border-edge/40 text-soft")}>
                 <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-marker")} aria-hidden />
                 <div className="grid min-w-0 flex-1 content-start gap-1">
                   <p className="flex items-baseline justify-between gap-2 font-semibold">
@@ -138,7 +139,7 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
         <p className="mt-1 mb-4 max-w-prose text-soft">{t("shelvesHint")}</p>
         <ul className="grid gap-5">
           {v.subjects.map((s, i) => (
-            <SubjectRow key={s.id} shelf={s} retry={retry} onOpen={onOpen} startOpen={i === 0} />
+            <SubjectRow key={s.id} shelf={s} tone={toneAt(i)} retry={retry} onOpen={onOpen} startOpen={i === 0} />
           ))}
         </ul>
       </section>
@@ -154,13 +155,13 @@ function Waiting({ count: c }: { count: VaultCount }) {
 }
 
 /** One subject. It opens and shows its topics. */
-function SubjectRow({ shelf: s, retry, onOpen, startOpen }: { shelf: SubjectShelf; retry: Retry; onOpen: (s: Scope) => void; startOpen: boolean }) {
+function SubjectRow({ shelf: s, tone, retry, onOpen, startOpen }: { shelf: SubjectShelf; tone: Tone; retry: Retry; onOpen: (s: Scope) => void; startOpen: boolean }) {
   const { t, subject } = useText();
   const [open, setOpen] = useState(startOpen);
   const all = s.active + s.mastered;
   return (
-    <li className="box">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid w-full gap-2 p-4 text-left">
+    <li className="box overflow-hidden">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cx("grid w-full gap-2 p-4 text-left", toneClass(tone))}>
         <span className="flex items-center gap-3">
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4">
             <span>

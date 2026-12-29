@@ -1,36 +1,7 @@
-// Past BCS questions, flashcards and the two quick games.
+// Flashcards and the two quick games.
 import { expect, test, type Page } from "@playwright/test";
-import type { Card, Deck, ExamView } from "../src/lib/types";
-import { answer, call, newLearner, watchErrors } from "./helpers";
-
-test("a learner practises one past BCS exam and sees the progress", async ({ page }) => {
-  await newLearner(page);
-  await page.goto("/home");
-  await page.getByRole("link", { name: /^Past BCS questions/ }).click();
-  await expect(page.getByText(/^\d+ facts that the 38th to the 50th BCS asked/)).toBeVisible();
-  const paper = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "46th BCS" }) });
-  await expect(paper).toContainText("0 of 32 right so far");
-  await paper.getByRole("button", { name: "Start" }).click();
-  await expect(page).toHaveURL(/\/exam\//);
-  await expect(page.getByText("/ 20")).toBeVisible();
-  await expect(page.getByText("46th BCS")).toBeVisible(); // the tag of the question
-  const id = page.url().split("/").pop()!;
-  const exam = await call<ExamView>(page.request, "GET", `/attempts/${id}`);
-  expect(new Set(exam.questions.map((q) => q.bcs_no))).toEqual(new Set([46]));
-
-  await page.goto("/past"); // a running set comes first
-  await page.getByRole("link", { name: "Continue exam" }).click();
-  await expect(page).toHaveURL(/\/exam\//);
-  await call(page.request, "POST", `/attempts/${id}/submit`, { changes: exam.questions.map((q) => answer(q.position, "A")) });
-  await page.goto(`/result/${id}`);
-  await expect(page.getByText(/^Past BCS Practice,/)).toBeVisible();
-
-  await page.goto("/past");
-  await expect(paper).not.toContainText("0 of 32");
-  await expect(page.getByText("Used up for today.")).toBeVisible(); // Free has one set a day
-  await paper.getByRole("link", { name: "As flashcards" }).click();
-  await expect(page.getByRole("heading", { name: /^Flashcards 46th BCS/ })).toBeVisible();
-});
+import type { Card, Deck } from "../src/lib/types";
+import { newLearner, watchErrors } from "./helpers";
 
 test("flashcards turn, remember and stop at the daily limit", async ({ page }) => {
   const errors = watchErrors(page);

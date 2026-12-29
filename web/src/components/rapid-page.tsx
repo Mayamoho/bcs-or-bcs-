@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { bestOf, claimsOf, keepBest, pointsOf, type Claim } from "@/lib/quick";
-import { useCards } from "@/lib/session";
+import { useCards, refreshQuick } from "@/lib/session";
 import type { Deck } from "@/lib/types";
 import { BcsTag, Button, cx, LimitError } from "./ui";
 
@@ -21,7 +21,7 @@ export function RapidPage() {
     mutationFn: () => api<Deck>("/quick/rounds", "POST", {}),
     onSuccess: (deck) => {
       setGame({ no: (game?.no ?? 0) + 1, claims: claimsOf(deck.cards) });
-      void cache.invalidateQueries({ queryKey: ["cards"] });
+      void refreshQuick(cache);
     },
   });
   const [best] = useState(() => bestOf("rapid"));

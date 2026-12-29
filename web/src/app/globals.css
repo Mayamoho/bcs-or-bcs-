@@ -1,69 +1,95 @@
 @import "tailwindcss";
 
-/* Neobrutalism on a study desk: blue like a ballpoint pen, and one highlighter yellow. Yellow and blue
-   are opposite colours, so the eye goes to the yellow first. The rule for the whole app: yellow
-   shows what to do next, where the learner is and what the learner marked. Mint and red only say right
-   and wrong.
+/* Neobrutalism with colour blocks: black outlines, a thick hard shadow, and one bright colour for
+   each part of the app (see .tone below). Two rules keep it calm:
+   1. Yellow buttons show what to do next. There is one on a screen; all other buttons are quiet.
+   2. Green and red only say right and wrong.
    Every colour has a light and a dark value. The attribute data-theme on <html> decides. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Buttons on a blue area are always bright, in both themes. */
-:root,
-.on-deep .press {
-  --paper: #dbe3ff; /* the page */
+:root {
+  --paper: #f1ebff; /* the page */
   --card: #ffffff; /* boxes, buttons, text fields */
-  --sheet: #e9eeff; /* tinted areas inside a box */
-  --line: #c9d1f2; /* empty part of a bar, thin lines */
-  --edge: #000000; /* outlines and hard shadows */
-  --ink: #000000; /* text and filled bubbles */
-  --soft: #363c5a; /* secondary text */
-  --link: #1f27c4; /* links and blue text */
-  --deep: #2a33d6; /* large blue areas, always with white text */
-  --done: #4457ff; /* the filled part of a progress bar */
-  --marker: #ffde00; /* the highlighter: what to do next, and what the learner marked; with black text */
-  --marker-tint: #fff5a8;
-  --hit: #5fe6b8; /* a right answer, with black text */
-  --miss: #fb5058; /* a wrong answer, with black text */
-  --good: #00573f; /* text about something good or bad */
-  --good-tint: #c6f5e4;
+  --sheet: #f4f0ff; /* tinted areas inside a box */
+  --line: #ddd4f5; /* empty part of a bar, thin lines */
+  --edge: #0c0912; /* outlines */
+  --shade: #0c0912; /* the hard shadow */
+  --ink: #0c0912; /* text and filled bubbles */
+  --soft: #474059; /* secondary text */
+  --link: #5322d6; /* links */
+  --deep: #6434ee; /* large violet areas, always with white text */
+  --done: #7c4dff; /* the filled part of a progress bar */
+  --marker: #ffd91f; /* what to do next, and what the learner marked; with black text */
+  --marker-tint: #fff3ae;
+  --hit: #45e08f; /* a right answer, with black text */
+  --miss: #ff5a5f; /* a wrong answer, with black text */
+  --good: #00603a; /* text about something good or bad */
+  --good-tint: #cdf7de;
   --bad: #a80f1e;
   --bad-tint: #ffd9da;
-  --ring: #1f27c4; /* shows keyboard users where they are */
+  --ring: #5322d6; /* shows keyboard users where they are */
 }
-/* .on-deep: a blue area. It always uses the dark values. */
+/* .on-deep: a violet area. It always uses the dark values. */
 [data-theme="dark"],
 .on-deep {
-  --paper: #0b0d2b;
-  --card: #161a45;
-  --sheet: #242a66;
-  --line: #3d4585;
-  --edge: #eef0ff;
-  --ink: #f5f6ff;
-  --soft: #bcc3ea;
-  --link: #aab6ff;
-  --deep: #2a33d6;
-  --done: #7f8fff;
-  --marker: #ffde00;
-  --marker-tint: #4a4200;
-  --hit: #5fe6b8;
-  --miss: #ff6a70;
-  --good: #72e8c0;
-  --good-tint: #114d44;
+  --paper: #0e0c14;
+  --card: #1c1927;
+  --sheet: #282437;
+  --line: #3d3753;
+  --edge: #746c94;
+  --shade: #37304f;
+  --ink: #f8f6ff;
+  --soft: #c0b9d6;
+  --link: #c5b2ff;
+  --deep: #5a2de0;
+  --done: #a184ff;
+  --marker: #ffd91f;
+  --marker-tint: #4a3f00;
+  --hit: #45e08f;
+  --miss: #ff6a6f;
+  --good: #6ff0ac;
+  --good-tint: #12442c;
   --bad: #ffa3a9;
-  --bad-tint: #651d2f;
-  --ring: #ffde00;
+  --bad-tint: #5e1a28;
+  --ring: #ffd91f;
 }
-/* On blue the secondary text and the bars need more light than on the dark page. */
+/* On violet the secondary text and the bars need more light than on the dark page. */
 .on-deep {
-  --soft: #dfe3ff;
-  --line: #161a45;
+  --soft: #ece5ff;
+  --line: #2a1470;
   --done: #ffffff;
+  --edge: #0c0912;
+  --shade: #0c0912;
+}
+/* A block in one bright colour. It looks the same in both themes: black text, black outlines. */
+.tone,
+.on-deep .press {
+  --card: #ffffff;
+  --sheet: #ffffffb3;
+  --line: #00000026;
+  --edge: #0c0912;
+  --ink: #0c0912;
+  --soft: #2b2438;
+  --link: #2c0f8f;
+  --done: #0c0912;
+  --marker-tint: #fff3ae;
+  --good: #00482b;
+  --good-tint: #cdf7de;
+  --bad: #7d0613;
+  --bad-tint: #ffd9da;
+  --ring: #2c0f8f;
 }
 [data-theme="dark"] {
   color-scheme: dark; /* scroll bars, menus and check boxes of the browser */
 }
 
 @theme inline {
+  /* rounder corners than Tailwind has by default */
+  --radius: 0.6rem;
+  --radius-sm: 0.45rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.95rem;
+  --radius-xl: 1.4rem;
   --font-sans: var(--font-hind), "Nirmala UI", sans-serif; /* one family for Bangla and English */
   --font-head: var(--font-baloo), var(--font-hind), sans-serif; /* headings, buttons and large numbers */
   --font-weight-medium: 600; /* we load two weights of the text font: 400 and 600 */
@@ -72,6 +98,7 @@
   --color-sheet: var(--sheet);
   --color-line: var(--line);
   --color-edge: var(--edge);
+  --color-shade: var(--shade);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-link: var(--link);
@@ -130,33 +157,101 @@
 }
 
 @layer components {
-  /* The basic shape of the design: a flat box with an outline and a hard shadow. */
+  /* The basic shape: a round-cornered block with an outline and a thick, slanted shadow. The
+     shadow is a stack of copies, each one pixel further, so it looks like the side of the block. */
   .box {
     border: 3px solid var(--edge);
-    border-radius: 0.5rem;
+    border-radius: 1.4rem;
     background: var(--card);
-    box-shadow: 5px 5px 0 var(--edge);
+    color: var(--ink);
+    box-shadow:
+      1px 1px 0 var(--shade),
+      2px 2px 0 var(--shade),
+      3px 3px 0 var(--shade),
+      4px 4px 0 var(--shade),
+      5px 5px 0 var(--shade),
+      6px 6px 0 var(--shade);
   }
   /* Something to press: it moves into its own shadow. */
   .press {
-    box-shadow: 3px 3px 0 var(--edge);
+    box-shadow:
+      1px 1px 0 var(--shade),
+      2px 2px 0 var(--shade),
+      3px 3px 0 var(--shade),
+      4px 4px 0 var(--shade);
     transition:
-      translate 0.08s,
-      box-shadow 0.08s;
+      translate 0.09s,
+      box-shadow 0.09s;
   }
   .press:hover:not(:disabled) {
-    translate: 1px 1px;
-    box-shadow: 2px 2px 0 var(--edge);
+    translate: 2px 2px;
+    box-shadow:
+      1px 1px 0 var(--shade),
+      2px 2px 0 var(--shade);
   }
   .press:active:not(:disabled) {
-    translate: 3px 3px;
-    box-shadow: 0 0 0 var(--edge);
+    translate: 4px 4px;
+    box-shadow: none;
+  }
+  /* One colour for each part of the app. The names are used in blocks.tsx. */
+  .tone {
+    color: var(--ink);
+  }
+  .tone-lime {
+    background: #cbf53f;
+  }
+  .tone-mint {
+    background: #93f2d5;
+  }
+  .tone-sky {
+    background: #8cc6ff;
+  }
+  .tone-pink {
+    background: #ff9dd8;
+  }
+  .tone-orange {
+    background: #ffb155;
+  }
+  .tone-lilac {
+    background: #cbb5ff;
+  }
+  .tone-yellow {
+    background: #ffd91f;
+  }
+  .tone-white {
+    background: #ffffff;
+  }
+  /* A folder: the small tab above the box has the colour of its subject. */
+  .folder {
+    position: relative;
+    margin-top: 1rem;
+  }
+  .folder-tab {
+    position: absolute;
+    top: -1.05rem;
+    left: 0.9rem;
+    z-index: 0;
+    width: 45%;
+    height: 1.5rem;
+    border: 3px solid var(--edge);
+    border-radius: 0.8rem 0.8rem 0 0;
+  }
+  /* Large figures with an outline, for a streak or a rank. */
+  .figure {
+    -webkit-text-stroke: 3px #0c0912;
+    paint-order: stroke fill;
+    color: #fff;
+    text-shadow:
+      1px 1px 0 #0c0912,
+      2px 2px 0 #0c0912,
+      3px 3px 0 #0c0912,
+      4px 4px 0 #0c0912;
   }
   /* A bar with an outline. Its parts are flat colours. */
   .bar {
     overflow: hidden;
     border: 2px solid var(--edge);
-    border-radius: 0.25rem;
+    border-radius: 0.6rem;
     background: var(--line);
   }
 

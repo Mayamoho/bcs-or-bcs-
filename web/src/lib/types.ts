@@ -1,12 +1,12 @@
 // Shapes of the API answers. They mirror the Go structs with the same names.
 
 export type Role = "learner" | "editor" | "admin";
-export type Mode = "full_mock" | "quick_run" | "daily_practice" | "past_bcs" | "vault_retry";
+export type Mode = "full_mock" | "quick_run" | "daily_practice" | "past_bcs" | "vault_retry" | "model_test";
 export type Letter = "A" | "B" | "C" | "D";
 export const LETTERS: Letter[] = ["A", "B", "C", "D"];
 
 /** The account of the person who is logged in. The goal is for the coach. */
-export type User = { id: string; name: string; email: string; target_bcs: number; exam_date: string | null; daily_minutes: number; target_score: number; role: Role; status: "active" | "suspended"; created_at: string; last_login_at: string | null };
+export type User = { id: string; name: string; email: string; target_bcs: number; exam_date: string | null; daily_minutes: number; target_score: number; on_board: boolean; role: Role; status: "active" | "suspended"; created_at: string; last_login_at: string | null };
 
 /** One page of a longer list. */
 export type List<T> = { items: T[]; total: number; page: number; size: number };
@@ -234,6 +234,19 @@ export type CardSummary = { boxes: number[]; due: number; reviewed_today: number
 export type QuickRules = { cards_free_daily: number; rounds_free_daily: number };
 /** One past exam: how many of its facts we have, and how many the learner has answered correctly. */
 export type PastPaper = { bcs_no: number; questions: number; right: number };
+export type PastTopic = { id: number; subject_id: number; name: string; name_bn: string; questions: number; right: number };
+export type PastSubject = { id: number; name: string; name_bn: string; syllabus_marks: number; questions: number; right: number; topics: PastTopic[] };
+/** Past questions, sorted by exam and by topic. */
+export type PastBank = { papers: PastPaper[]; subjects: PastSubject[] };
+
+/** Studying day after day. */
+export type WeekDay = { date: string; done: boolean };
+export type Streak = { current: number; longest: number; total: number; today: boolean; week: WeekDay[]; next: number; badges: number[] };
+
+/** The leaderboard. Names are short, and nobody gets an ID or an email address. */
+export type BoardRow = { rank: number; name: string; target_bcs: number; points: number; right: number; answered: number; is_me: boolean };
+export type Period = "week" | "last" | "month";
+export type Board = { period: Period; from: string; to: string; learners: number; rows: BoardRow[]; me: BoardRow | null; gap: number };
 
 export type Plan = { code: string; name: string; price_bdt: number; duration_days: number; is_highlighted: boolean; is_active: boolean; sort_order: number };
 /** The price before and after a partner code, in taka. */

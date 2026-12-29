@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "Practise for the BCS preliminary exam on your phone: real marking, a server-side timer, and a vault that brings your mistakes back until you master them.",
 };
 
-export const viewport: Viewport = { themeColor: "#2a33d6" }; // colour of the browser bar on phones
+export const viewport: Viewport = { themeColor: "#6434ee" }; // colour of the browser bar on phones
 
 /** The outer frame of every page: font, colours, data cache. */
 export default function RootLayout({ children }: LayoutProps<"/">) {

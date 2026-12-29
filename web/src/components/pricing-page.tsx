@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { useExamRules, useQuickRules } from "@/lib/session";
 import type { ExamConfig, Plan } from "@/lib/types";
+import { toneAt, toneClass } from "./blocks";
 import { PublicHeader } from "./shell";
 import { cx, LinkButton, Load } from "./ui";
 
@@ -22,21 +23,21 @@ export function PricingPage() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-5xl px-4 pt-10 pb-16">
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-16">
         <h1>{t("pricingTitle")}</h1>
         <p className="mt-2 text-soft">{t("pricingIntro")}</p>
         {/* one card per plan */}
         <Load query={plans}>
           {(list) => (
             <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {list.map((p) => (
+              {list.map((p, i) => (
                 <li key={p.code} className="box overflow-hidden">
-                  <div className={cx("flex h-full flex-col p-5", p.is_highlighted && "on-deep bg-deep text-ink")}>
+                  <div className={cx("flex h-full flex-col p-5", p.is_highlighted ? "on-deep bg-deep text-ink" : toneClass(toneAt(i + 1)))}>
                     <h2>{p.name}</h2>
                     <p className="mt-2 font-head text-5xl leading-tight font-extrabold">৳{n(p.price_bdt)}</p>
                     <p>{t("days", { n: p.duration_days })}</p>
                     {/* price per day, at least 1 taka */}
-                    <p className={cx("text-sm", !p.is_highlighted && "text-soft")}>{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
+                    <p className="text-sm">{t("perDay", { n: Math.max(1, Math.round(p.price_bdt / p.duration_days)) })}</p>
                     <p className="mt-2 mb-4 font-semibold sm:min-h-6">{p.is_highlighted && t("popular")}</p>
                     <LinkButton href={`/checkout?plan=${p.code}`} kind={p.is_highlighted ? "main" : "quiet"} className="mt-auto">
                       {t("choose")}
@@ -68,7 +69,9 @@ export function PricingPage() {
               ))}
               {quick && <Row label={t("c_cards")} free={share(quick.cards_free_daily)} pro="all" exam />}
               {quick && <Row label={t("c_rounds")} free={share(quick.rounds_free_daily)} pro="all" exam />}
+              <Row label={t("c_read")} free="all" pro="all" />
               <Row label={t("c_basic")} free="all" pro="all" />
+              <Row label={t("c_fun")} free="all" pro="all" />
               <Row label={t("c_vault")} free="none" pro="all" />
               <Row label={t("c_deep")} free="none" pro="all" />
               <Row label={t("c_ai")} free="none" pro="all" />

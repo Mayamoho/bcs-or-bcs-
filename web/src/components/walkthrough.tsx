@@ -1,9 +1,11 @@
 "use client";
-// The walkthrough video with its chapters. The film has no sound, so every chapter also
+// The Walkthrough tab: the video with its chapters. The film has no sound, so every chapter also
 // says in words what it shows. That helps people who cannot see the film, too.
 import { useRef, useState } from "react";
 import { useText } from "@/lib/i18n";
-import { cx } from "./ui";
+import { toneAt, toneClass } from "./blocks";
+import { PublicHeader } from "./shell";
+import { cx, LinkButton } from "./ui";
 
 // [start in seconds, title, text]
 const chapters = [
@@ -13,7 +15,28 @@ const chapters = [
   [93.4, "w4", "w4t"],
 ] as const;
 
-export function Walkthrough() {
+/** The page with its two ways on: try it, or read what else there is. */
+export function WalkthroughPage() {
+  const { t } = useText();
+  return (
+    <>
+      <PublicHeader />
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-14">
+        <h1>{t("walkPageTitle")}</h1>
+        <p className="mt-2 mb-7 max-w-prose text-lg text-soft">{t("walkText")}</p>
+        <Walkthrough />
+        <div className="mt-10 flex flex-wrap gap-4">
+          <LinkButton href="/try">{t("miniStart")}</LinkButton>
+          <LinkButton href="/features" kind="quiet">
+            {t("featuresTitle")}
+          </LinkButton>
+        </div>
+      </main>
+    </>
+  );
+}
+
+function Walkthrough() {
   const { t, n } = useText();
   const film = useRef<HTMLVideoElement>(null);
   const [now, setNow] = useState(0); // the chapter that is playing
@@ -36,7 +59,7 @@ export function Walkthrough() {
         width={1600}
         height={900}
         aria-label={t("walkTitle")}
-        className="aspect-video h-auto w-full rounded-lg border-3 border-edge bg-black shadow-[5px_5px_0_var(--edge)]"
+        className="aspect-video h-auto w-full rounded-xl border-3 border-edge bg-black shadow-[6px_6px_0_var(--shade)]"
         onTimeUpdate={(e) => {
           const at = e.currentTarget.currentTime;
           setNow(chapters.findLastIndex(([start]) => at >= start));
@@ -47,7 +70,7 @@ export function Walkthrough() {
       <ol className="grid content-start gap-3">
         {chapters.map(([start, title, text], i) => (
           <li key={title}>
-            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-lg border-3 border-edge p-3 text-left", i === now ? "bg-deep text-white" : "bg-card hover:bg-sheet")}>
+            <button type="button" onClick={() => jump(start)} aria-current={i === now || undefined} className={cx("flex w-full items-start gap-3 rounded-xl border-3 border-edge p-3 text-left", i === now ? toneClass(toneAt(i)) : "bg-card hover:bg-sheet")}>
               <span aria-hidden className="w-7 text-center font-head text-3xl leading-none font-extrabold">
                 {n(i + 1)}
               </span>

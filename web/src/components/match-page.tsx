@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { answersOf, bestOf, boardsOf, keepBest } from "@/lib/quick";
-import { useCards } from "@/lib/session";
+import { useCards, refreshQuick } from "@/lib/session";
 import type { Card, Deck } from "@/lib/types";
 import { Button, cx, LimitError } from "./ui";
 
@@ -19,7 +19,7 @@ export function MatchPage() {
     mutationFn: () => api<Deck>("/quick/rounds", "POST", {}),
     onSuccess: (deck) => {
       setGame({ no: (game?.no ?? 0) + 1, boards: boardsOf(deck.cards) });
-      void cache.invalidateQueries({ queryKey: ["cards"] });
+      void refreshQuick(cache);
     },
   });
   const [best] = useState(() => bestOf("match"));

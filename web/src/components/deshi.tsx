@@ -11,7 +11,7 @@ import { cx } from "./ui";
 export function BrandMark() {
   return (
     <svg aria-hidden viewBox="0 0 64 64" className="size-9">
-      <rect x="3" y="3" width="58" height="58" rx="8" className="fill-deep stroke-edge" strokeWidth="6" />
+      <rect x="3" y="3" width="58" height="58" rx="14" className="fill-deep stroke-edge" strokeWidth="6" />
       <circle cx="30" cy="32" r="15" className="fill-marker" />
       <path d="M21 33l7 7 16-17" fill="none" stroke="#000" strokeWidth="6" strokeLinecap="square" />
     </svg>

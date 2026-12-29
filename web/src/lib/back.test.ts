@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { parentOf } from "./back";
 
 test("every page knows the page above it", () => {
-  const up = { "/play/cards": "/play", "/play": "/home", "/past": "/home", "/vault": "/home", "/me": "/home", "/result/1": "/progress", "/exam/1": "/home", "/checkout": "/pricing", "/pricing": "/", "/login": "/", "/try": "/", "/admin/results/1": "/admin/results", "/admin/results": "/admin", "/admin/users": "/admin" };
+  const up = { "/play/cards": "/play", "/play": "/home", "/past": "/home", "/past/46": "/past", "/past/topic/3": "/past", "/leaderboard": "/home", "/streak": "/home", "/more": "/home", "/features": "/", "/walkthrough": "/", "/vault": "/home", "/me": "/home", "/result/1": "/progress", "/exam/1": "/home", "/checkout": "/pricing", "/pricing": "/", "/login": "/", "/try": "/", "/admin/results/1": "/admin/results", "/admin/results": "/admin", "/admin/users": "/admin" };
   for (const [path, parent] of Object.entries(up)) expect(parentOf(path), path).toBe(parent);
   expect(parentOf("/vault", "?topic=12")).toBe("/vault"); // one topic leads to all topics
 });
