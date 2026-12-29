@@ -12,10 +12,12 @@ export function parentOf(path: string, query = ""): string {
   if (path === "/checkout") return "/pricing";
   if (path.startsWith("/play/")) return "/play";
   if (path.startsWith("/past/")) return "/past";
-  if (path.startsWith("/result/")) return "/progress";
+  if (path.startsWith("/challenge/")) return "/challenge";
+  if (path === "/results" || path.startsWith("/result/")) return "/progress";
+  if (path === "/search") return "/past";
   if (path.startsWith("/admin/results/")) return "/admin/results";
   if (path.startsWith("/admin/")) return "/admin";
-  if (["/login", "/register", "/pricing", "/try", "/features", "/walkthrough"].includes(path)) return "/";
+  if (["/login", "/register", "/pricing", "/try", "/features", "/walkthrough", "/faq"].includes(path) || path.startsWith("/c/")) return "/";
   return "/home";
 }
 

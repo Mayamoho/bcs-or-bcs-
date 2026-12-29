@@ -9,7 +9,8 @@ import { clock, countAnswers, type Answer } from "@/lib/exam";
 import { ExamRunner } from "@/lib/examRunner";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type ExamQuestion } from "@/lib/types";
-import { BackButton, BcsTag, Bubble, Button, cx, Dialog, LinkButton, Loading, useLetter } from "./ui";
+import { AnswerSheet } from "./answer-sheet";
+import { BackButton, BcsTag, Bubble, Button, cx, Dialog, LinkButton, Loading, Tabs, useLetter } from "./ui";
 
 /** The whole exam page: loads the exam, shows one question at a time and ends it. */
 export function ExamScreen({ id }: { id: string }) {
@@ -80,7 +81,7 @@ export function ExamScreen({ id }: { id: string }) {
     window.scrollTo(0, 0);
   };
   // used twice: beside the question on a computer, in a window on a phone
-  const palette = <Palette questions={questions} answers={state.answers} index={index} onGo={go} onSubmit={() => setSheet("submit")} />;
+  const palette = <Palette questions={questions} answers={state.answers} index={index} onGo={go} onSubmit={() => setSheet("submit")} onChange={(position, change) => runner.change(position, change)} />;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8 lg:px-6">
@@ -287,9 +288,10 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
   );
 }
 
-/** All questions as tiles, with their state. */
-export function Palette({ questions, answers, index, onGo, onSubmit }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number; onGo: (i: number) => void; onSubmit: () => void }) {
+/** All questions as tiles with their state, or as an answer sheet with bubbles. */
+export function Palette({ questions, answers, index, onGo, onSubmit, onChange }: { questions: ExamQuestion[]; answers: Record<number, Answer>; index: number; onGo: (i: number) => void; onSubmit: () => void; onChange?: (position: number, change: Partial<Answer>) => void }) {
   const { t, n } = useText();
+  const [view, setView] = useState<"tiles" | "sheet">("tiles");
   const counts = countAnswers(answers);
   return (
     <>
@@ -305,20 +307,29 @@ export function Palette({ questions, answers, index, onGo, onSubmit }: { questio
           <Flag className="size-4 fill-marker" aria-hidden /> {n(counts.marked)} {t("marked")}
         </li>
       </ul>
+      {/* the mini exam of visitors has only the tiles */}
+      {onChange && (
+        <div className="mb-4">
+          <Tabs label={t("palette")} value={view} onChange={setView} options={[["tiles", t("sheetNumbers")], ["sheet", t("sheetOmr")]]} />
+        </div>
+      )}
+      {onChange && view === "sheet" && <AnswerSheet {...{ questions, answers, index, onGo, onChange }} />}
       {/* one button per question, as many in a row as fit */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5">
-        {questions.map((q, i) => {
-          const a = answers[q.position];
-          // read aloud by screen readers, for example "7, answered, marked"
-          const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
-          return (
-            <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded border-2 border-edge font-semibold tabular-nums", a.selected ? "bg-ink text-card" : "bg-card text-ink", i === index && "outline-4 outline-offset-1 outline-ring")}>
-              {n(q.position)}
-              {a.marked && <Flag className="absolute -top-1.5 -right-1.5 size-5 fill-marker text-black" aria-hidden />}
-            </button>
-          );
-        })}
-      </div>
+      {view === "tiles" && (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5">
+          {questions.map((q, i) => {
+            const a = answers[q.position];
+            // read aloud by screen readers, for example "7, answered, marked"
+            const words = [a.selected ? t("answered") : t("notAnswered"), a.marked && t("marked"), i === index && t("current")].filter(Boolean);
+            return (
+              <button key={q.position} type="button" onClick={() => onGo(i)} aria-current={i === index || undefined} aria-label={`${n(q.position)}, ${words.join(", ")}`} className={cx("relative flex h-11 items-center justify-center rounded border-2 border-edge font-semibold tabular-nums", a.selected ? "bg-ink text-card" : "bg-card text-ink", i === index && "outline-4 outline-offset-1 outline-ring")}>
+                {n(q.position)}
+                {a.marked && <Flag className="absolute -top-1.5 -right-1.5 size-5 fill-marker text-black" aria-hidden />}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {/* quiet: the yellow button of the exam is "Next" */}
       <Button kind="quiet" className="mt-5 w-full" onClick={onSubmit}>
         {t("submit")}

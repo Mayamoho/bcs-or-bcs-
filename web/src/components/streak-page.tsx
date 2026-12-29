@@ -1,8 +1,7 @@
 "use client";
 // Studying day after day: the number, this week, the badges and twelve weeks at a glance.
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Lock, Share2 } from "lucide-react";
-import { useState } from "react";
+import { Flame, Lock } from "lucide-react";
 import { api } from "@/lib/api";
 import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
@@ -10,8 +9,9 @@ import { useStreak } from "@/lib/session";
 import type { Overview } from "@/lib/types";
 import { Shape, toneAt, toneClass, WeekStrip } from "./blocks";
 import { StudyCalendar } from "./calendar";
+import { ShareButton } from "./share";
 import { StartButton } from "./start";
-import { Button, cx, Load } from "./ui";
+import { cx, Load } from "./ui";
 
 /** The same steps as in the API (streak.go). The API says which of them are earned. */
 const steps = [3, 7, 14, 30, 60, 100, 200, 365];
@@ -40,7 +40,7 @@ export function StreakPage() {
               </div>
               <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
                 {!s.today && <StartButton body={{ mode: "daily_practice" }}>{t("miniStartShort")}</StartButton>}
-                {s.current > 0 && <ShareButton text={t("shareText", { n: s.current })} />}
+                {s.current > 0 && <ShareButton text={t("shareText", { n: s.current })} label={t("shareStreak")} />}
               </div>
             </div>
           </section>
@@ -83,26 +83,5 @@ export function StreakPage() {
         </>
       )}
     </Load>
-  );
-}
-
-/** Opens the share menu of the phone. Without one, the sentence goes to the clipboard. */
-function ShareButton({ text }: { text: string }) {
-  const { t } = useText();
-  const [copied, setCopied] = useState(false);
-  const share = async () => {
-    const url = window.location.origin;
-    try {
-      if (navigator.share) return await navigator.share({ text, url });
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopied(true);
-    } catch {
-      // the learner closed the menu, or the browser forbids it: nothing to do
-    }
-  };
-  return (
-    <Button kind="quiet" onClick={() => void share()}>
-      <Share2 className="size-5" aria-hidden /> {t(copied ? "copied" : "shareStreak")}
-    </Button>
   );
 }

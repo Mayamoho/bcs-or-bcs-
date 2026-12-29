@@ -3,7 +3,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { forgetPlans } from "./plan";
-import type { CardSummary, ExamConfig, ModeStatus, PastBank, QuickRules, Streak, Subject, SubscriptionStatus, User } from "./types";
+import type { CardSummary, Challenge, ExamConfig, ModeStatus, PastBank, QuickRules, Streak, Subject, SubscriptionStatus, User } from "./types";
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<User>("/me"), staleTime: 5 * 60_000 });
 export const useSubscription = () => useQuery({ queryKey: ["subscription"], queryFn: () => api<SubscriptionStatus>("/subscription") });
@@ -11,7 +11,7 @@ export const useExams = () => useQuery({ queryKey: ["exams"], queryFn: () => api
 export const useSubjects = () => useQuery({ queryKey: ["subjects"], queryFn: () => api<Subject[]>("/subjects"), staleTime: 5 * 60_000 });
 
 /** The commute run comes first everywhere, then the mock and the small sets. */
-const order = ["quick_run", "full_mock", "daily_practice", "past_bcs", "model_test", "vault_retry"];
+const order = ["quick_run", "full_mock", "daily_practice", "past_bcs", "custom", "challenge", "model_test", "vault_retry"];
 const inOrder = (rules: ExamConfig[]) => [...rules].sort((a, b) => order.indexOf(a.mode) - order.indexOf(b.mode));
 
 /** The rules and daily limits of all exams. No login is needed. */
@@ -22,6 +22,9 @@ export const useStreak = () => useQuery({ queryKey: ["streak"], queryFn: () => a
 
 /** Past questions by exam and by topic, with the progress of the learner. */
 export const usePastBank = () => useQuery({ queryKey: ["question-bank"], queryFn: () => api<PastBank>("/question-bank") });
+
+/** The newest challenges of the learner. */
+export const useChallenges = () => useQuery({ queryKey: ["challenges"], queryFn: () => api<Challenge[]>("/challenges") });
 
 /** Flashcards: how many are due, and what is left for today. */
 export const useCards = () => useQuery({ queryKey: ["cards", "summary"], queryFn: () => api<CardSummary>("/cards/summary") });

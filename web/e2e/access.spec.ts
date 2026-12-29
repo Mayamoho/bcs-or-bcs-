@@ -1,7 +1,7 @@
 // Every page works with a keyboard and a screen reader, fits the screen, and shows no errors.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { finishExam, loginAs, newLearner, startExam, watchErrors } from "./helpers";
+import { call, finishExam, loginAs, newLearner, startExam, watchErrors } from "./helpers";
 
 /** Opens each page and checks the WCAG 2.2 A and AA rules that a program can check. */
 async function check(page: Page, paths: string[]) {
@@ -26,10 +26,12 @@ for (const [lang, theme] of [["en", "dark"], ["bn", "light"]] as const)
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
-    await check(page, ["/", "/login", "/register", "/pricing"]);
+    await check(page, ["/", "/login", "/register", "/pricing", "/faq"]);
     await newLearner(page, { pro: true });
     const result = await finishExam(page);
     const exam = await startExam(page, "quick_run");
+    const { code } = await call<{ code: string }>(page.request, "POST", "/challenges", {});
+    await check(page, ["/search", "/search?q=constitution", "/quiz", "/challenge", `/challenge/${code}`, `/c/${code}`, "/results"]);
     await check(page, ["/home", "/vault", "/progress", "/coach", "/past", "/play", "/play/cards", "/play/rapid", "/play/match", "/me", "/pricing", "/checkout?plan=pro_month", `/result/${result}`, `/exam/${exam.id}`]);
   });
 

@@ -76,6 +76,8 @@ function MyPlace({ board: b, hidden }: { board: Board; hidden: boolean }) {
           {b.me && !hidden && (
             <p className="mt-1 font-semibold">
               {t("points", { n: b.me.points })}, {t("met", { a: b.me.right, b: b.me.answered })}
+              {/* a share of three people says nothing, so it needs some more */}
+              {b.learners >= 10 && b.me.rank > 1 && <span className="block">{t("ahead", { n: Math.floor(((b.learners - b.me.rank) / (b.learners - 1)) * 100) })}</span>}
             </p>
           )}
         </div>

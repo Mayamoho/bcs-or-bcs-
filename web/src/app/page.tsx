@@ -5,9 +5,11 @@ import { BookOpenText, CirclePlay, LibraryBig, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Shape, Tile, toneAt, toneClass } from "@/components/blocks";
+import { Answers } from "@/components/faq-page";
 import { GuessTrainer } from "@/components/guess-trainer";
 import { PublicHeader } from "@/components/shell";
 import { cx, LinkButton } from "@/components/ui";
+import { faq } from "@/lib/faq";
 import { useText } from "@/lib/i18n";
 import { useExamRules } from "@/lib/session";
 
@@ -73,8 +75,20 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* one question of each topic of the FAQ */}
+        <section className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_1.6fr] lg:gap-12">
+          <div>
+            <h2 className="text-3xl">{t("faqShort")}</h2>
+            <p className="mt-1 text-lg text-soft">{t("faqIntro")}</p>
+            <LinkButton href="/faq" kind="quiet" className="mt-5">
+              {t("faqMore")}
+            </LinkButton>
+          </div>
+          <Answers items={faq.map((g) => g.items[0])} />
+        </section>
+
         {/* where to go next */}
-        <section className="mx-auto max-w-6xl px-4 pt-4 pb-16">
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-16">
           <h2 className="mb-5 text-3xl">{t("lookAround")}</h2>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {(
@@ -95,7 +109,16 @@ export default function LandingPage() {
         </section>
       </main>
       <footer className="border-t-3 border-edge bg-card">
-        <p className="mx-auto max-w-6xl px-4 py-7 text-soft">{t("footer")}</p>
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <nav aria-label={t("groupApp")} className="mb-2 flex flex-wrap gap-x-6">
+            {([["/features", "features"], ["/faq", "faqNav"], ["/pricing", "pricing"], ["/walkthrough", "walkNav"]] as const).map(([href, key]) => (
+              <Link key={href} href={href} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                {t(key)}
+              </Link>
+            ))}
+          </nav>
+          <p className="text-soft">{t("footer")}</p>
+        </div>
       </footer>
     </>
   );
@@ -110,7 +133,7 @@ function FreeToday() {
   return (
     <section className="mx-auto max-w-6xl px-4 pt-12">
       <h2 className="text-3xl">{t("freeDaily")}</h2>
-      <ul className="mt-5 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+      <ul className="mt-5 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
         {free.map((c, i) => (
           <li key={c.mode} className={cx("box p-4 sm:p-5", toneClass(toneAt(i + 1)))}>
             <b className="figure font-head text-7xl leading-none font-extrabold tabular-nums">{c.free_daily_limit === null ? "∞" : n(c.free_daily_limit)}</b>

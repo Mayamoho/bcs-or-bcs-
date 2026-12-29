@@ -1,7 +1,7 @@
 // Shapes of the API answers. They mirror the Go structs with the same names.
 
 export type Role = "learner" | "editor" | "admin";
-export type Mode = "full_mock" | "quick_run" | "daily_practice" | "past_bcs" | "vault_retry" | "model_test";
+export type Mode = "full_mock" | "quick_run" | "daily_practice" | "past_bcs" | "vault_retry" | "model_test" | "custom" | "challenge";
 export type Letter = "A" | "B" | "C" | "D";
 export const LETTERS: Letter[] = ["A", "B", "C", "D"];
 
@@ -225,6 +225,7 @@ export type Card = {
   simple_example: string;
   sources: Source[] | null;
   box: number; // 0 = new
+  saved: boolean; // only filled in for reading
 };
 /** null means unlimited. */
 export type Deck = { cards: Card[]; left_today: number | null };
@@ -238,6 +239,14 @@ export type PastTopic = { id: number; subject_id: number; name: string; name_bn:
 export type PastSubject = { id: number; name: string; name_bn: string; syllabus_marks: number; questions: number; right: number; topics: PastTopic[] };
 /** Past questions, sorted by exam and by topic. */
 export type PastBank = { papers: PastPaper[]; subjects: PastSubject[] };
+
+/** What everybody with the link may know about a challenge. */
+export type Invitation = { code: string; by: string; subject: string; subject_bn: string; questions: number; seconds: number; players: number; closes_at: string; open: boolean };
+/** One player. The numbers are null until the learner's own exam is over. */
+export type ChallengeRow = { rank: number; name: string; is_me: boolean; finished: boolean; points: number | null; correct: number | null; seconds: number | null };
+/** A challenge with the learner's own part in it. Without an attempt the learner has not started. */
+export type Challenge = Invitation & { is_mine: boolean; finished: boolean; attempt_id: string | null };
+export type ChallengeBoard = Invitation & { is_mine: boolean; finished: boolean; attempt_id: string | null; rows: ChallengeRow[] };
 
 /** Studying day after day. */
 export type WeekDay = { date: string; done: boolean };

@@ -1,8 +1,7 @@
 "use client";
 // Progress over all exams: the expected score, where marks are lost, the way to the target, topics, and the work done.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { useMe, useSubjects } from "@/lib/session";
@@ -16,18 +15,16 @@ import { GuessLab } from "./guess-lab";
 import { GuessPanel } from "./guess-panel";
 import { Planner } from "./planner";
 import { MarksList, TopicGroups } from "./stake";
-import { cx, LinkButton, Load, Pager, ProLock } from "./ui";
+import { cx, LinkButton, Load, ProLock } from "./ui";
 
 /** The page with all results over time. */
 export function ProgressPage() {
   const { t } = useText();
-  const [page, setPage] = useState(1); // page of the exam list at the bottom
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/analytics/overview") });
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
   const subjects = useSubjects();
   const me = useMe();
-  // the old page of the list stays visible while the next one loads
-  const history = useQuery({ queryKey: ["history", page], queryFn: () => api<List<Summary>>(`/attempts?page=${page}&size=10`), placeholderData: keepPreviousData });
+  const history = useQuery({ queryKey: ["history", "newest"], queryFn: () => api<List<Summary>>("/attempts?size=5") });
   return (
     <>
       <h1>{t("progress")}</h1>
@@ -90,13 +87,17 @@ export function ProgressPage() {
                 )}
               </div>
 
-              {/* every exam, vault retries too */}
-              <Section title={t("history")}>
+              {/* the newest exams, vault retries too */}
+              <Section title={t("lastExams")}>
                 <Load query={history}>
                   {(h) => (
                     <>
                       <ExamList items={h.items} />
-                      <Pager page={h.page} size={h.size} total={h.total} onPage={setPage} />
+                      <p className="mt-5">
+                        <LinkButton href="/results" kind="quiet">
+                          {t("resultsSee")}
+                        </LinkButton>
+                      </p>
                     </>
                   )}
                 </Load>

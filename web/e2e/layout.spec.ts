@@ -1,7 +1,7 @@
 // No text may lie on another text, leave its box or leave the screen: on narrow phones, on
 // tablets and on computers, in both languages.
 import { expect, test, type Page } from "@playwright/test";
-import { finishExam, newLearner, startExam } from "./helpers";
+import { call, finishExam, newLearner, startExam } from "./helpers";
 import { layoutProblems } from "./layout";
 
 const widths = [320, 390, 480, 640, 768, 1024, 1180, 1440];
@@ -32,7 +32,7 @@ for (const lang of ["en", "bn"] as const) {
   test(`no text lies on another one: reading pages (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("bcs-lang", l), lang);
     const problems: string[] = [];
-    for (const path of ["/", "/features", "/walkthrough", "/pricing", "/register"]) {
+    for (const path of ["/", "/features", "/walkthrough", "/pricing", "/faq", "/register"]) {
       await open(page, path);
       problems.push(...(await look(page, path)));
     }
@@ -51,10 +51,23 @@ for (const lang of ["en", "bn"] as const) {
     await newLearner(page, { pro: true });
     await finishExam(page);
     const exam = await startExam(page, "past_bcs");
-    for (const path of ["/past", "/past/46", "/leaderboard", "/streak", "/more", "/play", "/me", `/exam/${exam.id}`]) {
+    for (const path of ["/past", "/past/46", "/search?q=1971", "/quiz", "/challenge", "/results", "/leaderboard", "/streak", "/more", "/play", "/me", `/exam/${exam.id}`]) {
       await open(page, path);
       problems.push(...(await look(page, path.slice(0, 10))));
     }
+    // a challenge before and after the own exam, and the invitation
+    const { code } = await call<{ code: string }>(page.request, "POST", "/challenges", {});
+    await call(page.request, "POST", `/challenges/${code}/start`);
+    for (const path of [`/c/${code}`, `/challenge/${code}`]) {
+      await open(page, path);
+      problems.push(...(await look(page, path.slice(0, 10))));
+    }
+    // the answer sheet with bubbles
+    await open(page, `/exam/${exam.id}`);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByRole("button", { name: word("All questions", "সব প্রশ্ন") }).click();
+    await page.getByRole("button", { name: word("Answer sheet", "উত্তরপত্র") }).last().click();
+    problems.push(...(await look(page, "sheet")));
     // pages that show more after a tap
     await open(page, "/coach");
     await page.getByRole("button", { name: word("Write my plan", "আমার পরিকল্পনা লিখুন") }).click();

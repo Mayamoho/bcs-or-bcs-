@@ -11,15 +11,20 @@ import { Button, LinkButton } from "./ui";
 const looks: Record<string, [Tone, ShapeName?]> = {
   "/home": ["white"],
   "/past": ["sky", "steps"],
+  "/search": ["white"],
+  "/quiz": ["mint", "bolt"],
+  "/challenge": ["orange", "sun"],
   "/play": ["lime", "bolt"],
   "/vault": ["pink", "ring"],
   "/progress": ["mint", "steps"],
   "/streak": ["orange", "sun"],
   "/leaderboard": ["yellow", "steps"],
   "/coach": ["lilac", "flower"],
+  "/results": ["white"],
   "/me": ["white"],
   "/features": ["sky", "flower"],
   "/walkthrough": ["pink", "ring"],
+  "/faq": ["lime", "ring"],
   "/pricing": ["mint", "sun"],
 };
 

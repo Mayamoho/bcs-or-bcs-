@@ -43,9 +43,10 @@ test("one past exam: a timed set, the progress, and reading with answers", async
   await expect(page.getByText("4 left today")).toBeVisible();
   // reading: a tap shows the answer with its explanation
   const first = page.getByRole("article").first();
-  await first.getByRole("button").first().click();
+  const options = first.getByRole("listitem").getByRole("button");
+  await options.first().click();
   await expect(first.getByText(/^(Right!|Not right\. The answer is [A-D]\.)$/)).toBeVisible();
-  await expect(first.getByRole("button").nth(1)).toBeDisabled();
+  await expect(options.nth(1)).toBeDisabled();
   await page.getByRole("button", { name: "Show all answers" }).click();
   await expect(page.getByText("Everyday example:")).toHaveCount(10);
   await page.getByRole("button", { name: "Next" }).click();

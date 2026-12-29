@@ -1,6 +1,6 @@
 "use client";
 // The Features tab: everything the app can do, in six groups. Each card opens its page.
-import { Archive, Award, BookOpenText, Bus, CalendarDays, ChartNoAxesColumn, Clock, Dices, FileText, Flag, Flame, Grid3x3, Layers, LibraryBig, ListChecks, ListTree, MessageCircle, Play, Repeat, Route, Sparkles, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { Archive, Award, Bookmark, BookOpenText, Bus, CalendarDays, ChartNoAxesColumn, CircleDot, Clock, Dices, FileText, Flag, Flame, Grid3x3, Layers, LibraryBig, ListChecks, ListTree, MessageCircle, Play, Repeat, Route, Search, SlidersHorizontal, Sparkles, Swords, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { groups, type Feature, type Who } from "@/lib/features";
 import { useText } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { PublicHeader } from "./shell";
 import { cx, LinkButton } from "./ui";
 
 const icons: Record<string, LucideIcon> = {
-  archive: Archive, award: Award, book: BookOpenText, bus: Bus, calendar: CalendarDays, chart: ChartNoAxesColumn, check: ListChecks, clock: Clock, dice: Dices, file: FileText, flag: Flag, flame: Flame, grid: Grid3x3,
+  archive: Archive, award: Award, bookmark: Bookmark, circle: CircleDot, search: Search, sliders: SlidersHorizontal, swords: Swords, book: BookOpenText, bus: Bus, calendar: CalendarDays, chart: ChartNoAxesColumn, check: ListChecks, clock: Clock, dice: Dices, file: FileText, flag: Flag, flame: Flame, grid: Grid3x3,
   layers: Layers, library: LibraryBig, list: ListTree, message: MessageCircle, play: Play, repeat: Repeat, route: Route, sparkles: Sparkles, target: Target, trophy: Trophy, zap: Zap,
 };
 const names: Record<Who, "forAll" | "forFree" | "forPro"> = { all: "forAll", free: "forFree", pro: "forPro" };

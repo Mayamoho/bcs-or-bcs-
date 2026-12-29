@@ -1,7 +1,7 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Layers, LibraryBig, Link2, Timer } from "lucide-react";
+import { Flame, Layers, LibraryBig, Link2, SlidersHorizontal, Swords, Timer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -110,12 +110,14 @@ function StreakCard() {
   );
 }
 
-/** Four more ways to practise, each with one tap. */
+/** More ways to practise, each with one tap. */
 function MorePractice() {
   const { t } = useText();
   const due = useCards().data?.due ?? 0;
   const tiles = [
     ["/past", LibraryBig, "pink", "ring", t("pastTitle"), t("pastPitch")],
+    ["/quiz", SlidersHorizontal, "mint", "bolt", t("quizNav"), t("quizPitch")],
+    ["/challenge", Swords, "orange", "sun", t("challengeTitle"), t("challengePitch")],
     ["/play/cards", Layers, "lilac", "flower", t("cardsTitle"), due ? t("dueN", { n: due }) : t("m_cards_new")],
     ["/play/rapid", Timer, "yellow", "bolt", t("rapidTitle"), t("rapidShort")],
     ["/play/match", Link2, "lime", "steps", t("matchTitle"), t("matchShort")],
@@ -123,7 +125,7 @@ function MorePractice() {
   return (
     <section className="mt-10">
       <h2 className="mb-3">{t("morePractice")}</h2>
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-5">
         {tiles.map(([href, icon, tone, shape, title, text]) => (
           <li key={href}>
             <Tile href={href} icon={icon} tone={tone} shape={shape} title={title} className="h-full min-h-44">

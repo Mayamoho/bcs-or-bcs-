@@ -2,6 +2,7 @@
 // The question bank: past BCS questions by exam (folders) or by topic (lists), and a mix of all.
 import { ChevronRight, LibraryBig } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useText } from "@/lib/i18n";
 import { examDay } from "@/lib/past";
@@ -9,11 +10,13 @@ import { useExams, usePastBank, useSubjects } from "@/lib/session";
 import type { PastBank } from "@/lib/types";
 import { Meter } from "./bars";
 import { Folder, Go, Shape, toneAt, toneClass } from "./blocks";
+import { SearchForm } from "./search-form";
 import { StartButton } from "./start";
 import { cx, LinkButton, Load, Select, Tabs } from "./ui";
 
 export function PastPage() {
   const { t, ordinal } = useText();
+  const router = useRouter();
   const bank = usePastBank();
   const [by, setBy] = useState<"year" | "topic">("year");
   return (
@@ -26,6 +29,9 @@ export function PastPage() {
           ) : (
             <>
               <p className="mt-2 max-w-prose text-lg">{t("pastIntro", { n: b.papers.reduce((sum, p) => sum + p.questions, 0), a: ordinal(b.papers[b.papers.length - 1].bcs_no), b: ordinal(b.papers[0].bcs_no) })}</p>
+              <div className="mt-5 max-w-2xl">
+                <SearchForm onSearch={(text) => router.push(`/search?q=${encodeURIComponent(text)}`)} />
+              </div>
               <MixPanel />
               <div className="mt-10">
                 <Tabs label={t("pastTitle")} value={by} onChange={setBy} options={[["year", t("byYear")], ["topic", t("byTopicTab")]]} />

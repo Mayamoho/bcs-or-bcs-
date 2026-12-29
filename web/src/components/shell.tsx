@@ -1,6 +1,6 @@
 "use client";
 // The frame around the pages: brand, navigation and the login check.
-import { Archive, ChartNoAxesColumn, CirclePlay, Flame, GraduationCap, House, LayoutGrid, LibraryBig, Moon, Sparkles, Sun, Tag, Trophy, UserRound, Zap, type LucideIcon } from "lucide-react";
+import { Archive, ChartNoAxesColumn, CircleHelp, CirclePlay, Flame, GraduationCap, House, LayoutGrid, LibraryBig, ListOrdered, Moon, Search, SlidersHorizontal, Sparkles, Sun, Swords, Tag, Trophy, UserRound, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -44,12 +44,14 @@ export function ThemeButton() {
   );
 }
 
-/** The pages that need no login. They are tabs under the header, on a phone too. */
+/** The pages that need no login. They are tabs under the header, on a phone too. A phone has no room
+    for a fifth tab, so the FAQ is linked from the first page there. */
 const openPages = [
   ["/", "firstNav"],
   ["/features", "features"],
   ["/walkthrough", "walkNav"],
   ["/pricing", "pricing"],
+  ["/faq", "faqNav"],
 ] as const;
 
 /** Header of pages that need no login. Every page but the first one has a Back button below it. */
@@ -72,10 +74,10 @@ export function PublicHeader() {
             </Link>
             <ThemeButton />
           </div>
-          {/* four tabs: a second row on a phone, in the middle of the header on a computer */}
+          {/* the tabs: a second row on a phone, in the middle of the header on a computer */}
           <nav aria-label="Main" className="flex w-full gap-1 md:w-auto md:gap-2">
             {openPages.map(([href, key]) => (
-              <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cx("flex min-h-11 flex-auto items-center justify-center rounded-full border-3 px-2 text-sm font-semibold whitespace-nowrap sm:px-4 sm:text-base", path === href ? "border-edge bg-ink text-card" : "border-transparent hover:bg-sheet")}>
+              <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cx("flex min-h-11 flex-auto items-center justify-center rounded-full border-3 px-2 text-sm font-semibold whitespace-nowrap sm:px-4 sm:text-base md:px-3 lg:px-4", href === "/faq" && "max-sm:hidden", path === href ? "border-edge bg-ink text-card" : "border-transparent hover:bg-sheet")}>
                 {t(key)}
               </Link>
             ))}
@@ -113,13 +115,16 @@ export function RequireLogin({ children, staff }: { children: ReactNode; staff?:
 
 /** The learner pages: address, name in the dictionary, icon. A phone has room for the first group
     of `phone` and "More", which leads to all the others. */
-type Entry = readonly [href: string, name: "home" | "pastNav" | "play" | "vault" | "progress" | "streakNav" | "ranking" | "coach" | "me" | "features" | "walkNav" | "pricing", icon: LucideIcon];
+type Entry = readonly [href: string, name: "home" | "searchNav" | "pastNav" | "quizNav" | "challengeNav" | "play" | "vault" | "progress" | "resultsNav" | "streakNav" | "ranking" | "coach" | "me" | "features" | "walkNav" | "faqNav" | "pricing", icon: LucideIcon];
 export const menu: { title: "groupLearn" | "groupMe" | "groupApp"; items: Entry[] }[] = [
   {
     title: "groupLearn",
     items: [
       ["/home", "home", House],
       ["/past", "pastNav", LibraryBig],
+      ["/search", "searchNav", Search],
+      ["/quiz", "quizNav", SlidersHorizontal],
+      ["/challenge", "challengeNav", Swords],
       ["/play", "play", Zap],
       ["/vault", "vault", Archive],
     ],
@@ -131,6 +136,7 @@ export const menu: { title: "groupLearn" | "groupMe" | "groupApp"; items: Entry[
       ["/streak", "streakNav", Flame],
       ["/leaderboard", "ranking", Trophy],
       ["/coach", "coach", GraduationCap],
+      ["/results", "resultsNav", ListOrdered],
     ],
   },
   {
@@ -139,10 +145,13 @@ export const menu: { title: "groupLearn" | "groupMe" | "groupApp"; items: Entry[
       ["/me", "me", UserRound],
       ["/features", "features", Sparkles],
       ["/walkthrough", "walkNav", CirclePlay],
+      ["/faq", "faqNav", CircleHelp],
       ["/pricing", "pricing", Tag],
     ],
   },
 ];
+/** Reached from another page, so the side menu stays short. */
+const inPage = ["/results", "/features", "/walkthrough", "/faq"];
 const phone = ["/home", "/past", "/vault", "/progress"];
 const phoneTabs = [...menu.flatMap((g) => g.items).filter(([href]) => phone.includes(href)), ["/more", "moreNav", LayoutGrid] as const];
 
@@ -152,8 +161,9 @@ export function LearnerShell({ children }: { children: ReactNode }) {
   const days = useStreak().data?.current;
   const path = usePathname();
   const open = (href: string) => path === href || path.startsWith(`${href}/`);
-  // pages without a tab of their own belong to "More"
-  const inMore = !phone.some(open);
+  // the search is a part of the question bank; all other pages without a tab belong to "More"
+  const inTab = (href: string) => open(href) || (href === "/past" && path === "/search");
+  const inMore = !phone.some(inTab);
   return (
     <RequireLogin>
       {/* on a computer: menu on the left, page on the right */}
@@ -172,8 +182,8 @@ export function LearnerShell({ children }: { children: ReactNode }) {
             {menu.map((group) => (
               <div key={group.title}>
                 <p className="mb-0.5 px-3 text-sm text-soft">{t(group.title)}</p>
-                {group.items.map(([href, key, Icon]) => (
-                  <Link key={href} href={href} aria-current={open(href) ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-full border-3 px-3 leading-tight", open(href) ? "border-edge bg-ink font-semibold text-card" : "border-transparent hover:bg-sheet")}>
+                {group.items.filter(([href]) => !inPage.includes(href)).map(([href, key, Icon]) => (
+                  <Link key={href} href={href} aria-current={open(href) ? "page" : undefined} className={cx("flex min-h-9 items-center gap-3 rounded-full border-3 px-3 leading-tight", open(href) ? "border-edge bg-ink font-semibold text-card" : "border-transparent hover:bg-sheet")}>
                     <Icon className="size-5 shrink-0" aria-hidden />
                     {t(key)}
                     {href === "/streak" && !!days && <span className="ml-auto font-head text-lg leading-none font-extrabold tabular-nums">{n(days)}</span>}
@@ -181,6 +191,13 @@ export function LearnerShell({ children }: { children: ReactNode }) {
                 ))}
               </div>
             ))}
+            <p className="flex flex-wrap gap-x-3 px-3 text-sm">
+              {([["/features", "features"], ["/faq", "faqNav"], ["/walkthrough", "walkNav"]] as const).map(([href, key]) => (
+                <Link key={href} href={href} className="inline-flex min-h-8 items-center text-link underline underline-offset-4">
+                  {t(key)}
+                </Link>
+              ))}
+            </p>
           </nav>
           <ProBox />
         </div>
@@ -198,7 +215,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
       {/* the bar of a phone floats above the page. The open page has a yellow field. */}
       <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-md gap-0.5 rounded-full bg-ink p-1.5 text-card shadow-[0_0_0_3px_var(--paper)] md:hidden">
         {phoneTabs.map(([href, key, Icon]) => {
-          const active = href === "/more" ? inMore : open(href);
+          const active = href === "/more" ? inMore : inTab(href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-[0.6875rem] leading-tight font-semibold", active && "bg-marker text-black")}>
               <Icon className="size-6 shrink-0" strokeWidth={active ? 2.5 : 2} aria-hidden />

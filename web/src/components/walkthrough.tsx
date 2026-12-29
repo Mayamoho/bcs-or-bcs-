@@ -10,8 +10,8 @@ import { cx, LinkButton } from "./ui";
 // [start in seconds, title, text]
 const chapters = [
   [0, "w1", "w1t"],
-  [11.7, "w2", "w2t"],
-  [53.7, "w3", "w3t"],
+  [11.5, "w2", "w2t"],
+  [54.1, "w3", "w3t"],
   [94.9, "w4", "w4t"],
 ] as const;
 

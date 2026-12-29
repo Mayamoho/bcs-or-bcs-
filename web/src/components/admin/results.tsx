@@ -10,7 +10,7 @@ import { cx, Load } from "../ui";
 import { Listing, moment, PageHead, SearchBox } from "./parts";
 
 /** Short names for the table. */
-const modes = { full_mock: "Full mock", quick_run: "Quick run", daily_practice: "Practice", past_bcs: "Past BCS", model_test: "Model test", vault_retry: "Vault retry" };
+const modes = { full_mock: "Full mock", quick_run: "Quick run", daily_practice: "Practice", past_bcs: "Past BCS", model_test: "Model test", custom: "Own quiz", challenge: "Challenge", vault_retry: "Vault retry" };
 
 /** A list of results that can be searched. */
 export function Results() {
