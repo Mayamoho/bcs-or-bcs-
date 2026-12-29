@@ -17,6 +17,7 @@ const (
 	ModeDailyPractice = "daily_practice"
 	ModeVaultRetry    = "vault_retry"
 	ModePastBCS       = "past_bcs"
+	ModeModelTest     = "model_test" // like the real preliminary: 200 questions in two hours
 )
 
 // Subject is a syllabus subject with its weight in the 200-mark preliminary.

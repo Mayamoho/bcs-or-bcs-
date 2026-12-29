@@ -55,7 +55,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 	vaultSvc := vault.NewService(db, catalogSvc, adminSvc)
 	examSvc := exam.NewService(db, store, catalogSvc, billingSvc, vaultSvc, adminSvc, vaultSvc)
 	quickSvc := quick.NewService(db, catalogSvc, billingSvc, vaultSvc, examSvc, adminSvc, adminSvc)
-	insightSvc := insight.NewService(db, catalogSvc, billingSvc, examSvc)
+	insightSvc := insight.NewService(db, catalogSvc, billingSvc, examSvc, store)
 	var external ai.Provider // stays nil without a key, and the built-in coach answers
 	if cfg.GeminiAPIKey != "" {
 		external = ai.NewGemini(cfg.GeminiBaseURL, cfg.GeminiAPIKey, cfg.GeminiModel)

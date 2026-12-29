@@ -141,41 +141,97 @@ func (s *Service) RunningQuestions(ctx context.Context, userID uuid.UUID) ([]int
 	return runningQuestions(ctx, s.db, userID)
 }
 
-// PastPaper is one past exam with the learner's progress in it.
-type PastPaper struct {
-	BCS       int `json:"bcs_no"`
+// Progress counts the questions of a group and those the learner has answered right once.
+type Progress struct {
 	Questions int `json:"questions"`
-	Right     int `json:"right"` // questions answered right at least once
+	Right     int `json:"right"`
 }
 
-// PastPapers lists the past exams we have questions from, the newest first.
-func (s *Service) PastPapers(ctx context.Context, userID uuid.UUID) ([]PastPaper, error) {
+// add counts one more question.
+func (p *Progress) add(right bool) {
+	p.Questions++
+	if right {
+		p.Right++
+	}
+}
+
+// PastPaper is one past exam with the learner's progress in it.
+type PastPaper struct {
+	BCS int `json:"bcs_no"`
+	Progress
+}
+
+// PastTopic is one topic in all past exams.
+type PastTopic struct {
+	contracts.Topic
+	Progress
+}
+
+// PastSubject is one subject in all past exams.
+type PastSubject struct {
+	contracts.Subject
+	Progress
+	Topics []PastTopic `json:"topics"`
+}
+
+// PastBank is the shelf of past exams, sorted by year and by topic.
+type PastBank struct {
+	Papers   []PastPaper   `json:"papers"`   // the newest first
+	Subjects []PastSubject `json:"subjects"` // in the order of the syllabus
+}
+
+// PastBank lists the past exams and the topics we have questions from.
+func (s *Service) PastBank(ctx context.Context, userID uuid.UUID) (PastBank, error) {
+	out := PastBank{Papers: []PastPaper{}, Subjects: []PastSubject{}}
 	index, err := s.bank.Index(ctx)
 	if err != nil {
-		return nil, err
+		return out, err
+	}
+	subjects, err := s.bank.Subjects(ctx)
+	if err != nil {
+		return out, err
+	}
+	topics, err := s.bank.Topics(ctx)
+	if err != nil {
+		return out, err
 	}
 	known, err := everRight(ctx, s.db, userID)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
-	papers := map[int]*PastPaper{}
+	// Count every question three times: for its exam, its subject and its topic.
+	byBCS, bySubject, byTopic := map[int]*Progress{}, map[int]*Progress{}, map[int]*Progress{}
+	count := func(group map[int]*Progress, key int, right bool) {
+		if group[key] == nil {
+			group[key] = &Progress{}
+		}
+		group[key].add(right)
+	}
 	for _, q := range index {
-		if q.BCS == 0 {
+		if q.BCS != 0 {
+			count(byBCS, q.BCS, known[q.ID])
+			count(bySubject, q.SubjectID, known[q.ID])
+			count(byTopic, q.TopicID, known[q.ID])
+		}
+	}
+	for no, p := range byBCS {
+		out.Papers = append(out.Papers, PastPaper{no, *p})
+	}
+	slices.SortFunc(out.Papers, func(a, b PastPaper) int { return cmp.Compare(b.BCS, a.BCS) })
+	for _, subject := range subjects {
+		if bySubject[subject.ID] == nil {
 			continue
 		}
-		if papers[q.BCS] == nil {
-			papers[q.BCS] = &PastPaper{BCS: q.BCS}
+		row := PastSubject{Subject: subject, Progress: *bySubject[subject.ID]}
+		for _, t := range topics {
+			if p := byTopic[t.ID]; p != nil && t.SubjectID == subject.ID {
+				row.Topics = append(row.Topics, PastTopic{t, *p})
+			}
 		}
-		papers[q.BCS].Questions++
-		if known[q.ID] {
-			papers[q.BCS].Right++
-		}
+		// the topic with the most questions first, because it was asked most
+		slices.SortStableFunc(row.Topics, func(a, b PastTopic) int { return cmp.Compare(b.Questions, a.Questions) })
+		out.Subjects = append(out.Subjects, row)
 	}
-	out := make([]PastPaper, 0, len(papers))
-	for _, p := range papers {
-		out = append(out, *p)
-	}
-	slices.SortFunc(out, func(a, b PastPaper) int { return cmp.Compare(b.BCS, a.BCS) })
 	return out, nil
 }
 
@@ -186,7 +242,11 @@ type StartInput struct {
 	TopicID   int    `json:"topic_id"`   // the same for one topic
 	Set       string `json:"set"`        // vault only: one of the contracts.Set names
 	BCS       int    `json:"bcs_no"`     // past BCS only: one exam, or 0 for a mix of all
+	All       bool   `json:"all"`        // past BCS only: every question of that exam in one sitting
 }
+
+// maxPaper is the longest exam. The database and the answer sheet know 200 places.
+const maxPaper = 200
 
 // Start returns the running exam of this mode or creates a new one.
 func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (uuid.UUID, bool, error) {
@@ -194,11 +254,14 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	if (in.SubjectID != 0 || in.TopicID != 0) && (in.Mode == contracts.ModeFullMock || in.Mode == contracts.ModeQuickRun) {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "A mock and a commute run always cover all subjects."})
+	if (in.SubjectID != 0 || in.TopicID != 0) && slices.Contains([]string{contracts.ModeFullMock, contracts.ModeQuickRun, contracts.ModeModelTest}, in.Mode) {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "Mocks, model tests and commute runs always cover all subjects."})
 	}
 	if in.BCS != 0 && in.Mode != contracts.ModePastBCS {
 		return uuid.Nil, false, apperr.Validation(map[string]string{"bcs_no": "Only Past BCS Practice can be limited to one exam."})
+	}
+	if in.All && in.BCS == 0 {
+		return uuid.Nil, false, apperr.Validation(map[string]string{"bcs_no": "Choose the exam whose questions you want."})
 	}
 	if in.Set != "" && in.Mode != contracts.ModeVaultRetry {
 		return uuid.Nil, false, apperr.Validation(map[string]string{"set": "Only the Mistake Vault has sets."})
@@ -236,11 +299,15 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 		if err := cfg.checkLimit(pro, used[in.Mode]); err != nil {
 			return err
 		}
-		ids := selector.Pick(cfg.QuestionCount)
+		count := cfg.QuestionCount
+		if in.All {
+			count = maxPaper // as many as this exam has
+		}
+		ids := selector.Pick(count)
 		if len(ids) == 0 {
 			return emptyError(in.Mode)
 		}
-		// A shorter paper gets proportionally less time, so the pace stays the same.
+		// A shorter paper gets less time and a longer one more, so the pace stays the same.
 		seconds := max(cfg.DurationSeconds*len(ids)/cfg.QuestionCount, 60)
 		if attempt, err = insertAttempt(ctx, tx, userID, cfg, len(ids), seconds); err != nil {
 			return err
@@ -283,8 +350,10 @@ func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Mode == contracts.ModePastBCS { // only facts that a real exam asked
-		index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool { return q.BCS == 0 || (in.BCS != 0 && q.BCS != in.BCS) })
+	if cfg.Mode == contracts.ModePastBCS { // only facts that a real exam asked, and only the chosen exam and topic
+		index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool {
+			return q.BCS == 0 || (in.BCS != 0 && q.BCS != in.BCS) || (in.TopicID != 0 && q.TopicID != in.TopicID)
+		})
 	}
 	subjects, err := s.bank.Subjects(ctx)
 	if err != nil {
@@ -414,7 +483,7 @@ func newest(changes []Change) ([]Change, error) {
 		if c.Selected != nil && !slices.Contains([]string{"A", "B", "C", "D"}, *c.Selected) {
 			return nil, apperr.Validation(map[string]string{"selected_option": "Choose A, B, C or D."})
 		}
-		if c.Seq < 1 || c.Position < 1 || c.Position > 200 {
+		if c.Seq < 1 || c.Position < 1 || c.Position > maxPaper {
 			return nil, apperr.BadRequest("The change is not valid.")
 		}
 		if c.Selected == nil {
@@ -520,7 +589,7 @@ func (s *Service) SaveConfig(ctx context.Context, actor uuid.UUID, c Config) (Co
 	if c.Title == "" || len([]rune(c.Title)) > 60 {
 		fields["title"] = "Enter a title with 1 to 60 characters."
 	}
-	check("question_count", c.QuestionCount, 1, 200)
+	check("question_count", c.QuestionCount, 1, maxPaper)
 	check("duration_seconds", c.DurationSeconds, 60, 14400)
 	check("marks_correct_x100", c.MarksCorrect, 1, 1000)
 	check("marks_wrong_x100", c.MarksWrong, 0, 1000)

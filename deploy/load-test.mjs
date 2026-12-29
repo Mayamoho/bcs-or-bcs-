@@ -1,14 +1,17 @@
-// Load test: many Pro learners take a 100-question mock at the same time.
-// Usage: node deploy/load-test.mjs [learners]     (the API must run on this computer)
+// Load test: many Pro learners take a mock at the same time and read their result, the streak, the
+// leaderboard and the question bank afterwards.
+// Usage: node deploy/load-test.mjs [learners] [mode]     (the API must run on this computer)
+// The mode is full_mock (100 questions) or model_test (200 questions).
 // It creates test accounts, so it only accepts a local address.
 const API = (process.env.API_URL ?? "http://localhost:8000") + "/api/v1";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(API)) throw new Error("Use a local address only.");
 
 const LEARNERS = Number(process.argv[2] ?? 100);
+const MODE = process.argv[3] ?? "full_mock";
 const ANSWERS = 40; // answers per learner, one every half second
 // Targets from the SRS in milliseconds: 95 of 100 requests must be faster.
-const targets = { start: 800, save: 300, submit: 1000 };
-const times = { start: [], save: [], submit: [] };
+const targets = { start: 800, save: 300, submit: 1000, read: 800 };
+const times = { start: [], save: [], submit: [], read: [] };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -40,7 +43,7 @@ async function learner(i) {
   await call("POST", `/checkout/${payment.id}/complete`, { outcome: "succeeded" });
 
   // 2. Start the mock and answer.
-  const { id } = await call("POST", "/attempts", { mode: "full_mock" }, "start");
+  const { id } = await call("POST", "/attempts", { mode: MODE }, "start");
   await sleep(i * 5); // people do not tap in the same millisecond
   for (let n = 1; n <= ANSWERS; n++) {
     const pause = sleep(500);
@@ -51,6 +54,9 @@ async function learner(i) {
 
   // 3. Submit.
   await call("POST", `/attempts/${id}/submit`, { changes: [] }, "submit");
+
+  // 4. Look at the result and at the pages that learners share.
+  for (const path of [`/attempts/${id}/result`, "/streak", "/leaderboard", "/question-bank", "/study?bcs_no=46&size=10"]) await call("GET", path, undefined, "read");
 }
 
 const results = await Promise.allSettled(Array.from({ length: LEARNERS }, (_, i) => learner(i)));

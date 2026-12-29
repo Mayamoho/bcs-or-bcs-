@@ -158,7 +158,7 @@ func (g guessCounts) report() contracts.GuessReport {
 	return r
 }
 
-// Streak counts days in a row with a finished exam, up to today or yesterday.
+// Streak counts days in a row with some work, up to today or yesterday.
 // Yesterday still counts, because today is not over yet. days is newest first.
 func Streak(days []time.Time, today time.Time) int {
 	if len(days) == 0 || days[0].Before(today.AddDate(0, 0, -1)) {

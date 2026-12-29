@@ -22,6 +22,8 @@ func (h *Handler) Private(r chi.Router) {
 	r.Get("/attempts", httpx.Handle(h.history))
 	r.Get("/attempts/{id}/result", httpx.Handle(h.result))
 	r.Get("/analytics/overview", httpx.Handle(h.overview))
+	r.Get("/streak", httpx.Handle(h.streak))
+	r.Get("/leaderboard", httpx.Handle(h.board))
 }
 
 // Admin registers routes for admins.
@@ -59,6 +61,28 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.JSON(w, http.StatusOK, o)
+}
+
+// streak answers GET /streak: days in a row, the current week and the badges.
+func (h *Handler) streak(w http.ResponseWriter, r *http.Request) error {
+	out, err := h.svc.Streak(r.Context(), session.From(r.Context()).UserID)
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, out)
+}
+
+// board answers GET /leaderboard?period=week&target_bcs=52.
+func (h *Handler) board(w http.ResponseWriter, r *http.Request) error {
+	period := r.URL.Query().Get("period")
+	if period == "" {
+		period = "week"
+	}
+	out, err := h.svc.Board(r.Context(), session.From(r.Context()).UserID, period, httpx.QueryInt(r, "target_bcs", 0))
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, out)
 }
 
 // adminAttempts answers GET /admin/attempts with the exams of all learners.

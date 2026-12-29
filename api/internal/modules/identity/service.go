@@ -212,6 +212,11 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, name string, 
 	return updateProfile(ctx, s.db, id, name, target)
 }
 
+// ShowOnBoard lets a learner join or leave the leaderboard.
+func (s *Service) ShowOnBoard(ctx context.Context, id uuid.UUID, show bool) (User, error) {
+	return updateOnBoard(ctx, s.db, id, show)
+}
+
 // GoalInput is what a learner wants to reach.
 type GoalInput struct {
 	ExamDate string `json:"exam_date"` // 2027-05-08, or empty

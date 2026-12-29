@@ -28,6 +28,7 @@ func (h *Handler) Private(r chi.Router) {
 	r.Get("/cards/summary", httpx.Handle(h.summary))
 	r.Post("/cards/{id}", httpx.Handle(h.review))
 	r.Post("/quick/rounds", httpx.Handle(h.round))
+	r.Get("/study", httpx.Handle(h.study))
 }
 
 // rules answers GET /quick-rules with the daily limits of the Free plan.
@@ -43,6 +44,15 @@ func scope(r *http.Request) Scope {
 // deck answers GET /cards with the next flashcards.
 func (h *Handler) deck(w http.ResponseWriter, r *http.Request) error {
 	out, err := h.svc.Deck(r.Context(), session.From(r.Context()).UserID, scope(r))
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, out)
+}
+
+// study answers GET /study: past BCS questions with answers, by exam, subject or topic.
+func (h *Handler) study(w http.ResponseWriter, r *http.Request) error {
+	out, err := h.svc.Study(r.Context(), session.From(r.Context()).UserID, scope(r), httpx.ReadPage(r))
 	if err != nil {
 		return err
 	}

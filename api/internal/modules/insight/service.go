@@ -10,6 +10,7 @@ import (
 
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/httpx"
 )
@@ -23,11 +24,12 @@ type Service struct {
 	bank   contracts.QuestionBank
 	plan   contracts.Entitlements
 	closer contracts.AttemptCloser
+	cache  cache.Store
 }
 
 // NewService creates the service.
-func NewService(db *pgxpool.Pool, bank contracts.QuestionBank, plan contracts.Entitlements, closer contracts.AttemptCloser) *Service {
-	return &Service{db: db, bank: bank, plan: plan, closer: closer}
+func NewService(db *pgxpool.Pool, bank contracts.QuestionBank, plan contracts.Entitlements, closer contracts.AttemptCloser, c cache.Store) *Service {
+	return &Service{db: db, bank: bank, plan: plan, closer: closer, cache: c}
 }
 
 // closeExpired ends exams whose time is over, so they appear with a result.

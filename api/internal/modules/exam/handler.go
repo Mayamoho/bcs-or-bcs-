@@ -26,7 +26,7 @@ func (h *Handler) Public(r chi.Router) {
 // Private registers routes for learners.
 func (h *Handler) Private(r chi.Router) {
 	r.Get("/exams", httpx.Handle(h.modes))
-	r.Get("/past-papers", httpx.Handle(h.pastPapers))
+	r.Get("/question-bank", httpx.Handle(h.pastBank))
 	r.Post("/attempts", httpx.Handle(h.start))
 	r.Get("/attempts/{id}", httpx.Handle(h.view))
 	r.Patch("/attempts/{id}/answers", httpx.Handle(h.save))
@@ -53,9 +53,9 @@ func (h *Handler) modes(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, modes)
 }
 
-// pastPapers answers GET /past-papers: the past exams with the learner's progress.
-func (h *Handler) pastPapers(w http.ResponseWriter, r *http.Request) error {
-	list, err := h.svc.PastPapers(r.Context(), session.From(r.Context()).UserID)
+// pastBank answers GET /question-bank: past questions by exam and by topic, with the learner's progress.
+func (h *Handler) pastBank(w http.ResponseWriter, r *http.Request) error {
+	list, err := h.svc.PastBank(r.Context(), session.From(r.Context()).UserID)
 	if err != nil {
 		return err
 	}

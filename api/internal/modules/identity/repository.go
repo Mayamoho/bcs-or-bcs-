@@ -26,6 +26,7 @@ type User struct {
 	ExamDate     *string    `json:"exam_date"`     // 2027-05-08, or null when it is not known
 	DailyMinutes int        `json:"daily_minutes"` // time for studying each day
 	TargetScore  int        `json:"target_score"`  // marks out of 200
+	OnBoard      bool       `json:"on_board"`      // may the leaderboard show this learner?
 }
 
 // AdminUser is a user row on the admin screen, with the subscription end date.
@@ -36,12 +37,12 @@ type AdminUser struct {
 }
 
 const userColumns = `id, name, email, password_hash, target_bcs, role::text, status::text, created_at, last_login_at,
-	to_char(exam_date, 'YYYY-MM-DD'), daily_minutes, target_score`
+	to_char(exam_date, 'YYYY-MM-DD'), daily_minutes, target_score, on_board`
 
 // scanUser reads the columns above in the same order.
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.TargetBCS, &u.Role, &u.Status, &u.CreatedAt, &u.LastLoginAt, &u.ExamDate, &u.DailyMinutes, &u.TargetScore)
+	err := row.Scan(&u.ID, &u.Name, &u.Email, &u.PasswordHash, &u.TargetBCS, &u.Role, &u.Status, &u.CreatedAt, &u.LastLoginAt, &u.ExamDate, &u.DailyMinutes, &u.TargetScore, &u.OnBoard)
 	return u, err
 }
 
@@ -65,6 +66,11 @@ func userByID(ctx context.Context, q database.Querier, id uuid.UUID) (User, erro
 func updateProfile(ctx context.Context, q database.Querier, id uuid.UUID, name string, target int) (User, error) {
 	return scanUser(q.QueryRow(ctx, `UPDATE users SET name = $2, target_bcs = $3, updated_at = now()
 		WHERE id = $1 RETURNING `+userColumns, id, name, target))
+}
+
+// updateOnBoard shows or hides a learner on the leaderboard.
+func updateOnBoard(ctx context.Context, q database.Querier, id uuid.UUID, show bool) (User, error) {
+	return scanUser(q.QueryRow(ctx, `UPDATE users SET on_board = $2, updated_at = now() WHERE id = $1 RETURNING `+userColumns, id, show))
 }
 
 // updateGoal changes what the coach plans with. An empty date means "not known yet".

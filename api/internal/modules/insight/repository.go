@@ -168,13 +168,15 @@ func recentAttempts(ctx context.Context, q database.Querier, userID uuid.UUID, b
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
-// activeDays returns the days with a finished exam in Dhaka time, newest first.
+// activeDays returns the days with some work in Dhaka time, newest first: a finished exam, ten
+// flashcards or a quick game.
 func activeDays(ctx context.Context, q database.Querier, userID uuid.UUID) (days []time.Time, today time.Time, err error) {
 	if err = q.QueryRow(ctx, `SELECT (now() AT TIME ZONE 'Asia/Dhaka')::date`).Scan(&today); err != nil {
 		return nil, today, err
 	}
-	rows, err := q.Query(ctx, `SELECT DISTINCT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date AS d FROM attempts
-		WHERE user_id = $1 AND status <> 'in_progress' ORDER BY d DESC LIMIT 400`, userID)
+	rows, err := q.Query(ctx, `SELECT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date AS d FROM attempts WHERE user_id = $1 AND status <> 'in_progress'
+		UNION SELECT day FROM quick_usage WHERE user_id = $1 AND (cards >= 10 OR rounds >= 1)
+		ORDER BY d DESC LIMIT 1000`, userID)
 	if err != nil {
 		return nil, today, err
 	}

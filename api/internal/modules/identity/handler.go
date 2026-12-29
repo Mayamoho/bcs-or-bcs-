@@ -38,6 +38,7 @@ func (h *Handler) Private(r chi.Router) {
 	r.Get("/me", httpx.Handle(h.me))
 	r.Patch("/me", httpx.Handle(h.update))
 	r.Put("/me/goal", httpx.Handle(h.goal))
+	r.Put("/me/board", httpx.Handle(h.board))
 	r.Post("/me/password", httpx.Handle(h.password))
 }
 
@@ -123,6 +124,21 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	user, err := h.svc.UpdateProfile(r.Context(), session.From(r.Context()).UserID, in.Name, in.TargetBCS)
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, http.StatusOK, user)
+}
+
+// board answers PUT /me/board: show me on the leaderboard or not.
+func (h *Handler) board(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Show bool `json:"show"`
+	}
+	if err := httpx.Decode(w, r, &in); err != nil {
+		return err
+	}
+	user, err := h.svc.ShowOnBoard(r.Context(), session.From(r.Context()).UserID, in.Show)
 	if err != nil {
 		return err
 	}

@@ -390,7 +390,7 @@ func TestFreeLimits(t *testing.T) {
 	for _, rule := range newClient(t).want(200, "GET", "/exam-rules", nil)["items"].([]any) {
 		free[rule.(m)["mode"].(string)] = rule.(m)["free_daily_limit"]
 	}
-	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "past_bcs": 1.0, "vault_retry": 0.0}
+	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "past_bcs": 5.0, "vault_retry": 0.0, "model_test": 0.0}
 	if !maps.Equal(free, want) {
 		t.Fatalf("limits = %v, want %v", free, want)
 	}
@@ -399,7 +399,7 @@ func TestFreeLimits(t *testing.T) {
 			c.take(mode, "")
 		}
 	}
-	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PLAN_LIMIT", "past_bcs": "PLAN_LIMIT", "vault_retry": "PRO_REQUIRED"} {
+	for mode, code := range map[string]string{"quick_run": "PLAN_LIMIT", "daily_practice": "PLAN_LIMIT", "full_mock": "PLAN_LIMIT", "past_bcs": "PLAN_LIMIT", "vault_retry": "PRO_REQUIRED", "model_test": "PRO_REQUIRED"} {
 		if got := c.code(402, "POST", "/attempts", m{"mode": mode}); got != code {
 			t.Errorf("%s: code %s, want %s", mode, got, code)
 		}
@@ -444,8 +444,8 @@ func TestOneSubjectPractice(t *testing.T) {
 	topic := subject["topics"].([]any)[0].(m)
 	other := learner(t)
 	id = other.want(201, "POST", "/attempts", m{"mode": "daily_practice", "topic_id": topic["id"]})["id"].(string)
-	if n := number(t, `SELECT count(*) FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = $1 AND q.topic_id = $2`, id, topic["id"]); float64(n) != topic["questions"] {
-		t.Errorf("%d questions of the topic, want %v", n, topic["questions"])
+	if n := number(t, `SELECT count(*) FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = $1 AND q.topic_id = $2`, id, topic["id"]); float64(n) != min(topic["questions"].(float64), 10) {
+		t.Errorf("%d questions of the topic, which has %v", n, topic["questions"])
 	}
 	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "topic_id": 99999})
 	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": 99999})
@@ -798,7 +798,7 @@ func TestQuestionLifecycle(t *testing.T) {
 	subject := admin.want(200, "POST", "/admin/subjects", m{"name": "Test Subject", "name_bn": "পরীক্ষা", "syllabus_marks": 0, "sort_order": 50})["id"]
 	topic := admin.want(200, "POST", "/admin/topics", m{"name": "Test Topic", "subject_id": subject})["id"]
 	admin.want(422, "POST", "/admin/topics", m{"name": "Test Topic", "subject_id": subject}) // used name
-	form := m{"topic_id": topic, "body": "নতুন প্রশ্ন কোনটি?", "option_a": "ক", "option_b": "খ", "option_c": "গ", "option_d": "ঘ", "correct_option": "B", "explanation": "e", "simple_example": ""}
+	form := m{"topic_id": topic, "body": "পরীক্ষামূলক প্রশ্ন কোনটি?", "option_a": "ক", "option_b": "খ", "option_c": "গ", "option_d": "ঘ", "correct_option": "B", "explanation": "e", "simple_example": ""}
 	q := admin.want(200, "POST", "/admin/questions", form)
 	path := fmt.Sprintf("/admin/questions/%v", q["id"])
 	if q["language"] != "bn" || admin.code(409, "POST", "/admin/questions", form) != "DUPLICATE" {
@@ -808,7 +808,7 @@ func TestQuestionLifecycle(t *testing.T) {
 	if fields := admin.want(422, "PUT", path, form)["error"].(m)["fields"].(m); fields["correct_option"] == nil {
 		t.Errorf("fields = %v", fields)
 	}
-	if found := admin.want(200, "GET", "/admin/questions?q=নতুন", nil); found["total"] != 1.0 {
+	if found := admin.want(200, "GET", "/admin/questions?q=পরীক্ষামূলক", nil); found["total"] != 1.0 {
 		t.Errorf("search found %v", found["total"])
 	}
 	if found := admin.want(200, "GET", "/admin/questions?q=%25", nil); found["total"].(float64) > 20 {
@@ -1026,8 +1026,9 @@ func TestHealthAndErrors(t *testing.T) {
 
 func TestPastBCSPractice(t *testing.T) {
 	c := proLearner(t)
-	papers := c.want(200, "GET", "/past-papers", nil)["items"].([]any)
-	if len(papers) < 9 {
+	bank := c.want(200, "GET", "/question-bank", nil)
+	papers := bank["papers"].([]any)
+	if len(papers) != 19 { // every general BCS from the 27th to the 50th that had a preliminary
 		t.Fatalf("%d past exams", len(papers))
 	}
 	for i, p := range papers {
@@ -1057,13 +1058,147 @@ func TestPastBCSPractice(t *testing.T) {
 		t.Errorf("%d questions are not from the 46th BCS", n)
 	}
 	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": c.answer(id, "ccccc")})
-	for _, p := range c.want(200, "GET", "/past-papers", nil)["items"].([]any) {
+	for _, p := range c.want(200, "GET", "/question-bank", nil)["papers"].([]any) {
 		if p := p.(m); p["bcs_no"] == 46.0 && p["right"] != 5.0 {
 			t.Errorf("progress = %v, want 5 right", p)
 		}
 	}
 	c.want(422, "POST", "/attempts", m{"mode": "quick_run", "bcs_no": 46})
 	c.want(409, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 12}) // we have no questions of the 12th BCS
+
+	// all questions of one exam in one sitting, at the same pace of 36 seconds each
+	all := c.want(201, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 37, "all": true})["id"].(string)
+	stored := number(t, `SELECT count(*) FROM questions WHERE bcs_no = 37 AND deleted_at IS NULL`)
+	view := c.want(200, "GET", "/attempts/"+all, nil)
+	if n := len(view["questions"].([]any)); n != stored || n <= 20 {
+		t.Errorf("the whole exam has %d questions, the bank %d", n, stored)
+	}
+	if ms := view["remaining_ms"].(float64); ms < float64(stored*36-5)*1000 || ms > float64(stored*36)*1000 {
+		t.Errorf("time for %d questions: %v ms", stored, ms)
+	}
+	c.want(200, "POST", "/attempts/"+all+"/submit", m{})
+	c.want(422, "POST", "/attempts", m{"mode": "past_bcs", "all": true}) // of which exam?
+
+	// one topic, and really nothing else
+	topic := 0.0
+	for _, s := range bank["subjects"].([]any) {
+		s := s.(m)
+		sum := 0.0
+		for _, x := range s["topics"].([]any) {
+			sum += x.(m)["questions"].(float64)
+		}
+		if sum != s["questions"] {
+			t.Errorf("%v: the topics hold %v of %v questions", s["name"], sum, s["questions"])
+		}
+		topic = s["topics"].([]any)[0].(m)["id"].(float64)
+	}
+	one := c.want(201, "POST", "/attempts", m{"mode": "past_bcs", "topic_id": topic})["id"].(string)
+	if n := number(t, `SELECT count(*) FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = $1 AND q.topic_id <> $2`, one, topic); n != 0 {
+		t.Errorf("%d questions are from another topic", n)
+	}
+}
+
+func TestModelTestIsLikeTheRealExam(t *testing.T) {
+	if code := learner(t).code(402, "POST", "/attempts", m{"mode": "model_test"}); code != "PRO_REQUIRED" {
+		t.Errorf("code %s", code)
+	}
+	c := proLearner(t)
+	id := c.start("model_test")
+	view := c.want(200, "GET", "/attempts/"+id, nil)
+	if n, ms := len(view["questions"].([]any)), view["remaining_ms"].(float64); n != 200 || ms > 7200000 || ms < 7195000 {
+		t.Fatalf("%d questions, %v ms", n, ms)
+	}
+	// every subject has exactly its marks in the syllabus
+	if n := number(t, `SELECT count(*) FROM (SELECT s.syllabus_marks - count(*) AS diff FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id
+		JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = t.subject_id WHERE aq.attempt_id = $1 GROUP BY s.id) x WHERE diff <> 0`, id); n != 0 {
+		t.Errorf("%d subjects have a wrong number of questions", n)
+	}
+	c.want(422, "POST", "/attempts", m{"mode": "model_test", "subject_id": 1})
+}
+
+func TestStudyShowsAnswersButNeverOfARunningExam(t *testing.T) {
+	c := learner(t)
+	page := c.want(200, "GET", "/study?bcs_no=45&size=100", nil)
+	items := page["items"].([]any)
+	if stored := number(t, `SELECT count(*) FROM questions WHERE bcs_no = 45 AND deleted_at IS NULL`); len(items) != stored || page["total"] != float64(stored) {
+		t.Fatalf("%d of %d questions", len(items), stored)
+	}
+	for _, q := range items {
+		if q := q.(m); q["bcs_no"] != 45.0 || q["correct_option"] == "" || q["explanation"] == "" {
+			t.Errorf("not ready for reading: %v", q)
+		}
+	}
+	// the second page goes on where the first one ends
+	first, second := c.want(200, "GET", "/study?size=10", nil)["items"].([]any), c.want(200, "GET", "/study?size=10&page=2", nil)["items"].([]any)
+	if len(first) != 10 || len(second) != 10 || first[9].(m)["question_id"] == second[0].(m)["question_id"] {
+		t.Error("the pages do not follow each other")
+	}
+	if beyond := c.want(200, "GET", "/study?page=9999", nil)["items"].([]any); len(beyond) != 0 {
+		t.Errorf("page 9999 has %d questions", len(beyond))
+	}
+	// Questions of a running exam disappear until it is over.
+	id := c.want(201, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 45})["id"].(string)
+	if got := c.want(200, "GET", "/study?bcs_no=45&size=100", nil)["total"]; got != float64(len(items)-20) {
+		t.Errorf("%v questions are visible during the exam, want %d", got, len(items)-20)
+	}
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{})
+	if got := c.want(200, "GET", "/study?bcs_no=45&size=100", nil)["total"]; got != float64(len(items)) {
+		t.Errorf("after the exam %v questions are visible", got)
+	}
+	newClient(t).want(401, "GET", "/study", nil)
+}
+
+func TestStreak(t *testing.T) {
+	c := learner(t)
+	if s := c.want(200, "GET", "/streak", nil); s["current"] != 0.0 || s["today"] != false || s["next"] != 3.0 || len(s["week"].([]any)) != 7 {
+		t.Fatalf("a new learner has %v", s)
+	}
+	c.take("daily_practice", "c")
+	c.take("quick_run", "c")
+	sql(t, `UPDATE attempts SET submitted_at = submitted_at - interval '1 day', started_at = started_at - interval '1 day' WHERE user_id = $1 AND mode = 'quick_run'`, c.id)
+	// Two days ago there was no exam but a quick game, and that counts. A few cards do not.
+	sql(t, `INSERT INTO quick_usage (user_id, day, cards, rounds) VALUES ($1, (now() AT TIME ZONE 'Asia/Dhaka')::date - 2, 0, 1), ($1, (now() AT TIME ZONE 'Asia/Dhaka')::date - 3, 9, 0)`, c.id)
+	s := c.want(200, "GET", "/streak", nil)
+	if s["current"] != 3.0 || s["longest"] != 3.0 || s["total"] != 3.0 || s["today"] != true || s["next"] != 7.0 || len(s["badges"].([]any)) != 1 {
+		t.Errorf("after three days: %v", s)
+	}
+	if o := c.want(200, "GET", "/analytics/overview", nil); o["streak_days"] != 3.0 {
+		t.Errorf("the progress page says %v", o["streak_days"])
+	}
+}
+
+func TestLeaderboard(t *testing.T) {
+	best, second := proLearner(t), learner(t)
+	sql(t, `UPDATE users SET name = 'Best Learner', target_bcs = 77 WHERE id = $1`, best.id)
+	sql(t, `UPDATE users SET name = 'দ্বিতীয় শিক্ষার্থী', target_bcs = 77 WHERE id = $1`, second.id)
+	best.take("daily_practice", "cccccccccc")   // 10 marks
+	second.take("daily_practice", "ccccccwwww") // 6 right, 4 wrong: 6 - 2 = 4 marks
+	board := func(c *client, query string) m { return c.want(200, "GET", "/leaderboard?target_bcs=77"+query, nil) }
+
+	b := board(second, "")
+	rows := b["rows"].([]any)
+	if len(rows) != 2 || b["learners"] != 2.0 || rows[0].(m)["points"] != 10.0 || rows[1].(m)["points"] != 4.0 {
+		t.Fatalf("board = %v", b)
+	}
+	if me := b["me"].(m); me["rank"] != 2.0 || me["is_me"] != true || b["gap"] != 6.0 {
+		t.Errorf("my row = %v, gap %v", me, b["gap"])
+	}
+	// Nobody sees a full name, an ID or an email address.
+	if rows[0].(m)["name"] != "Best L." || rows[1].(m)["name"] != "দ্বিতীয় শি." || len(rows[0].(m)) != 7 {
+		t.Errorf("rows = %v", rows)
+	}
+	// Last week is empty, and a wrong word is refused.
+	if last := board(best, "&period=last"); len(last["rows"].([]any)) != 0 || last["me"] != nil {
+		t.Errorf("last week = %v", last)
+	}
+	best.want(422, "GET", "/leaderboard?period=year", nil)
+	// Hidden learners disappear for everybody. The list is counted once a minute, so ask for another one.
+	if u := best.want(200, "PUT", "/me/board", m{"show": false}); u["on_board"] != false {
+		t.Errorf("profile = %v", u)
+	}
+	if month := board(second, "&period=month"); month["learners"] != 1.0 || month["me"].(m)["rank"] != 1.0 {
+		t.Errorf("after hiding: %v", month)
+	}
 }
 
 func TestFlashcardsComeBackAtTheRightTime(t *testing.T) {
