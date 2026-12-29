@@ -138,7 +138,7 @@ test("two friends play the same questions and compare their scores", async ({ pa
   expect(theirs.questions).toHaveLength(10);
   await call(friend.request, "POST", `/attempts/${theirs.id}/submit`, { changes: theirs.questions.map((q) => answer(q.position, "A")) });
   await friend.goto(`/result/${theirs.id}`);
-  await friend.getByRole("link", { name: "Leaderboard" }).last().click(); // from the result to the friends
+  await friend.getByRole("main").getByRole("link", { name: "Leaderboard" }).click(); // from the result to the friends; the menu has a link of this name, too
   await expect(friend).toHaveURL(new RegExp(`/challenge/${code}$`, "i"));
   await expect(friend.getByRole("listitem").filter({ hasText: "Tanvir F. (You)" })).toBeVisible();
 
