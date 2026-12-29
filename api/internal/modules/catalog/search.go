@@ -22,7 +22,7 @@ import (
 //
 // The index is a list of words in memory with the questions they appear in. It needs no
 // extension of the database and no second system. A search looks at every word once. Measured on a
-// laptop: under 1 ms with our 1,041 questions (8,212 words), about 5 ms with 52,000 questions.
+// laptop: under 1 ms with 1,041 questions (8,212 words), about 5 ms with 52,000 questions.
 
 const (
 	searchKey  = "catalog:search-version"
