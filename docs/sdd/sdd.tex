@@ -587,7 +587,7 @@ Playwright drives a real browser with a phone and a desktop screen through the p
 AI wording&It changes on every call. Tests check structure and the fallback; people check quality\\\addlinespace
 Bangla quality&Needs a native reader. Reviewed by hand\\\addlinespace
 Real mobile networks&Offline mode in the browser stands in for a lost signal\\\addlinespace
-High load on free hosting&Free limits would stop the test. CI starts two API copies behind Nginx and checks that both answer. \texttt{deploy/load-test.mjs} plays 100 learners in a 100-question mock on one laptop: 95\% of the answers were saved in under 20 ms\\\bottomrule\end{tabular}
+High load on free hosting&Free limits would stop the test. CI starts two API copies behind Nginx and checks that both answer. \texttt{deploy/load-test.mjs} plays many learners at once. With 300 learners in the 200-question model test on one laptop, 95\% of the answers were saved in under 70 ms\\\bottomrule\end{tabular}
 % ------------------------------------------------------------------ 9
 \chapter{Docker Deployment Design}
 \section{Service Inventory}
