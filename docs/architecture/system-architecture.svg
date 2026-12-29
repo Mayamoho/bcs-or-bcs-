@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1290" width="1680" height="1290" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="System architecture of BCS or BCS: browser, Next.js on Vercel, load balancer, Go API with ten modules, PostgreSQL, optional Redis and Gemini">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0c0912"/></marker><marker id="b" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M10 0L0 5L10 10z" fill="#0c0912"/></marker></defs>
+<rect width="1680" height="1290" fill="#f1ebff"/>
+<text x="48" y="62" font-size="38" font-weight="800" fill="#0c0912" text-anchor="start">BCS or BCS: system architecture</text>
+<text x="48" y="92" font-size="18" font-weight="400" fill="#474059" text-anchor="start">One Next.js web app, one Go API made of ten modules, one PostgreSQL database. Dashed parts are optional: the app works without them.</text>
+<rect x="40" y="116" width="1060" height="166" rx="22" fill="#ffffff" stroke="#0c0912" stroke-width="2.5" stroke-dasharray="4 6"/>
+<text x="60" y="146" font-size="18" font-weight="800" fill="#0c0912" text-anchor="start">Browser: phone first, tablet, computer</text>
+<rect x="69" y="165" width="320" height="102" rx="14" fill="#0c0912"/>
+<rect x="64" y="160" width="320" height="102" rx="14" fill="#caf53e" stroke="#0c0912" stroke-width="3"/>
+<text x="80" y="190" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Learner app</text>
+<text x="80" y="214" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">Bangla and English, light and dark</text>
+<text x="80" y="235" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">pages, exam screen, games</text>
+<rect x="409" y="165" width="340" height="102" rx="14" fill="#0c0912"/>
+<rect x="404" y="160" width="340" height="102" rx="14" fill="#93f2d5" stroke="#0c0912" stroke-width="3"/>
+<text x="420" y="190" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Exam runner</text>
+<text x="420" y="214" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">answers wait on the phone when offline</text>
+<text x="420" y="235" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">clock follows the server</text>
+<rect x="769" y="165" width="312" height="102" rx="14" fill="#0c0912"/>
+<rect x="764" y="160" width="312" height="102" rx="14" fill="#ffb155" stroke="#0c0912" stroke-width="3"/>
+<text x="780" y="190" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Admin app</text>
+<text x="780" y="214" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">editors: questions</text>
+<text x="780" y="235" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">admins: rules, users, plans</text>
+<rect x="40" y="330" width="1060" height="142" rx="22" fill="#ffffff" stroke="#0c0912" stroke-width="2.5" stroke-dasharray="4 6"/>
+<text x="60" y="360" font-size="18" font-weight="800" fill="#0c0912" text-anchor="start">Vercel</text>
+<rect x="69" y="377" width="500" height="84" rx="14" fill="#0c0912"/>
+<rect x="64" y="372" width="500" height="84" rx="14" fill="#8cc6ff" stroke="#0c0912" stroke-width="3"/>
+<text x="80" y="402" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Next.js web app</text>
+<text x="80" y="426" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">pages from the CDN, strict security headers</text>
+<rect x="589" y="377" width="492" height="84" rx="14" fill="#0c0912"/>
+<rect x="584" y="372" width="492" height="84" rx="14" fill="#8cc6ff" stroke="#0c0912" stroke-width="3"/>
+<text x="600" y="402" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">/api proxy</text>
+<text x="600" y="426" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">one address for all: first-party cookies, no CORS</text>
+<rect x="305" y="517" width="540" height="50" rx="25" fill="#0c0912"/>
+<rect x="300" y="512" width="540" height="50" rx="25" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="570" y="544" font-size="18" font-weight="800" fill="#0c0912" text-anchor="middle">Load balancer (Render, or Nginx in Docker Compose)</text>
+<rect x="40" y="602" width="1060" height="470" rx="22" fill="#e4d9ff" stroke="#0c0912" stroke-width="2.5" stroke-dasharray="4 6"/>
+<text x="60" y="632" font-size="18" font-weight="800" fill="#0c0912" text-anchor="start">Go API: a modular monolith. Copies hold no state, so more copies mean more capacity</text>
+<rect x="64" y="648" width="1012" height="44" rx="10" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="570" y="676" font-size="16" font-weight="600" fill="#0c0912" text-anchor="middle">Middleware: request ID, logs, metrics, rate limit, login, role, origin check, compression</text>
+<rect x="68" y="716" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="64" y="712" width="192" height="80" rx="12" fill="#8cc6ff" stroke="#0c0912" stroke-width="3"/>
+<text x="78" y="744" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">identity</text>
+<text x="78" y="769" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">accounts, sessions, roles</text>
+<rect x="273" y="716" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="269" y="712" width="192" height="80" rx="12" fill="#8cc6ff" stroke="#0c0912" stroke-width="3"/>
+<text x="283" y="744" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">billing</text>
+<text x="283" y="769" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">plans, payments, codes</text>
+<rect x="478" y="716" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="474" y="712" width="192" height="80" rx="12" fill="#93f2d5" stroke="#0c0912" stroke-width="3"/>
+<text x="488" y="744" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">catalog</text>
+<text x="488" y="769" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">question bank, search</text>
+<rect x="683" y="716" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="679" y="712" width="192" height="80" rx="12" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="693" y="744" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">exam</text>
+<text x="693" y="769" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">clock, answers, marking</text>
+<rect x="888" y="716" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="884" y="712" width="192" height="80" rx="12" fill="#ff9dd8" stroke="#0c0912" stroke-width="3"/>
+<text x="898" y="744" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">vault</text>
+<text x="898" y="769" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">mistakes, saved</text>
+<rect x="68" y="812" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="64" y="808" width="192" height="80" rx="12" fill="#caf53e" stroke="#0c0912" stroke-width="3"/>
+<text x="78" y="840" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">insight</text>
+<text x="78" y="865" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">results, streak, ranks</text>
+<rect x="273" y="812" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="269" y="808" width="192" height="80" rx="12" fill="#caf53e" stroke="#0c0912" stroke-width="3"/>
+<text x="283" y="840" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">quick</text>
+<text x="283" y="865" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">cards, games, reading</text>
+<rect x="478" y="812" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="474" y="808" width="192" height="80" rx="12" fill="#ffb155" stroke="#0c0912" stroke-width="3"/>
+<text x="488" y="840" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">challenge</text>
+<text x="488" y="865" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">friends, same questions</text>
+<rect x="683" y="812" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="679" y="808" width="192" height="80" rx="12" fill="#cbb5ff" stroke="#0c0912" stroke-width="3"/>
+<text x="693" y="840" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">ai</text>
+<text x="693" y="865" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">coach, explanations</text>
+<rect x="888" y="812" width="192" height="80" rx="12" fill="#0c0912"/>
+<rect x="884" y="808" width="192" height="80" rx="12" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="898" y="840" font-size="20" font-weight="800" fill="#0c0912" text-anchor="start">admin</text>
+<text x="898" y="865" font-size="14.5" font-weight="400" fill="#0c0912" text-anchor="start">settings, change log</text>
+<rect x="64" y="912" width="1012" height="50" rx="10" fill="#6434ee" stroke="#0c0912" stroke-width="3"/>
+<text x="570" y="943" font-size="16.5" font-weight="700" fill="#fff" text-anchor="middle">contracts: modules talk only through small interfaces. A test fails when one module imports another</text>
+<rect x="64" y="980" width="330" height="76" rx="10" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="80" y="1010" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Sweeper</text>
+<text x="80" y="1034" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">ends exams whose time is over</text>
+<rect x="411" y="980" width="318" height="76" rx="10" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="427" y="1010" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Search index</text>
+<text x="427" y="1034" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">in memory, forgives spelling</text>
+<rect x="746" y="980" width="330" height="76" rx="10" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="762" y="1010" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">platform</text>
+<text x="762" y="1034" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">config, database, cache, HTTP</text>
+<rect x="69" y="1137" width="600" height="112" rx="14" fill="#0c0912"/>
+<rect x="64" y="1132" width="600" height="112" rx="14" fill="#93f2d5" stroke="#0c0912" stroke-width="3"/>
+<text x="80" y="1162" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">PostgreSQL (Neon)</text>
+<text x="80" y="1186" font-size="15.5" font-weight="400" fill="#0c0912" text-anchor="start">the only source of truth: 26 tables, small numbered migrations</text>
+<text x="80" y="1207" font-size="15.5" font-weight="400" fill="#0c0912" text-anchor="start">unique indexes and row locks enforce the hardest rules</text>
+<text x="80" y="1228" font-size="15.5" font-weight="400" fill="#0c0912" text-anchor="start">the database clock decides when an exam ends</text>
+<rect x="695" y="1137" width="386" height="112" rx="14" fill="#0c0912"/>
+<rect x="690" y="1132" width="386" height="112" rx="14" fill="#ffffff" stroke="#0c0912" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="706" y="1162" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Redis</text>
+<text x="706" y="1186" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">shares cache and counters between copies</text>
+<text x="706" y="1207" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">without it each copy uses its own memory</text>
+<rect x="1185" y="165" width="452" height="150" rx="14" fill="#0c0912"/>
+<rect x="1180" y="160" width="452" height="150" rx="14" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="1196" y="190" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Security</text>
+<text x="1196" y="214" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">argon2id passwords, 15-minute access token</text>
+<text x="1196" y="235" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">refresh token changes on every use, HttpOnly cookies</text>
+<text x="1196" y="256" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">roles checked in the API on every request</text>
+<text x="1196" y="277" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">answers never leave the server during an exam</text>
+<text x="1196" y="298" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">keys only in the environment of the API</text>
+<rect x="1185" y="377" width="452" height="128" rx="14" fill="#0c0912"/>
+<rect x="1180" y="372" width="452" height="128" rx="14" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="1196" y="402" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Delivery</text>
+<text x="1196" y="426" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">GitHub Actions on each push: API tests, web tests,</text>
+<text x="1196" y="447" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">browser tests, Docker with two API copies</text>
+<text x="1196" y="468" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">Vercel publishes at once, Render after green tests</text>
+<rect x="1185" y="607" width="452" height="128" rx="14" fill="#0c0912"/>
+<rect x="1180" y="602" width="452" height="128" rx="14" fill="#cbb5ff" stroke="#0c0912" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="1196" y="632" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Google Gemini</text>
+<text x="1196" y="656" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">writes explanations, plans and answers</text>
+<text x="1196" y="677" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">two tries, then the built-in coach answers</text>
+<text x="1196" y="698" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">three failures: one minute of rest</text>
+<rect x="1185" y="777" width="452" height="106" rx="14" fill="#0c0912"/>
+<rect x="1180" y="772" width="452" height="106" rx="14" fill="#ffffff" stroke="#0c0912" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="1196" y="802" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">Payment provider</text>
+<text x="1196" y="826" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">simulated in this version</text>
+<text x="1196" y="847" font-size="15" font-weight="400" fill="#0c0912" text-anchor="start">SSLCommerz or bKash fit behind the Gateway interface</text>
+<rect x="1185" y="925" width="452" height="324" rx="14" fill="#0c0912"/>
+<rect x="1180" y="920" width="452" height="324" rx="14" fill="#ffffff" stroke="#0c0912" stroke-width="3"/>
+<text x="1196" y="950" font-size="19" font-weight="800" fill="#0c0912" text-anchor="start">One answer, step by step</text>
+<circle cx="1212" cy="974" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="980" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">1</text>
+<text x="1240" y="980" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">A tap is stored on the phone first.</text>
+<circle cx="1212" cy="1015" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="1021" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">2</text>
+<text x="1240" y="1021" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">The page sends it to its own address.</text>
+<circle cx="1212" cy="1056" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="1062" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">3</text>
+<text x="1240" y="1062" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">The proxy passes it to any copy of the API.</text>
+<circle cx="1212" cy="1097" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="1103" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">4</text>
+<text x="1240" y="1103" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">Middleware checks login, limit and origin.</text>
+<circle cx="1212" cy="1138" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="1144" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">5</text>
+<text x="1240" y="1144" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">The exam module locks the exam and saves it.</text>
+<circle cx="1212" cy="1179" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="1212" y="1185" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">6</text>
+<text x="1240" y="1185" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">At the end marks and vault change together:</text>
+<text x="1240" y="1216" font-size="16.5" font-weight="400" fill="#0c0912" text-anchor="start">one transaction, both or nothing.</text>
+<path d="M570 284 L570 326" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)"/>
+<circle cx="604" cy="305" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="604" y="311" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">2</text>
+<path d="M570 474 L570 508" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)"/>
+<circle cx="604" cy="491" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="604" y="497" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">3</text>
+<path d="M570 564 L570 598" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)"/>
+<circle cx="604" cy="581" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="604" y="587" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">4</text>
+<path d="M364 1074 L364 1128" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#b)"/>
+<circle cx="398" cy="1101" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="398" y="1107" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">5</text>
+<circle cx="434" cy="1101" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="434" y="1107" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">6</text>
+<path d="M883 1074 L883 1128" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#b)" stroke-dasharray="9 7"/>
+<path d="M1102 752 L1140 752 L1140 666 L1176 666" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="9 7"/>
+<path d="M1102 800 L1140 800 L1140 825 L1176 825" fill="none" stroke="#0c0912" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="9 7"/>
+<circle cx="574" cy="160" r="15" fill="#ffd91f" stroke="#0c0912" stroke-width="3"/>
+<text x="574" y="166" font-size="17" font-weight="800" fill="#0c0912" text-anchor="middle">1</text>
+</svg>

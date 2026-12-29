@@ -1,5 +1,5 @@
 // Load test: many Pro learners take a mock at the same time and read their result, the streak, the
-// leaderboard and the question bank afterwards.
+// leaderboard, the question bank and a search afterwards.
 // Usage: node deploy/load-test.mjs [learners] [mode]     (the API must run on this computer)
 // The mode is full_mock (100 questions) or model_test (200 questions).
 // It creates test accounts, so it only accepts a local address.
@@ -12,6 +12,9 @@ const ANSWERS = 40; // answers per learner, one every half second
 // Targets from the SRS in milliseconds: 95 of 100 requests must be faster.
 const targets = { start: 800, save: 300, submit: 1000, read: 800 };
 const times = { start: [], save: [], submit: [], read: [] };
+
+// right and wrong spellings, so the search has to do all of its work
+const searches = ["সংবিধান", "রবিন্দ্রনাত", "Shakespere", "1971", "qqqqqqqq"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -56,7 +59,7 @@ async function learner(i) {
   await call("POST", `/attempts/${id}/submit`, { changes: [] }, "submit");
 
   // 4. Look at the result and at the pages that learners share.
-  for (const path of [`/attempts/${id}/result`, "/streak", "/leaderboard", "/question-bank", "/study?bcs_no=46&size=10"]) await call("GET", path, undefined, "read");
+  for (const path of [`/attempts/${id}/result`, "/streak", "/leaderboard", "/question-bank", "/study?bcs_no=46&size=10", `/study?size=10&q=${encodeURIComponent(searches[i % searches.length])}`]) await call("GET", path, undefined, "read");
 }
 
 const results = await Promise.allSettled(Array.from({ length: LEARNERS }, (_, i) => learner(i)));

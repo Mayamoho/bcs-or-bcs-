@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml/badge.svg)](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml)
 
-A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, practise what **19 past BCS exams** asked, and meet their mistakes again in the **Mistake Vault** until they master them. A **streak** and a weekly **leaderboard** keep them going. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
+A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, practise what **19 past BCS exams** asked, and meet their mistakes again in the **Mistake Vault** until they master them. They search every question, build their own quizzes and **challenge a friend** with a link. A **streak** and a weekly **leaderboard** keep them going. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
-![The first page, home and the question bank by exam in light mode, the leaderboard and the streak in dark mode, on a phone](docs/screenshots/phone.png)
+![The first page, home and the question bank by exam in light mode, the leaderboard and a challenge between two friends in dark mode, on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
@@ -13,7 +13,8 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 | **All features** | <https://bcs-or-bcs.vercel.app/features>: one page with everything the app can do, and who can use it |
 | **Try it without an account** | random questions on the first page, and a [mini exam](https://bcs-or-bcs.vercel.app/try) of 10 questions |
 | **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
-| **Documents** | [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
+| **Questions and answers** | <https://bcs-or-bcs.vercel.app/faq> |
+| **Documents** | [System architecture](docs/ARCHITECTURE.md) · [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
 
 > The free API server sleeps after 15 quiet minutes. The first page that needs data can then take about a minute; after that it is fast.
 
@@ -21,8 +22,8 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 
 | Role | Email | What it shows |
 |---|---|---|
-| Free | `free@bcs.test` | Daily limits and locked Pro features |
-| Pro | `pro@bcs.test` | Everything, with a history of exams |
+| Free ("Abu" in the app) | `free@bcs.test` | Daily limits and locked Pro features |
+| Pro ("Kawser" in the app) | `pro@bcs.test` | Everything, with a history of exams |
 | Admin | `admin@bcs.test` | The admin app at `/admin` |
 
 On your own computer the password is `Demo12345`. The live site uses another password, set with `SEED_DEMO_PASSWORD` and sent with the submission, because anyone can read this page and an admin can change real data.
@@ -75,7 +76,7 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 |---|---|
 | Accounts | argon2id passwords, 15-minute access token, refresh token that changes on every use, HttpOnly cookies |
 | Free and Pro | Server-side limits, simulated checkout, start and expiry date for each subscription |
-| Question bank | Bangla and English, CSV import, 10 subjects with topics |
+| Question bank | Bangla and English, CSV import, 10 subjects with topics, search |
 | Full Mock Exam | 100 questions, 60 minutes, all values can be changed by an admin |
 | Quick Commute Run | 50 questions, 30 minutes, answers and buttons near the thumb |
 | Marking | +1, −0.5, 0, calculated with whole numbers |
@@ -93,6 +94,11 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 - **Light and dark.** One tap changes the theme. Until then the app follows the phone.
 - **Back works everywhere.** Every page has a Back button that opens the page before it, like the one of the phone. A running exam asks first, and Home then offers to continue it.
 - **A question bank by exam and by topic.** 845 questions about facts that the 27th to 50th BCS asked, from 2005 to 2026. Open one exam or one topic, practise 20 questions or the whole set against the clock, or read them with answers, an everyday example and sources. Reading has no daily limit. We wrote every question, its options and its explanation ourselves, see [licence and sources](#licence-and-sources).
+- **Search that forgives spelling.** One word, name or year finds questions in the whole bank. `রবিন্দ্রনাথ` finds `রবীন্দ্রনাথ`, `Shakespere` finds `Shakespeare`, and `1971` finds `১৯৭১`. Useful questions can be saved for later.
+- **Your own quiz.** Choose the questions (all, asked in a BCS, new to me, my mistakes, saved), the subjects, 10 to 100 questions and the pace.
+- **Challenge a friend.** Both get the same ten questions and play when they have six minutes. The link works in every chat, and the scores of others stay secret until the own exam is over.
+- **An answer sheet with bubbles.** The question list of an exam can be switched to a sheet like the OMR form in the exam hall. Both views change the same answers.
+- **All results in one place**, with filters, and a page with **questions and answers** about the app.
 - **The real length.** The BCS 200 Model Test has 200 questions in two hours with exactly the marks of the official syllabus.
 - **Streak and badges.** Every day with a finished set, ten flashcards or a quick game counts. The page shows this week, the longest streak and eight badges, and the sentence for friends is one tap away.
 - **A fair leaderboard.** It starts again every Saturday. For each question only the latest answer counts, with the marks of the exam, so repeating brings nothing and correcting a mistake does. Others see a first name and an initial, and everybody can hide.
@@ -120,11 +126,12 @@ The brief leaves some points open. These are our decisions:
 | Open point | What we assumed |
 |---|---|
 | Pass mark | 50%. The Public Service Commission publishes no fixed mark for the Preliminary, so an admin can change it. |
-| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam, five sets of ten questions, five past BCS sets, 20 flashcards and five quick games a day. Reading past questions has no limit. The day ends at midnight in Dhaka. |
+| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam, five sets of ten questions, five past BCS sets, three own quizzes, five challenges, 20 flashcards and five quick games a day. Searching and reading have no limit. The day ends at midnight in Dhaka. |
 | Full mock tests are part of Pro | Pro has no limit. Free gets one a day, because learners decide for Pro after they have felt a real exam. An admin can set this number to 0 on the page "Exam rules and limits", and full mocks are Pro only again. |
 | "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time, the target planner and Guess Coach belong to Pro. |
 | Past BCS questions | The brief names no past papers. The original papers are not free to copy, so we test the same facts in our own words. Papers until the 34th BCS had 100 questions, since the 35th they have 200. The special exams for doctors and teachers are left out. |
 | "Until mastered" | Two correct answers in a row. One lucky guess is not enough. |
+| Challenge | Everybody has one try. More points win, and with equal points the faster one. The link is open for a week. |
 | Leaderboard | A learner is shown with a first name and an initial and can leave at any time. Staff accounts never appear. |
 | Questions of a mock | Spread over the subjects like the marks in the official 200-mark syllabus. Questions the learner has seen least come first. |
 | Fewer than 100 questions | We added sample questions, see [the seed command](#the-seed-command). With too few questions the exam gets shorter, and so does its time. |
@@ -139,6 +146,10 @@ The brief leaves some points open. These are our decisions:
 
 ## Architecture
 
+[![System architecture](docs/architecture/system-architecture.png)](docs/ARCHITECTURE.md)
+
+The page [System architecture](docs/ARCHITECTURE.md) explains the picture: the modules, three journeys through the system, what happens when a part fails, and how it grows. In short:
+
 ```mermaid
 flowchart LR
     P[Phone or computer] -->|one address, first-party cookies| W[Next.js web app<br/>Vercel]
@@ -150,7 +161,7 @@ flowchart LR
     A1 & A2 -.with fallback.-> G[Gemini API]
 ```
 
-The API is a **modular monolith**: one program with nine modules (`identity`, `billing`, `catalog`, `exam`, `vault`, `insight`, `quick`, `ai`, `admin`). Modules never import each other. They talk through small interfaces in [`contracts`](api/internal/contracts/contracts.go), and [a test](api/internal/platform/platform_test.go) fails when somebody breaks this rule. This gives the clear borders of microservices with the simple operation and real transactions of one program.
+The API is a **modular monolith**: one program with ten modules (`identity`, `billing`, `catalog`, `exam`, `vault`, `insight`, `quick`, `challenge`, `ai`, `admin`). Modules never import each other. They talk through small interfaces in [`contracts`](api/internal/contracts/contracts.go), and [a test](api/internal/platform/platform_test.go) fails when somebody breaks this rule. This gives the clear borders of microservices with the simple operation and real transactions of one program.
 
 ### Why this stack
 
@@ -166,7 +177,7 @@ The design decisions, patterns, caching rules and growth path are in the [SDD](d
 
 ## Database
 
-24 tables. The first 20 are in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
+26 tables. The first 20 are in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
 
 ```mermaid
 erDiagram
@@ -188,6 +199,9 @@ erDiagram
     users ||--o{ flashcards : repeats
     questions ||--o{ flashcards : "is learned with"
     users ||--o{ ai_strategies : receives
+    users ||--o{ challenges : invites
+    challenges ||--o{ challenge_players : "is played by"
+    attempts ||--o| challenge_players : "is the try of"
 ```
 
 Three rules live in the database itself, so no race condition can break them:
@@ -208,7 +222,8 @@ The API speaks JSON under `/api/v1`. The [API reference](docs/API.md) describes 
 | `GET /exams`, `POST /attempts`, `PATCH /attempts/{id}/answers`, `POST /attempts/{id}/submit` | start an exam, save answers, finish it |
 | `GET /attempts/{id}/result`, `GET /analytics/overview` | results and progress |
 | `GET /vault/shelves`, `GET /vault`, `GET /cards` | Mistake Vault, flashcards |
-| `GET /question-bank`, `GET /study` | past questions by exam and topic, reading with answers |
+| `GET /question-bank`, `GET /study` | past questions by exam and topic, reading with answers, search with `?q=` |
+| `POST /challenges`, `GET /challenges/{code}`, `POST /challenges/{code}/start` | invite a friend, see the board, play |
 | `GET /streak`, `GET /leaderboard`, `PUT /me/board` | days in a row, the best of a week, hide me |
 | `POST /ai/explain`, `/ai/study-strategy`, `/ai/ask` | AI for Pro learners |
 | `/admin/...` | questions, subjects, topics, users, subscriptions, results, rules, limits, plans |
@@ -223,7 +238,9 @@ Every error has the same form: `{"error": {"code", "message", "fields", "request
 | Full Mock Exam | 1 a day | unlimited |
 | Daily Practice (10 questions) | 5 a day | unlimited |
 | Past BCS Practice (20 questions or a whole exam) | 5 a day | unlimited |
-| Reading past questions with answers | unlimited | unlimited |
+| My Quiz | 3 a day with up to 20 questions | unlimited, up to 100 questions, also from the vault |
+| Challenge | 5 a day | unlimited |
+| Search, reading past questions with answers | unlimited | unlimited |
 | BCS 200 Model Test | no | unlimited |
 | Flashcards, quick games | 20 cards and 5 games a day | unlimited |
 | Mistake Vault | collects mistakes | retry until mastered |
@@ -280,8 +297,8 @@ node deploy/load-test.mjs 300 model_test   # stress test: 300 learners, 200 ques
 
 - The integration tests use the real router and a real PostgreSQL. Set `TEST_DATABASE_URL=postgres://bcs:bcs@localhost:5433/bcs?sslmode=disable` while `devdb` runs; without it they are skipped.
 - One test walks through **every** route and checks it as a visitor, learner and editor, so a new route without protection fails the build.
-- The browser tests need the running app. They cover the pages for visitors, registration, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
-- Load test on one laptop with a local database. 300 learners started the 200-question BCS Model Test together and each saved an answer every half second, 12,000 in total. 95% of the answers were saved in under 70 ms and 95% of the exams started in under 90 ms. Afterwards all of them opened their result, streak, leaderboard and question bank, 95% in under 40 ms. Nobody saw an error. The free servers are slower, mostly because of the distance.
+- The browser tests need the running app. They cover the pages for visitors, registration, search, own quizzes, a challenge between two learners, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
+- Load test on one laptop with a local database. 300 learners started the 200-question BCS Model Test together and each saved an answer every half second, 12,000 in total. 95% of the answers were saved in under 50 ms and 95% of the exams started in under 150 ms. Afterwards all of them opened their result, streak, leaderboard and question bank and searched for a word, 95% in under 60 ms. Nobody saw an error. The free servers are slower, mostly because of the distance.
 - [GitHub Actions](.github/workflows/ci.yml) runs these tests, except the load test, on each push, scans for known vulnerabilities, and starts the Docker system with two API copies.
 
 ## Project structure
@@ -290,7 +307,7 @@ node deploy/load-test.mjs 300 model_test   # stress test: 300 learners, 200 ques
 api/                 Go API
   cmd/               server, seed, devdb
   internal/app/      connects the modules, all routes, integration tests
-  internal/modules/  identity billing catalog exam vault insight quick ai admin
+  internal/modules/  identity billing catalog exam vault insight quick challenge ai admin
   internal/platform/ config, database, cache, sessions, HTTP helpers
   migrations/        database schema
   seed/              question files
@@ -302,7 +319,7 @@ web/                 Next.js app
   public/            icon and walkthrough film
   e2e/               browser tests
 deploy/              Nginx load balancer, smoke test, load test
-docs/                SRS, SDD, API, deployment, code tour
+docs/                system architecture, SRS, SDD, API, deployment, code tour
 ```
 
 ## Settings

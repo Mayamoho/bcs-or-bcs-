@@ -80,11 +80,11 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | GET | `/subjects` | | subjects with topics and question counts |
 | GET | `/exams` | | every mode with rules, `remaining_today`, `pro_only`, `running_attempt_id` |
 | GET | `/question-bank` | | past questions in two orders: `papers` (`bcs_no`, newest first) and `subjects` with their `topics`, each with `questions` and `right` (answered right once) |
-| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?, bcs_no?, all?}` | 201 `{id}`, or 200 with the exam that runs already |
+| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?, bcs_no?, all?, subject_ids?, count?, seconds_each?, from?}` | 201 `{id}`, or 200 with the exam that runs already |
 | GET | `/attempts/{id}` | | questions, saved answers and `remaining_ms` |
 | PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
 | POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
-| GET | `/attempts` | | finished exams |
+| GET | `/attempts?mode=&passed=&page=&size=` | | finished exams, the newest first. `passed` is `true` or `false` |
 | GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
 
 `mode` is `full_mock`, `quick_run`, `model_test`, `daily_practice`, `past_bcs` or `vault_retry`. `subject_id` and `topic_id` work with the last three. `bcs_no` works with `past_bcs` and chooses one exam; with `all: true` the set holds every question of that exam. A past BCS set for a topic has only questions of this topic. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
@@ -113,7 +113,7 @@ A change describes the whole state of one question. `client_seq` grows with each
 | PUT | `/me/board` | send `{show}` to join or leave the leaderboard |
 | GET | `/vault/shelves` | the vault per subject and topic, and the size of each set |
 | GET | `/vault?status=active&subject_id=&topic_id=&set=` | questions with answer, sources and `correct_streak`. `status` may be `mastered` |
-| DELETE | `/vault/saved/{question_id}` | removes a mark |
+| PUT, DELETE | `/vault/saved/{question_id}` | saves a question for later, or removes the mark |
 | POST | `/questions/{id}/report` | send `{reason, note}`. `reason` is `wrong_answer`, `typo`, `outdated` or `unclear` |
 
 Sets of the vault: `stubborn` (missed three times or more), `almost` (one right answer missing), `skipped` (never answered), `old` (not seen for a week), `saved` (marked for review in an exam).
@@ -129,9 +129,29 @@ Sets of the vault: `stubborn` (missed three times or more), `almost` (one right 
 | POST | `/cards/{question_id}` | send `{known}`. Answers `{box, days, left_today}`; `days` is the time until the card comes back |
 | GET | `/cards/summary` | `{boxes, due, reviewed_today, cards_left, rounds_left}` |
 | POST | `/quick/rounds` | 40 mixed questions with their answers for one quick game |
-| GET | `/study?bcs_no=&subject_id=&topic_id=&page=&size=` | past BCS questions with answers for reading, always in the same order. No daily limit |
+| GET | `/study?bcs_no=&subject_id=&topic_id=&page=&size=` | past BCS questions with answers for reading, always in the same order. `saved` tells whether the learner has saved the question. No daily limit |
+| GET | `/study?q=&subject_id=&page=&size=` | search in the whole question bank, the best hit first. Small spelling mistakes are fine, see below |
 
 `null` for a rest means "no limit". Questions of an exam that is running at the moment are left out, because a card shows the answer. Quick practice never changes results or averages.
+
+**Search.** Letters that sound the same count as one (ি and ী, ন and ণ, শ, ষ and স), and Bangla digits equal English ones. A word matches when it is the same or the beginning of a longer one. Only when nothing matches, words with one other letter are tried (two for 8 letters or more). A question must have every word of the search; when none has, those with the most words are shown. A word in the question counts more than one in the topic, an option or the explanation. Questions of a running exam are left out.
+
+## Challenges
+
+Several learners answer the same ten questions, each when there is time.
+
+| | Address | Body | Answer |
+|---|---|---|---|
+| POST | `/challenges` | `{subject_id?}` | 201 `{code}`. The code is the secret part of the link `/c/CODE` |
+| GET | `/challenges` | | the 20 newest challenges that the learner made or played |
+| GET | `/challenges/{code}/invite` | | who invites, number of questions, seconds, players, `open`. **No login needed** |
+| GET | `/challenges/{code}` | | the same with `rows`: rank, short name, points, right answers and seconds |
+| POST | `/challenges/{code}/start` | | 201 `{id}` of the new exam, or 200 with the exam that the learner has already |
+
+- Everybody has one try. The exam itself uses the normal addresses under `/attempts`.
+- `points`, `correct` and `seconds` of all players are `null` until the learner's own exam is over.
+- More points win, then less time. Equal points and equal time share a rank.
+- Nobody can start after a week: `CHALLENGE_CLOSED` (409). While another challenge is running: `EXAM_RUNNING` (409). A learner can make 20 challenges a day: `DAILY_LIMIT` (429).
 
 ## AI (Pro)
 

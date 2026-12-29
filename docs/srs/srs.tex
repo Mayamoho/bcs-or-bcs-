@@ -173,6 +173,9 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \item \textbf{BCS 200 Model Test.} The real length of the preliminary: 200 questions in two hours
 \item \textbf{Streak and badges.} Days in a row with some work, the current week and eight badges
 \item \textbf{Leaderboard.} The best learners of a week, with short names and a switch to hide
+\item \textbf{Search.} One word finds questions in the whole bank, also with a spelling mistake
+\item \textbf{Own quiz.} The learner chooses the questions, the subjects, the length and the pace
+\item \textbf{Challenge a friend.} The same ten questions for everybody with the link, played at any time
 \item \textbf{Flashcards and quick games.} Spaced repetition, a 60-second round and matching pairs for two spare minutes
 \item \textbf{Commute-safe saving.} Answers are kept on the phone while offline and sent when the signal returns
 \item \textbf{Partner codes.} Discount codes for coaching centres, with commission recorded on each sale
@@ -305,6 +308,12 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BIZ-014}{Streak}{The system shall show how many days in a row a learner has worked.}{S}{\item A finished exam, ten flashcards or a quick game make a day count\item A day ends at midnight in Dhaka\item Badges for 3, 7, 14, 30, 60, 100, 200 and 365 days}
 \fr{FR-BIZ-015}{Leaderboard}{The system shall show the best learners of a week and of a month.}{S}{\item Only the latest answer to each question counts, with the marks of its exam\item Others see a first name and an initial\item A learner can hide at any time\item The own place and the points to the next one are always shown}
 \fr{FR-BIZ-016}{Features and walkthrough}{The system shall explain itself to visitors.}{C}{\item One page lists all features and who can use them\item The walkthrough film has a page of its own}
+\fr{FR-BIZ-017}{Search}{The system shall find questions by a word, a name or a topic.}{S}{\item Small spelling mistakes and both kinds of digits are accepted\item Results show the answer and can be limited to a subject\item Questions of a running exam are left out\item A question can be saved for later}
+\fr{FR-BIZ-018}{Own quiz}{The system shall let a learner put a quiz together.}{S}{\item Source, subjects, 5 to 100 questions and 10 to 180 seconds each\item Free has up to 20 questions; the vault as a source is part of Pro\item The marking stays the same}
+\fr{FR-BIZ-019}{Challenge}{The system shall let learners compare their scores on the same questions.}{S}{\item The creator sends a link, and everybody plays at any time within a week\item One try for each learner\item Scores of others stay hidden until the own exam is over\item Others see a short name, never an email}
+\fr{FR-BIZ-020}{Answer sheet}{The system shall offer the exam as a sheet with bubbles.}{C}{\item It shows and changes the same answers as the question on the screen}
+\fr{FR-BIZ-021}{All results}{The system shall list all finished exams with filters.}{C}{\item By kind of exam and by passed or not}
+\fr{FR-BIZ-022}{Questions and answers}{The system shall answer common questions without a login.}{C}{\item In both languages, with a search\item Search engines can read the answers}
 \end{reqtable}
 \textbf{Priority Legend:} M = Must have, S = Should have, C = Could have, W = Won't have (this iteration)
 \newpage
