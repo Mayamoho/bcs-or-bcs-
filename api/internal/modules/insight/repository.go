@@ -87,14 +87,20 @@ func listTrend(ctx context.Context, q database.Querier, userID uuid.UUID, limit 
 	return pgx.CollectRows(rows, scanSummary)
 }
 
-// listHistory returns every finished exam, vault retries too.
-func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, p httpx.Page) ([]Summary, int, error) {
+// Filter chooses from the finished exams. Zero values mean "any".
+type Filter struct {
+	Mode   string
+	Passed *bool
+}
+
+// listHistory returns the finished exams that fit a filter, vault retries too.
+func listHistory(ctx context.Context, q database.Querier, userID uuid.UUID, f Filter, p httpx.Page) ([]Summary, int, error) {
+	const from = ` FROM attempts a WHERE a.user_id = $1 AND a.status <> 'in_progress' AND ($2 = '' OR a.mode::text = $2) AND ($3::bool IS NULL OR a.passed = $3)`
 	var total int
-	if err := q.QueryRow(ctx, `SELECT count(*) FROM attempts WHERE user_id = $1 AND status <> 'in_progress'`, userID).Scan(&total); err != nil {
+	if err := q.QueryRow(ctx, `SELECT count(*)`+from, userID, f.Mode, f.Passed).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := q.Query(ctx, `SELECT `+summaryColumns+` FROM attempts a WHERE a.user_id = $1 AND a.status <> 'in_progress'
-		ORDER BY a.started_at DESC LIMIT $2 OFFSET $3`, userID, p.Size, p.Offset())
+	rows, err := q.Query(ctx, `SELECT `+summaryColumns+from+` ORDER BY a.started_at DESC LIMIT $4 OFFSET $5`, userID, f.Mode, f.Passed, p.Size, p.Offset())
 	if err != nil {
 		return nil, 0, err
 	}

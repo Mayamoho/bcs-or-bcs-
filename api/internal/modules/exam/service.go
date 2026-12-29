@@ -24,6 +24,9 @@ const grace = 5 * time.Second
 
 const configsKey = "exam:configs"
 
+// errRunning says that an exam of the same kind has to end first.
+var errRunning = apperr.Conflict("EXAM_RUNNING", "Another exam of this kind is still running. Finish it first.")
+
 // errNotFound hides whether an attempt belongs to somebody else or does not exist.
 var errNotFound = apperr.NotFound("This exam")
 
@@ -243,10 +246,74 @@ type StartInput struct {
 	Set       string `json:"set"`        // vault only: one of the contracts.Set names
 	BCS       int    `json:"bcs_no"`     // past BCS only: one exam, or 0 for a mix of all
 	All       bool   `json:"all"`        // past BCS only: every question of that exam in one sitting
+
+	// Own quizzes and vault retries only. Zero values mean "as usual".
+	Subjects []int  `json:"subject_ids"`  // several subjects at once
+	Count    int    `json:"count"`        // number of questions
+	Pace     int    `json:"seconds_each"` // time for one question
+	From     string `json:"from"`         // own quizzes only: one of the From names
 }
 
-// maxPaper is the longest exam. The database and the answer sheet know 200 places.
-const maxPaper = 200
+// Where the questions of an own quiz come from.
+const (
+	FromAll  = ""     // the whole bank
+	FromPast = "past" // facts that a real BCS exam asked
+	FromNew  = "new"  // questions the learner has not met in the last 90 days
+)
+
+const (
+	maxPaper = 200 // the longest exam: the database and the answer sheet know 200 places
+	minQuiz  = 5   // the limits of an own quiz
+	maxQuiz  = 100
+	minPace  = 10 // seconds
+	maxPace  = 180
+)
+
+// check refuses choices that do not belong to the kind of exam. The exams of the syllabus always
+// keep their own rules.
+func (s *Service) check(ctx context.Context, in StartInput) error {
+	fields := map[string]string{}
+	if (in.SubjectID != 0 || in.TopicID != 0) && slices.Contains([]string{contracts.ModeFullMock, contracts.ModeQuickRun, contracts.ModeModelTest}, in.Mode) {
+		fields["subject_id"] = "Mocks, model tests and commute runs always cover all subjects."
+	}
+	if in.BCS != 0 && in.Mode != contracts.ModePastBCS {
+		fields["bcs_no"] = "Only Past BCS Practice can be limited to one exam."
+	}
+	if in.All && in.BCS == 0 {
+		fields["bcs_no"] = "Choose the exam whose questions you want."
+	}
+	if in.Set != "" && in.Mode != contracts.ModeVaultRetry {
+		fields["set"] = "Only the Mistake Vault has sets."
+	}
+	if in.Mode == contracts.ModeChallenge {
+		fields["mode"] = "A challenge starts with an invitation."
+	}
+	if in.From != FromAll && (in.Mode != contracts.ModeCustom || !slices.Contains([]string{FromPast, FromNew}, in.From)) {
+		fields["from"] = "Choose all, past or new questions for your own quiz."
+	}
+	own := in.Mode == contracts.ModeCustom || in.Mode == contracts.ModeVaultRetry
+	if in.Count != 0 && (!own || in.Count < minQuiz || in.Count > maxQuiz) {
+		fields["count"] = fmt.Sprintf("Your own quiz can have %d to %d questions.", minQuiz, maxQuiz)
+	}
+	if in.Pace != 0 && (!own || in.Pace < minPace || in.Pace > maxPace) {
+		fields["seconds_each"] = fmt.Sprintf("Your own quiz can give %d to %d seconds for each question.", minPace, maxPace)
+	}
+	if len(in.Subjects) > 0 {
+		subjects, err := s.bank.Subjects(ctx)
+		if err != nil {
+			return err
+		}
+		for _, id := range in.Subjects {
+			if !own || !slices.ContainsFunc(subjects, func(x contracts.Subject) bool { return x.ID == id }) {
+				fields["subject_ids"] = "Choose subjects of the syllabus for your own quiz."
+			}
+		}
+	}
+	if len(fields) > 0 {
+		return apperr.Validation(fields)
+	}
+	return nil
+}
 
 // Start returns the running exam of this mode or creates a new one.
 func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (uuid.UUID, bool, error) {
@@ -254,35 +321,88 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	if (in.SubjectID != 0 || in.TopicID != 0) && slices.Contains([]string{contracts.ModeFullMock, contracts.ModeQuickRun, contracts.ModeModelTest}, in.Mode) {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"subject_id": "Mocks, model tests and commute runs always cover all subjects."})
-	}
-	if in.BCS != 0 && in.Mode != contracts.ModePastBCS {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"bcs_no": "Only Past BCS Practice can be limited to one exam."})
-	}
-	if in.All && in.BCS == 0 {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"bcs_no": "Choose the exam whose questions you want."})
-	}
-	if in.Set != "" && in.Mode != contracts.ModeVaultRetry {
-		return uuid.Nil, false, apperr.Validation(map[string]string{"set": "Only the Mistake Vault has sets."})
+	if err := s.check(ctx, in); err != nil {
+		return uuid.Nil, false, err
 	}
 	pro, err := s.plan.IsPro(ctx, userID)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
+	// Without this rule three long quizzes a day would replace the full mock on Free.
+	if in.Mode == contracts.ModeCustom && !pro && in.Count > cfg.QuestionCount {
+		return uuid.Nil, false, apperr.ProRequired(fmt.Sprintf("On the Free plan your own quiz can have up to %d questions.", cfg.QuestionCount))
+	}
+	count := cmp.Or(in.Count, cfg.QuestionCount)
+	if in.All {
+		count = maxPaper // as many as this exam has
+	}
 	// Everything slow happens before the transaction, to keep the lock short.
-	selector, err := s.selector(ctx, userID, cfg, in)
+	selector, err := s.selector(ctx, userID, cfg, in, count)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
-	var attempt Attempt
-	var created bool
+	ids := selector.Pick(count)
+	// A shorter paper gets less time and a longer one more, so the pace stays the same.
+	seconds := cfg.DurationSeconds * len(ids) / cfg.QuestionCount
+	if in.Pace != 0 {
+		seconds = in.Pace * len(ids)
+	}
+	a, created, err := s.create(ctx, userID, cfg, pro, ids, seconds, nil)
+	return a.ID, created, err
+}
+
+// StartFixed starts an exam with questions that are chosen already. It implements contracts.FixedExams.
+func (s *Service) StartFixed(ctx context.Context, userID uuid.UUID, mode string, ids []int64, link func(context.Context, pgx.Tx, uuid.UUID) error) (uuid.UUID, error) {
+	cfg, err := s.config(ctx, mode)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	pro, err := s.plan.IsPro(ctx, userID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	a, _, err := s.create(ctx, userID, cfg, pro, ids, cfg.DurationSeconds*len(ids)/cfg.QuestionCount, link)
+	return a.ID, err
+}
+
+// PickQuestions chooses questions without looking at the history of a learner, because several
+// learners will get them. It implements contracts.FixedExams.
+func (s *Service) PickQuestions(ctx context.Context, mode string, subjectID int) ([]int64, error) {
+	cfg, err := s.config(ctx, mode)
+	if err != nil {
+		return nil, err
+	}
+	index, err := s.bank.Index(ctx)
+	if err != nil {
+		return nil, err
+	}
+	subjects, err := s.bank.Subjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return bankSelector{index: index, subjects: subjects, only: subjectID}.Pick(cfg.QuestionCount), nil
+}
+
+// Rules implements contracts.FixedExams.
+func (s *Service) Rules(ctx context.Context, mode string) (questions, seconds int, err error) {
+	cfg, err := s.config(ctx, mode)
+	return cfg.QuestionCount, cfg.DurationSeconds, err
+}
+
+// create writes a new exam. Every kind of exam goes through here, so the daily limits and "one
+// running exam of each kind" hold everywhere. If one is running already, that one is returned, or
+// the error EXAM_RUNNING when the caller wants to link the new exam to something.
+func (s *Service) create(ctx context.Context, userID uuid.UUID, cfg Config, pro bool, ids []int64, seconds int,
+	link func(context.Context, pgx.Tx, uuid.UUID) error) (attempt Attempt, created bool, err error) {
 	err = database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
-		if err := lockStart(ctx, tx, userID, in.Mode); err != nil { // a double tap waits here
+		if err := lockStart(ctx, tx, userID, cfg.Mode); err != nil { // a double tap waits here
 			return err
 		}
-		attempt, err = runningAttempt(ctx, tx, userID, in.Mode)
+		attempt, err = runningAttempt(ctx, tx, userID, cfg.Mode)
 		if err == nil && attempt.Remaining > 0 {
+			if link != nil {
+				return errRunning
+			}
 			return nil // continue the exam that is already running
 		}
 		if err == nil { // its time is over but nobody closed it yet
@@ -296,20 +416,13 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 		if err != nil {
 			return err
 		}
-		if err := cfg.checkLimit(pro, used[in.Mode]); err != nil {
+		if err := cfg.checkLimit(pro, used[cfg.Mode]); err != nil {
 			return err
 		}
-		count := cfg.QuestionCount
-		if in.All {
-			count = maxPaper // as many as this exam has
-		}
-		ids := selector.Pick(count)
 		if len(ids) == 0 {
-			return emptyError(in.Mode)
+			return emptyError(cfg.Mode)
 		}
-		// A shorter paper gets less time and a longer one more, so the pace stays the same.
-		seconds := max(cfg.DurationSeconds*len(ids)/cfg.QuestionCount, 60)
-		if attempt, err = insertAttempt(ctx, tx, userID, cfg, len(ids), seconds); err != nil {
+		if attempt, err = insertAttempt(ctx, tx, userID, cfg, len(ids), max(seconds, 60)); err != nil {
 			return err
 		}
 		stored, err := insertQuestions(ctx, tx, attempt.ID, ids)
@@ -320,16 +433,19 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 			return apperr.Conflict("BANK_CHANGED", "The question bank changed just now. Please start again.")
 		}
 		created = true
+		if link != nil {
+			return link(ctx, tx, attempt.ID)
+		}
 		return nil
 	})
 	if err != nil {
 		if e := apperr.From(err); e != nil && e.Status == 402 {
-			s.recorder.Event(ctx, userID, "limit_reached", in.Mode) // the moment an upgrade makes sense
+			s.recorder.Event(ctx, userID, "limit_reached", cfg.Mode) // the moment an upgrade makes sense
 		}
-		return uuid.Nil, false, err
+		return Attempt{}, false, err
 	}
 	s.sweeper.Notify(time.Duration(attempt.Remaining * float64(time.Second)))
-	return attempt.ID, created, nil
+	return attempt, created, nil
 }
 
 // emptyError explains why no question could be picked.
@@ -341,20 +457,27 @@ func emptyError(mode string) error {
 }
 
 // selector chooses the picking strategy for a mode.
-func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in StartInput) (Selector, error) {
+func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in StartInput, count int) (Selector, error) {
 	if cfg.Mode == contracts.ModeVaultRetry {
-		ids, err := s.vault.DueQuestions(ctx, userID, contracts.VaultScope{SubjectID: in.SubjectID, TopicID: in.TopicID, Set: in.Set}, cfg.QuestionCount)
+		ids, err := s.vault.DueQuestions(ctx, userID, contracts.VaultScope{SubjectID: in.SubjectID, Subjects: in.Subjects, TopicID: in.TopicID, Set: in.Set}, count)
 		return fixedSelector(ids), err
 	}
 	index, err := s.bank.Index(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Mode == contracts.ModePastBCS { // only facts that a real exam asked, and only the chosen exam and topic
-		index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool {
-			return q.BCS == 0 || (in.BCS != 0 && q.BCS != in.BCS) || (in.TopicID != 0 && q.TopicID != in.TopicID)
-		})
+	seen, err := seenCounts(ctx, s.db, userID)
+	if err != nil {
+		return nil, err
 	}
+	past := cfg.Mode == contracts.ModePastBCS || in.From == FromPast                // only facts that a real exam asked
+	strict := cfg.Mode == contracts.ModePastBCS || cfg.Mode == contracts.ModeCustom // a topic means nothing but this topic
+	index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool {
+		return (past && q.BCS == 0) || (in.BCS != 0 && q.BCS != in.BCS) ||
+			(strict && in.TopicID != 0 && q.TopicID != in.TopicID) ||
+			(in.From == FromNew && seen[q.ID] > 0) ||
+			(len(in.Subjects) > 0 && !slices.Contains(in.Subjects, q.SubjectID))
+	})
 	subjects, err := s.bank.Subjects(ctx)
 	if err != nil {
 		return nil, err
@@ -367,8 +490,7 @@ func (s *Service) selector(ctx context.Context, userID uuid.UUID, cfg Config, in
 		}
 		only = index[i].SubjectID
 	}
-	seen, err := seenCounts(ctx, s.db, userID)
-	return bankSelector{index: index, subjects: subjects, seen: seen, only: only, topic: in.TopicID}, err
+	return bankSelector{index: index, subjects: subjects, seen: seen, only: only, topic: in.TopicID}, nil
 }
 
 // QuestionView is a question while the exam runs. It has no answer key.

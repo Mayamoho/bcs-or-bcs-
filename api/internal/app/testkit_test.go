@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -227,6 +229,22 @@ func number(t *testing.T, query string, args ...any) (n int) {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// itoa writes a number for an address.
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// merge puts two objects together.
+func merge(a, b m) m {
+	out := maps.Clone(a)
+	maps.Copy(out, b)
+	return out
+}
+
+// toJSON writes an answer as text, to look for words that must not be in it.
+func toJSON(v any) string {
+	text, _ := json.Marshal(v)
+	return string(text)
 }
 
 // start begins an exam and returns its ID.

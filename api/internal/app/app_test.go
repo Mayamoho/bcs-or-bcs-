@@ -138,7 +138,7 @@ func TestEveryRouteChecksPermissions(t *testing.T) {
 	visitor, free, admin := newClient(t), learner(t), staff(t, "admin")
 	editor := learner(t)
 	admin.want(200, "PATCH", "/admin/users/"+editor.id, m{"role": "editor", "status": "active"})
-	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/exam-rules": true, "/quick-rules": true, "/demo/questions": true, "/demo/check": true}
+	public := map[string]bool{"/auth/register": true, "/auth/login": true, "/auth/refresh": true, "/auth/logout": true, "/plans": true, "/exam-rules": true, "/quick-rules": true, "/demo/questions": true, "/demo/check": true, "/challenges/{code}/invite": true}
 	checked := 0
 	err := chi.Walk(theApp.Handler.(chi.Router), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		path, isAPI := strings.CutPrefix(route, "/api/v1")
@@ -214,7 +214,7 @@ func TestSeedRepairsSharedAccounts(t *testing.T) {
 	}
 	pro = staff(t, "pro") // the login works again
 	me := pro.want(200, "GET", "/me", nil)
-	if me["name"] != "Demo Pro Learner" || me["role"] != "learner" || pro.want(200, "GET", "/subscription", nil)["is_pro"] != true {
+	if me["name"] != "Kawser" || me["role"] != "learner" || pro.want(200, "GET", "/subscription", nil)["is_pro"] != true {
 		t.Errorf("after the repair: %v", me)
 	}
 }
@@ -390,10 +390,11 @@ func TestFreeLimits(t *testing.T) {
 	for _, rule := range newClient(t).want(200, "GET", "/exam-rules", nil)["items"].([]any) {
 		free[rule.(m)["mode"].(string)] = rule.(m)["free_daily_limit"]
 	}
-	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "past_bcs": 5.0, "vault_retry": 0.0, "model_test": 0.0}
+	want := map[string]any{"full_mock": 1.0, "quick_run": 3.0, "daily_practice": 5.0, "past_bcs": 5.0, "vault_retry": 0.0, "custom": 3.0, "challenge": 5.0, "model_test": 0.0}
 	if !maps.Equal(free, want) {
 		t.Fatalf("limits = %v, want %v", free, want)
 	}
+	delete(want, "challenge") // it needs an invitation, see TestChallengeRules
 	for mode, times := range want {
 		for range int(times.(float64)) {
 			c.take(mode, "")

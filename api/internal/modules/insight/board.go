@@ -3,14 +3,12 @@ package insight
 import (
 	"context"
 	"math"
-	"slices"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
@@ -119,31 +117,6 @@ func rank(players []player, me uuid.UUID, target int) Board {
 	return out
 }
 
-// titles stand before very many names in Bangladesh, so they say nothing about a person.
-var titles = []string{"md", "md.", "mohammad", "mohammed", "muhammad", "mst.", "মো.", "মোঃ", "মোহাম্মদ", "মুহাম্মদ", "মোছা.", "মোছাঃ"}
-
-// shortName turns "Md. Rahim Uddin" into "Rahim U.", so other learners never see a full name.
-func shortName(name string) string {
-	words := strings.Fields(name)
-	if len(words) > 2 && slices.Contains(titles, strings.ToLower(words[0])) {
-		words = words[1:]
-	}
-	if len(words) == 0 {
-		return "?"
-	}
-	if len(words) == 1 {
-		return words[0]
-	}
-	initial := ""
-	for i, r := range words[len(words)-1] {
-		if i > 0 && !unicode.IsMark(r) { // a Bangla vowel sign belongs to its letter
-			break
-		}
-		initial += string(r)
-	}
-	return words[0] + " " + initial + "."
-}
-
 // listPlayers counts the points of all learners between two moments, the best first. Only the
 // latest answer to a question counts, with the marks of its exam. So nobody climbs by repeating
 // what is already known, but everybody climbs by correcting a mistake.
@@ -164,7 +137,7 @@ func listPlayers(ctx context.Context, q database.Querier, from, until time.Time)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p player, err error) {
 		err = row.Scan(&p.ID, &p.Name, &p.Target, &p.Points, &p.Right, &p.Total)
-		p.Name = shortName(p.Name)
+		p.Name = contracts.ShortName(p.Name)
 		return p, err
 	})
 }

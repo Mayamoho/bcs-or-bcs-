@@ -2,6 +2,7 @@ package insight
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -32,9 +33,13 @@ func (h *Handler) Admin(r chi.Router) {
 	r.Get("/attempts/{id}", httpx.Handle(h.adminResult))
 }
 
-// history answers GET /attempts with the finished exams of the learner.
+// history answers GET /attempts?mode=quick_run&passed=true with the finished exams of the learner.
 func (h *Handler) history(w http.ResponseWriter, r *http.Request) error {
-	list, err := h.svc.History(r.Context(), session.From(r.Context()).UserID, httpx.ReadPage(r))
+	filter := Filter{Mode: r.URL.Query().Get("mode")}
+	if passed, err := strconv.ParseBool(r.URL.Query().Get("passed")); err == nil {
+		filter.Passed = &passed
+	}
+	list, err := h.svc.History(r.Context(), session.From(r.Context()).UserID, filter, httpx.ReadPage(r))
 	if err != nil {
 		return err
 	}

@@ -1,10 +1,12 @@
 package vault
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
@@ -22,7 +24,8 @@ func NewHandler(svc *Service) *Handler { return &Handler{svc} }
 func (h *Handler) Private(r chi.Router) {
 	r.Get("/vault", httpx.Handle(h.list))
 	r.Get("/vault/shelves", httpx.Handle(h.shelves))
-	r.Delete("/vault/saved/{id}", httpx.Handle(h.unsave))
+	r.Put("/vault/saved/{id}", httpx.Handle(h.mark(h.svc.Save)))
+	r.Delete("/vault/saved/{id}", httpx.Handle(h.mark(h.svc.Unsave)))
 }
 
 // list answers GET /vault with questions. Subject, topic and set are optional filters.
@@ -45,14 +48,16 @@ func (h *Handler) shelves(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, out)
 }
 
-// unsave answers DELETE /vault/saved/{id} and removes the mark of a question.
-func (h *Handler) unsave(w http.ResponseWriter, r *http.Request) error {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		return apperr.NotFound("This question")
+// mark answers PUT and DELETE /vault/saved/{id}: it saves a question for later or removes the mark.
+func (h *Handler) mark(change func(context.Context, uuid.UUID, int64) error) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+		if err != nil {
+			return apperr.NotFound("This question")
+		}
+		if err := change(r.Context(), session.From(r.Context()).UserID, id); err != nil {
+			return err
+		}
+		return httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}
-	if err := h.svc.Unsave(r.Context(), session.From(r.Context()).UserID, id); err != nil {
-		return err
-	}
-	return httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

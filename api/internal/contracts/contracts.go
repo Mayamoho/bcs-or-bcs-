@@ -18,7 +18,12 @@ const (
 	ModeVaultRetry    = "vault_retry"
 	ModePastBCS       = "past_bcs"
 	ModeModelTest     = "model_test" // like the real preliminary: 200 questions in two hours
+	ModeCustom        = "custom"     // a quiz that the learner puts together
+	ModeChallenge     = "challenge"  // the same questions for two friends or more
 )
+
+// Modes lists all kinds of exam.
+var Modes = []string{ModeFullMock, ModeQuickRun, ModeDailyPractice, ModeVaultRetry, ModePastBCS, ModeModelTest, ModeCustom, ModeChallenge}
 
 // Subject is a syllabus subject with its weight in the 200-mark preliminary.
 type Subject struct {
@@ -89,6 +94,8 @@ type QuestionBank interface {
 	LoadAll(ctx context.Context, ids []int64) (map[int64]Question, error)
 	Subjects(ctx context.Context) ([]Subject, error)
 	Topics(ctx context.Context) ([]Topic, error)
+	// Search returns the questions that fit a text, the best first. It forgives spelling mistakes.
+	Search(ctx context.Context, query string) ([]int64, error)
 }
 
 // Entitlements is provided by billing.
@@ -141,6 +148,7 @@ const (
 // VaultScope is the part of the vault a learner wants to see or to retry. Zero values mean "any".
 type VaultScope struct {
 	SubjectID int
+	Subjects  []int // several subjects at once
 	TopicID   int
 	Set       string
 }
@@ -153,6 +161,19 @@ type VaultSource interface {
 // AttemptCloser is provided by exam. It ends an attempt whose time is over.
 type AttemptCloser interface {
 	CloseExpired(ctx context.Context, attemptID uuid.UUID) error
+}
+
+// FixedExams is provided by exam. It runs exams whose questions are chosen beforehand, so several
+// learners can get the same ones.
+type FixedExams interface {
+	// PickQuestions chooses questions for a kind of exam, from one subject or from all (0).
+	PickQuestions(ctx context.Context, mode string, subjectID int) ([]int64, error)
+	// StartFixed starts an exam with these questions. link runs in the same transaction, so the
+	// exam and the note about it are saved together or not at all. While another exam of this
+	// kind is running, the answer is the error EXAM_RUNNING.
+	StartFixed(ctx context.Context, userID uuid.UUID, mode string, ids []int64, link func(ctx context.Context, tx pgx.Tx, attemptID uuid.UUID) error) (uuid.UUID, error)
+	// Rules returns the number of questions and the time of a kind of exam.
+	Rules(ctx context.Context, mode string) (questions, seconds int, err error)
 }
 
 // RunningPapers is provided by exam. Answers of these questions must stay secret for now.

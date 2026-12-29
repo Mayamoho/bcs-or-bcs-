@@ -50,9 +50,10 @@ func (h *Handler) deck(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, out)
 }
 
-// study answers GET /study: past BCS questions with answers, by exam, subject or topic.
+// study answers GET /study: past BCS questions with answers, by exam, subject or topic. With ?q= it
+// searches the whole bank.
 func (h *Handler) study(w http.ResponseWriter, r *http.Request) error {
-	out, err := h.svc.Study(r.Context(), session.From(r.Context()).UserID, scope(r), httpx.ReadPage(r))
+	out, err := h.svc.Study(r.Context(), session.From(r.Context()).UserID, r.URL.Query().Get("q"), scope(r), httpx.ReadPage(r))
 	if err != nil {
 		return err
 	}

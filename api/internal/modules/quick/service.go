@@ -66,7 +66,8 @@ type Card struct {
 	Explanation string             `json:"explanation"`
 	Example     string             `json:"simple_example"`
 	Sources     []contracts.Source `json:"sources"`
-	Box         int                `json:"box"` // 0 = a new card
+	Box         int                `json:"box"`   // 0 = a new card
+	Saved       bool               `json:"saved"` // filled in only for reading
 }
 
 // Deck is what a learner gets in one sitting.

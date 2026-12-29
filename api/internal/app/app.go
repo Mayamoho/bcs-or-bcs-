@@ -17,6 +17,7 @@ import (
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/ai"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/billing"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/catalog"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/challenge"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/exam"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/identity"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/modules/insight"
@@ -55,6 +56,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 	vaultSvc := vault.NewService(db, catalogSvc, adminSvc)
 	examSvc := exam.NewService(db, store, catalogSvc, billingSvc, vaultSvc, adminSvc, vaultSvc)
 	quickSvc := quick.NewService(db, catalogSvc, billingSvc, vaultSvc, examSvc, adminSvc, adminSvc)
+	challengeSvc := challenge.NewService(db, catalogSvc, examSvc)
 	insightSvc := insight.NewService(db, catalogSvc, billingSvc, examSvc, store)
 	var external ai.Provider // stays nil without a key, and the built-in coach answers
 	if cfg.GeminiAPIKey != "" {
@@ -66,7 +68,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 	identityH := identity.NewHandler(identitySvc, cfg.Production, cfg.AccessTTL, cfg.RefreshTTL)
 	billingH, catalogH, examH := billing.NewHandler(billingSvc), catalog.NewHandler(catalogSvc), exam.NewHandler(examSvc)
 	vaultH, insightH, aiH, adminH := vault.NewHandler(vaultSvc), insight.NewHandler(insightSvc), ai.NewHandler(aiSvc), admin.NewHandler(adminSvc)
-	quickH := quick.NewHandler(quickSvc)
+	quickH, challengeH := quick.NewHandler(quickSvc), challenge.NewHandler(challengeSvc)
 
 	r := chi.NewRouter()
 	r.Use(httpx.Observe(cfg.TrustedProxyHops), httpx.SecureHeaders)
@@ -95,6 +97,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 		billingH.Public(r)
 		examH.Public(r)
 		quickH.Public(r)
+		challengeH.Public(r)
 
 		// Logged-in users.
 		r.Group(func(r chi.Router) {
@@ -105,6 +108,7 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 			examH.Private(r)
 			vaultH.Private(r)
 			quickH.Private(r)
+			challengeH.Private(r)
 			insightH.Private(r)
 			aiH.Private(r)
 		})

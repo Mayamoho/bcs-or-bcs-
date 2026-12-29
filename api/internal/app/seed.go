@@ -98,8 +98,8 @@ func (a *App) seedAccounts(ctx context.Context, cfg config.Config) error {
 	var adminID uuid.UUID
 	for _, u := range []struct{ name, email, role string }{
 		{"Demo Admin", identity.SharedAdmin, session.RoleAdmin},
-		{"Demo Free Learner", identity.SharedFree, session.RoleLearner},
-		{"Demo Pro Learner", identity.SharedPro, session.RoleLearner},
+		{"Abu", identity.SharedFree, session.RoleLearner},
+		{"Kawser", identity.SharedPro, session.RoleLearner},
 	} {
 		id, created, err := identity.EnsureUser(ctx, a.db, u.name, u.email, password, u.role)
 		if err != nil {

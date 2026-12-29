@@ -67,6 +67,7 @@ type Service struct {
 	db       *pgxpool.Pool
 	cache    cache.Store
 	recorder contracts.Recorder
+	search   searcher
 }
 
 // NewService creates the service.
@@ -125,7 +126,8 @@ func (s *Service) Topics(ctx context.Context) ([]contracts.Topic, error) {
 
 // changed clears the cache after an edit and writes the audit log.
 func (s *Service) changed(ctx context.Context, actor uuid.UUID, action, entity, id string) {
-	s.cache.Delete(ctx, indexKey, officialKey, treeKey)
+	s.cache.Delete(ctx, indexKey, officialKey, treeKey, searchKey)
+	s.search.forget()
 	s.recorder.Audit(ctx, actor, action, entity, id)
 }
 

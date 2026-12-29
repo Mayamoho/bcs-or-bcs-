@@ -2,6 +2,7 @@ package insight
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,11 +48,14 @@ func (s *Service) closeExpired(ctx context.Context, userID uuid.UUID) error {
 }
 
 // History lists finished exams.
-func (s *Service) History(ctx context.Context, userID uuid.UUID, p httpx.Page) (httpx.List[Summary], error) {
+func (s *Service) History(ctx context.Context, userID uuid.UUID, f Filter, p httpx.Page) (httpx.List[Summary], error) {
+	if f.Mode != "" && !slices.Contains(contracts.Modes, f.Mode) {
+		return httpx.List[Summary]{}, apperr.Validation(map[string]string{"mode": "Choose one of the exam types."})
+	}
 	if err := s.closeExpired(ctx, userID); err != nil {
 		return httpx.List[Summary]{}, err
 	}
-	list, total, err := listHistory(ctx, s.db, userID, p)
+	list, total, err := listHistory(ctx, s.db, userID, f, p)
 	return httpx.NewList(list, total, p), err
 }
 
@@ -197,7 +201,7 @@ func (s *Service) Overview(ctx context.Context, userID uuid.UUID) (Overview, err
 	if pro {
 		size = recentLimit
 	}
-	recent, total, err := listHistory(ctx, s.db, userID, httpx.Page{Number: 1, Size: size})
+	recent, total, err := listHistory(ctx, s.db, userID, Filter{}, httpx.Page{Number: 1, Size: size})
 	if err != nil {
 		return out, err
 	}

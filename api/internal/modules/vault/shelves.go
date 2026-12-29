@@ -11,6 +11,7 @@ import (
 
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/contracts"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/apperr"
+	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/database"
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/httpx"
 )
 
@@ -34,7 +35,8 @@ type entry struct {
 // in tells whether an entry belongs to a scope. target is the number of right answers in
 // a row that masters a question.
 func (e entry) in(scope contracts.VaultScope, target int, now time.Time) bool {
-	if (scope.SubjectID != 0 && e.SubjectID != scope.SubjectID) || (scope.TopicID != 0 && e.TopicID != scope.TopicID) {
+	if (scope.SubjectID != 0 && e.SubjectID != scope.SubjectID) || (scope.TopicID != 0 && e.TopicID != scope.TopicID) ||
+		(len(scope.Subjects) > 0 && !slices.Contains(scope.Subjects, e.SubjectID)) {
 		return false
 	}
 	switch scope.Set {
@@ -299,6 +301,16 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, status string, sco
 	}
 	out.List = httpx.NewList(items, total, p)
 	return out, nil
+}
+
+// Save marks a question, like "Mark for Review" does in an exam. Saving it twice is no problem.
+func (s *Service) Save(ctx context.Context, userID uuid.UUID, questionID int64) error {
+	_, err := s.db.Exec(ctx, `INSERT INTO saved_questions (user_id, question_id) VALUES ($1, $2)
+		ON CONFLICT (user_id, question_id) DO UPDATE SET saved_at = now()`, userID, questionID)
+	if database.IsForeignKey(err) {
+		return apperr.NotFound("This question")
+	}
+	return err
 }
 
 // Unsave removes a question from the marked ones. Removing it twice is no problem.

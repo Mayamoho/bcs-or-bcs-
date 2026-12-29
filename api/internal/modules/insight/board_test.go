@@ -80,16 +80,6 @@ func TestRankAlwaysFindsMe(t *testing.T) {
 	}
 }
 
-func TestShortName(t *testing.T) {
-	for in, want := range map[string]string{
-		"Rahim Uddin": "Rahim U.", "Md. Abdul Karim": "Abdul K.", "Md. Karim": "Md. K.", "Ayesha": "Ayesha", " ": "?", "নুসরাত জাহান": "নুসরাত জা.", "রফিকুল ইসলাম": "রফিকুল ই.",
-	} {
-		if got := shortName(in); got != want {
-			t.Errorf("shortName(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestViewStreak(t *testing.T) {
 	today := day("2026-12-28") // a Monday
 	v := viewStreak([]time.Time{today, day("2026-12-27"), day("2026-12-26"), day("2026-12-20"), day("2026-12-19"), day("2026-12-18"), day("2026-12-17")}, today)
