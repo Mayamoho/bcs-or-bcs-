@@ -62,7 +62,7 @@ The platform delivers six core capabilities:
 \item AI weakness analysis, a study strategy and an ``Explain Simply'' button, all of which keep working without an API key
 \item An admin dashboard for content, users, results and exam rules
 \end{itemize}
-It then adds a small set of original features chosen for their effect on marks and on revenue: Guess Coach, Marks at Stake with a target planner, past BCS practice, flashcards and quick games, commute-safe answer saving, and partner codes.
+It then adds a small set of original features chosen for their effect on marks and on revenue: Guess Coach, Marks at Stake with a target planner, a question bank by exam and by topic, a daily streak and a weekly leaderboard, flashcards and quick games, commute-safe answer saving, and partner codes.
 \newpage
 % ------------------------------------------------------------------ 3
 \section{Problem Definition}
@@ -169,7 +169,10 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \item \textbf{Guess Coach.} The learner marks an answer as a guess; the result shows what guessing earned or cost
 \item \textbf{Marks at Stake.} Each mark of the 200-mark exam as one square: won or lost today, with the most expensive subject first
 \item \textbf{Target planner.} The easiest way from today's expected score to the marks a learner wants
-\item \textbf{Past BCS practice.} 200 facts that the 38th to 50th BCS asked, written in our own words
+\item \textbf{Question bank.} 845 questions about facts that the 27th to 50th BCS asked, written in our own words, sorted by exam and by topic
+\item \textbf{BCS 200 Model Test.} The real length of the preliminary: 200 questions in two hours
+\item \textbf{Streak and badges.} Days in a row with some work, the current week and eight badges
+\item \textbf{Leaderboard.} The best learners of a week, with short names and a switch to hide
 \item \textbf{Flashcards and quick games.} Spaced repetition, a 60-second round and matching pairs for two spare minutes
 \item \textbf{Commute-safe saving.} Answers are kept on the phone while offline and sent when the signal returns
 \item \textbf{Partner codes.} Discount codes for coaching centres, with commission recorded on each sale
@@ -180,7 +183,7 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \item Real money movement and refunds; the gateway interface is ready for a real provider
 \item Email or SMS delivery, including email verification and password reset by email
 \item Written, viva and non-BCS examinations
-\item Public leaderboards and head-to-head battles, which competing products already offer
+\item Head-to-head battles and chats between learners
 \item Training or fine-tuning of AI models
 \end{itemize}
 \subsection{Key Deliverables}
@@ -234,7 +237,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BCS-003}{Session}{The system shall keep a user logged in with JWT sessions.}{M}{\item Access token lasts 15 minutes, refresh token 14 days\item Tokens live in HTTP-only cookies\item Reuse of an old refresh token ends that login\item Logout ends the session on the server}
 \fr{FR-BCS-004}{Profile}{The system shall show and update the learner's profile.}{M}{\item Shows name, email, target BCS batch and subscription status\item Name and batch can be edited}
 \fr{FR-BCS-005}{Role-based access}{The system shall check the role on every protected request.}{M}{\item No session returns HTTP 401\item Missing permission returns HTTP 403\item The API enforces this, not the screen}
-\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 3 Quick Commute Runs, 1 Full Mock Exam, 5 Daily Practice sets, 1 past BCS set, 20 flashcards and 5 quick games a day\item Vault retry and AI are refused with a clear reason\item The first page and the plans page show the limits that apply}
+\fr{FR-BCS-006}{Free plan}{The system shall limit practice for learners without a subscription.}{M}{\item Default: 3 Quick Commute Runs, 1 Full Mock Exam, 5 Daily Practice sets, 5 past BCS sets, 20 flashcards and 5 quick games a day\item Vault retry and AI are refused with a clear reason\item The first page and the plans page show the limits that apply}
 \fr{FR-BCS-007}{Pro plan}{The system shall unlock all learner features during an active subscription.}{M}{\item Unlimited mocks and runs, vault retry and AI work\item Access ends at the expiry time without a manual step}
 \fr{FR-BCS-008}{Simulated checkout}{The system shall provide a checkout that takes no real payment.}{M}{\item Screen is clearly labelled as a test\item No card number, PIN or OTP is requested\item Success, failure and cancel can each be tried\item A double click creates one payment}
 \fr{FR-BCS-009}{Subscription period}{The system shall record a start and an expiry date for each subscription.}{M}{\item Both dates are visible to the learner and the admin\item Renewing early adds time after the current expiry}
@@ -294,10 +297,14 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BIZ-006}{Question reports}{The system shall let learners report a faulty question.}{S}{\item One report per learner per question\item Editors can resolve or reject it}
 \fr{FR-BIZ-007}{Upgrade prompt}{The system shall explain the benefit of Pro when a limit is reached.}{S}{\item Names the limit and when it resets}
 \fr{FR-BIZ-008}{Plan control}{The system shall let admins change plan price and availability.}{C}{\item Past payments keep their original price}
-\fr{FR-BIZ-009}{Past BCS practice}{The system shall offer questions about facts that past BCS exams asked.}{S}{\item As a mix, by subject or one exam at a time\item Each question names its exam\item Wording, options and explanations are our own}
+\fr{FR-BIZ-009}{Past BCS practice}{The system shall offer questions about facts that past BCS exams asked.}{S}{\item As a mix, by subject, by topic or one exam at a time\item 20 questions or all questions of an exam\item Reading with answers has no daily limit\item Each question names its exam\item Wording, options and explanations are our own}
 \fr{FR-BIZ-010}{Flashcards}{The system shall repeat questions as flashcards.}{S}{\item Cards come back after 1, 2, 4, 8 and 16 days\item A forgotten card starts again\item Questions of a running exam never appear}
 \fr{FR-BIZ-011}{Quick games}{The system shall offer games of one or two minutes.}{C}{\item 60-second round and matching pairs\item Results do not change averages}
 \fr{FR-BIZ-012}{Target planner}{The system shall show the easiest way to a target score.}{S}{\item Says how many of 10 questions each subject needs\item The saved target is used by the coach}
+\fr{FR-BIZ-013}{Model test}{The system shall offer an exam of the real length.}{S}{\item 200 questions, 200 marks, 120 minutes\item Each subject has its marks of the official syllabus\item Part of Pro}
+\fr{FR-BIZ-014}{Streak}{The system shall show how many days in a row a learner has worked.}{S}{\item A finished exam, ten flashcards or a quick game make a day count\item A day ends at midnight in Dhaka\item Badges for 3, 7, 14, 30, 60, 100, 200 and 365 days}
+\fr{FR-BIZ-015}{Leaderboard}{The system shall show the best learners of a week and of a month.}{S}{\item Only the latest answer to each question counts, with the marks of its exam\item Others see a first name and an initial\item A learner can hide at any time\item The own place and the points to the next one are always shown}
+\fr{FR-BIZ-016}{Features and walkthrough}{The system shall explain itself to visitors.}{C}{\item One page lists all features and who can use them\item The walkthrough film has a page of its own}
 \end{reqtable}
 \textbf{Priority Legend:} M = Must have, S = Should have, C = Could have, W = Won't have (this iteration)
 \newpage
@@ -431,10 +438,11 @@ idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
 \item Everything can be operated with a keyboard, and focus is always visible.
 \item Text contrast meets WCAG 2.1 AA in the light and in the dark theme. Colour is never the only signal.
 \item The theme follows the device until the learner chooses light or dark.
-\item One strong colour, yellow, shows the next step, the place where the learner is and what the learner has marked. Everything else stays quiet.
+\item Each part of the app has one bright colour, always with black text. Thick outlines and hard shadows make buttons easy to find.
+\item Yellow buttons show the next step, one on a screen. Green and red only say right and wrong.
 \item Every page except the start page has a Back button. It opens the page that was open before.
 \item Leaving a running exam needs a confirmation, also with the Back button of the phone.
-\item On phones navigation is a bottom bar; on wide screens it is a side bar.
+\item On phones navigation is a round bar near the thumb with four pages and ``More\'\'; on wide screens it is a side menu. Visitors have four tabs: Start, Features, Walkthrough and Plans.
 \item Every wait has a loading state, every list has an empty state, and every error says what to do next.
 \item Motion is reduced when the device asks for it.
 \end{itemize}
@@ -510,14 +518,13 @@ R-04&Small question pool feels repetitive&High&Medium&Prefer questions the learn
 R-05&Learners share accounts&Medium&Medium&Low entry price now; session limit later\\\addlinespace
 R-06&Database budget is used up&Low&High&No polling; caching; short queries with indexes\\\addlinespace
 R-07&Free hosting terms do not allow commercial use&Certain at launch&Medium&Vercel Hobby is for non-commercial use, so move to a paid plan before charging real money\\\addlinespace
-R-08&Question copyright&Medium&High&Use the supplied dataset and original samples only\\
+R-08&Question copyright&Medium&High&Use the supplied dataset and questions in our own words only; import original papers only with a licence\\
 \end{longtable}}
 \subsection{Open Questions and Decisions Pending}
 \begin{enumerate}
 \item Which payment gateway will be used for real sales, and who holds the merchant account?
 \item What pass mark should each exam mode use?
 \item Who will review questions in each subject before launch?
-\item Should the Full Mock grow to the real 200 questions and 120 minutes?
 \item What is the refund policy for the Prelim Season plan?
 \item Should password reset use email or SMS?
 \item How long should attempts be kept for inactive learners?
@@ -533,7 +540,7 @@ R-08&Question copyright&Medium&High&Use the supplied dataset and original sample
 4. Results and analytics&FR-BCS-025 to 030&5.3, 5.5&TC-22 to TC-26\\\addlinespace
 5. AI features&FR-AI-001 to 014&5.6, 6.4&TC-27 to TC-31\\\addlinespace
 6. Admin dashboard&FR-BCS-031 to 036&6.2&TC-32 to TC-36\\\addlinespace
-Growth additions&FR-BIZ-001 to 008&5.7, Appendix D&TC-37 to TC-40\\
+Growth additions&FR-BIZ-001 to 016&5.7 to 5.10, Appendix D&TC-37 to TC-46\\
 \end{longtable}}
 \subsection{Comprehensive Manual Test Plan}
 {\small\begin{longtable}{L{1.3cm}L{6.6cm}L{6.6cm}}\toprule\textbf{ID}&\textbf{Steps}&\textbf{Expected Result}\\\midrule\endhead\bottomrule\endlastfoot
@@ -542,7 +549,7 @@ TC-02&Register again with the same email&Clear message, no second account\\
 TC-03&Log in with a wrong password many times&Same message each time, then a wait notice\\
 TC-04&Log out and press the browser back button&Private pages ask for login\\
 TC-05&Edit name and target batch&Profile shows the new values after a refresh\\
-TC-06&Start two Quick Commute Runs on Free in one day&The second is refused with an upgrade prompt\\
+TC-06&Start four Quick Commute Runs on Free in one day&The fourth is refused with an upgrade prompt\\
 TC-07&Pay for a plan in the test checkout&Pro is active; start and expiry dates are shown\\
 TC-08&Choose Fail, then Cancel, in the test checkout&No subscription is created\\
 TC-09&Run the seed command twice&50 official questions both times\\
@@ -577,6 +584,12 @@ TC-37&Flag five answers as guesses&Guess Coach totals match a hand count\\
 TC-38&Use a valid, then an expired, partner code&Discount applied, then refused\\
 TC-39&Report a question and resolve it as an editor&It leaves the queue\\
 TC-40&Pay with a partner code and open revenue&Sale and commission are listed\\
+TC-41&Open the 46th BCS and start all its questions&Only questions of this exam, 36 seconds each\\
+TC-42&Read a topic while a past BCS set is running&Questions of the running set are hidden until it ends\\
+TC-43&Start the model test as Free, then as Pro&Refused, then 200 questions and 120 minutes\\
+TC-44&Finish one set on two days in a row&The streak says 2, and today has a star\\
+TC-45&Answer a question wrong, later right, and open the leaderboard&Only the right answer counts\\
+TC-46&Tap ``Hide me'' and open the leaderboard with another account&The learner is gone\\
 \end{longtable}}
 \subsection{Automated Testing Strategy}
 \begin{itemize}

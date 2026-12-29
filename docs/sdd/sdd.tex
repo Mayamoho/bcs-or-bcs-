@@ -25,7 +25,7 @@
 % ------------------------------------------------------------------ Cover
 \begin{titlepage}\centering\vspace*{1.2cm}{\large\bfseries\color{blue1}MARKORA SOLUTIONS\par}{Software Engineer Technical Assessment\par}
 \vspace{2.2cm}\rule{\textwidth}{0.5pt}\par\vspace{8pt}{\LARGE\bfseries\color{blue1}BCS or BCS\par}\vspace{4pt}{\color{blue1}AI-Powered BCS Preliminary Online Examination Platform\par}\vspace{6pt}{\Large Software Design Document (SDD)\par}\vspace{8pt}\rule{\textwidth}{0.5pt}\par
-\vspace{1cm}\begin{tabular}{L{3cm}L{8.5cm}}\textbf{Author:}&Abu Kawser\\[4pt]\textbf{Version:}&1.1\\[4pt]\textbf{Status:}&Matches the live system\\[4pt]\textbf{Date:}&28 December 2026\\[4pt]\textbf{Related SRS:}&Version 1.0 (26/12/2026)\\[4pt]\textbf{Stack:}&Next.js + Go + PostgreSQL + Redis (optional) + Docker Compose\\[4pt]\textbf{Repository:}&\repo\end{tabular}\vfill\end{titlepage}
+\vspace{1cm}\begin{tabular}{L{3cm}L{8.5cm}}\textbf{Author:}&Abu Kawser\\[4pt]\textbf{Version:}&1.2\\[4pt]\textbf{Status:}&Matches the live system\\[4pt]\textbf{Date:}&29 December 2026\\[4pt]\textbf{Related SRS:}&Version 1.0 (26/12/2026)\\[4pt]\textbf{Stack:}&Next.js + Go + PostgreSQL + Redis (optional) + Docker Compose\\[4pt]\textbf{Repository:}&\repo\end{tabular}\vfill\end{titlepage}
 \tableofcontents
 % ------------------------------------------------------------------ 1
 \chapter{Team and Project Information}
@@ -107,8 +107,8 @@ billing&Plans, partner codes, checkout, subscription state&plans, coupons, payme
 catalog&Subjects, topics, questions, sources, CSV import, reports&subjects, topics, questions, question\_sources, question\_reports&Publishes a small cached index of question IDs for exam selection\\\addlinespace
 exam&Rules, selection, attempts, saving, marking, expiry&exam\_configs, attempts, attempt\_questions&One engine for all modes; a selector per mode\\\addlinespace
 vault&Missed and marked questions by subject, topic and set&vault\_items, saved\_questions&Listens to finished attempts\\\addlinespace
-insight&Breakdowns, progress, Guess Coach, Marks at Stake&None (reads only)&Pure calculations are separate from SQL\\\addlinespace
-quick&Flashcards, decks, quick games and their daily limits&flashcards, quick\_usage&Leaves out questions of running exams, because a card shows the answer\\\addlinespace
+insight&Breakdowns, progress, Guess Coach, Marks at Stake, streak, leaderboard&None (reads only)&Pure calculations are separate from SQL\\\addlinespace
+quick&Flashcards, decks, quick games and their daily limits, past questions for reading&flashcards, quick\_usage&Leaves out questions of running exams, because a card shows the answer\\\addlinespace
 ai&Explanations, strategies and answers to questions&ai\_explanations, ai\_strategies, ai\_usage&Provider chain with a circuit breaker\\\addlinespace
 admin&Settings, audit log, revenue, funnel&app\_settings, audit\_log, product\_events&Admin screens for other modules live in those modules\\
 \end{longtable}}
@@ -191,7 +191,7 @@ A learner in a Quick Commute Run answers about one question every 36 seconds. Wi
 \draw[ar](us)--node[lab]{1:N}(at);\draw[ar](at)--node[lab]{1:N}(aq);\draw[ar](qu)--node[lab]{1:N}(aq);\draw[ar](to)--node[lab]{1:N}(qu);\draw[ar](su)--node[lab]{1:N}(to);\draw[ar](us)--node[lab]{1:N}(pa);\draw[ar](pa)--node[lab]{1:1}(sb);\draw[ar](co)--node[lab]{1:N}(pa);\draw[ar](pl)--node[lab]{1:N}(sb);\draw[ar](us)--node[lab]{1:N}(vi);\draw[ar](qu)--node[lab]{1:N}(vi);\draw[ar](us)--node[lab]{1:N}(rt);
 \end{tikzpicture}\caption{Main entities and relationships}\end{figure}
 {\small\begin{longtable}{L{2.8cm}L{4.8cm}L{6.4cm}}\caption{Core Database Entities}\\\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endfirsthead\toprule\textbf{Entity}&\textbf{Key Fields}&\textbf{Notes}\\\midrule\endhead\bottomrule\endlastfoot
-users&id, email, password\_hash, target\_bcs, exam\_date, daily\_minutes, target\_score, role, status&UUID keys do not reveal how many users exist\\\addlinespace
+users&id, email, password\_hash, target\_bcs, exam\_date, daily\_minutes, target\_score, on\_board, role, status&UUID keys do not reveal how many users exist\\\addlinespace
 refresh\_tokens&token\_hash, family\_id, used\_at, revoked\_at&One family per login\\\addlinespace
 plans&code, price\_bdt, duration\_days&Whole taka; no fractions are sold\\\addlinespace
 coupons&percent\_off, commission\_percent, max\_redemptions&The partner is a name, not a user\\\addlinespace
@@ -266,7 +266,7 @@ audit\_log $\rightarrow$ users&\textbf{SET NULL}&The record of the action surviv
 \subsection{Enum Constraints}
 {\small\begin{longtable}{L{3.2cm}L{10.9cm}}\caption{PostgreSQL ENUM Types}\\\toprule\textbf{Type}&\textbf{Values}\\\midrule\endfirsthead\bottomrule\endlastfoot
 user\_role&learner, editor, admin\\\addlinespace
-exam\_mode&full\_mock, quick\_run, daily\_practice, past\_bcs, vault\_retry\\\addlinespace
+exam\_mode&full\_mock, quick\_run, daily\_practice, past\_bcs, model\_test, vault\_retry\\\addlinespace
 attempt\_status&in\_progress, submitted, auto\_submitted\\\addlinespace
 payment\_status&pending, succeeded, failed, cancelled\\\addlinespace
 vault\_status&active, mastered\\\addlinespace
@@ -439,7 +439,7 @@ func Mark(answers []Answer, r Rules) Outcome {
 \item The answer must be valid JSON with all fields. Each text has at most 500 characters and only Bangla, Latin or Greek letters. Otherwise the built-in coach answers.
 \item Valid AI answers are stored for everyone. Built-in answers are not stored, so a key added later takes effect at once.
 \end{enumerate}
-\textbf{Sources.} Each explanation carries pages where the learner can check and deepen the answer. They come from \texttt{question\_sources} and not from the model, because models invent addresses. For the 396 seeded questions a script opened each page and searched it for the answer. Questions without a source offer a search in Banglapedia and Wikipedia.
+\textbf{Sources.} Each explanation carries pages where the learner can check and deepen the answer. They come from \texttt{question\_sources} and not from the model, because models invent addresses. For the seeded questions a script opened each page and searched it for the answer. Questions without a source offer a search in Banglapedia and Wikipedia.
 
 \textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the goal and the marks needed each week, the habits that cost marks, the weak subjects with their topics, and seven days of steps that fill the minutes the learner has. Gemini receives this plan and writes only the headline, a short letter, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
 
@@ -481,6 +481,19 @@ The Progress page draws the score on Dhaka's metro line 6 with ten marks from st
 \item On the Free plan one \texttt{INSERT ... ON CONFLICT ... WHERE} statement raises the counter only below the limit, so parallel requests cannot pass it.
 \item A game loads 40 questions with one request and runs in the browser. Nothing of it changes results or averages.
 \end{enumerate}
+\section{Flow 10: Question Bank, Streak and Leaderboard}
+\flow{A learner opens one past exam or one topic.}
+\begin{enumerate}
+\item \texttt{PastBank} counts the questions by exam, by subject and by topic, and how many of them the learner has answered right once. It works on the cached index of question IDs, so it needs one database query.
+\item A timed set uses the engine of every other exam. The selector gets only the questions of this exam or topic. With \texttt{all} it takes every question of the exam, and the time grows with the number of questions.
+\item For reading, \texttt{Study} returns pages of questions with answers in a fixed order. Questions of a running exam are left out until it ends.
+\end{enumerate}
+\textbf{Streak.} A day counts when it has a finished exam, ten flashcards or a quick game. \texttt{Streak} counts the days in a row up to today or yesterday, because today is not over yet.
+
+\textbf{Leaderboard.} The list of a week or a month is one SQL query over the finished exams of this time. For each learner and question it keeps only the latest answer (\texttt{DISTINCT ON}) and adds the marks of its exam. This has three effects: repeating a known question brings nothing, correcting a mistake brings points, and blind guessing costs points. Names are shortened in the API, before they reach a browser. Learners with \texttt{on\_board = false}, blocked accounts and staff are left out.
+
+\textbf{Performance.} The list is the same for everybody, so it is calculated once a minute and cached. The partial index on \texttt{attempts (submitted\_at)} finds the exams of the week. For a very large number of learners the next step is a table with points per learner and week, written by an observer when an exam ends.
+
 % ------------------------------------------------------------------ 6
 \chapter{Security and Access Design}
 \section{Authentication Approach}

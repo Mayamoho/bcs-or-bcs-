@@ -79,15 +79,15 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | POST | `/demo/check` (public) | `{answers: [{id, selected_option}]}` | marks 1 to 10 of them with explanations. Nothing is stored |
 | GET | `/subjects` | | subjects with topics and question counts |
 | GET | `/exams` | | every mode with rules, `remaining_today`, `pro_only`, `running_attempt_id` |
-| GET | `/past-papers` | | the past exams, newest first: `[{bcs_no, questions, right}]` |
-| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?, bcs_no?}` | 201 `{id}`, or 200 with the exam that runs already |
+| GET | `/question-bank` | | past questions in two orders: `papers` (`bcs_no`, newest first) and `subjects` with their `topics`, each with `questions` and `right` (answered right once) |
+| POST | `/attempts` | `{mode, subject_id?, topic_id?, set?, bcs_no?, all?}` | 201 `{id}`, or 200 with the exam that runs already |
 | GET | `/attempts/{id}` | | questions, saved answers and `remaining_ms` |
 | PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
 | POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
 | GET | `/attempts` | | finished exams |
 | GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
 
-`mode` is `full_mock`, `quick_run`, `daily_practice`, `past_bcs` or `vault_retry`. `subject_id` and `topic_id` work with all but the first two. `bcs_no` works with `past_bcs` and chooses one exam. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
+`mode` is `full_mock`, `quick_run`, `model_test`, `daily_practice`, `past_bcs` or `vault_retry`. `subject_id` and `topic_id` work with the last three. `bcs_no` works with `past_bcs` and chooses one exam; with `all: true` the set holds every question of that exam. A past BCS set for a topic has only questions of this topic. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
 
 While an exam runs, the API sends **no** correct answers and no explanations.
 
@@ -108,12 +108,17 @@ A change describes the whole state of one question. `client_seq` grows with each
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, `habits`, Guess Coach. `marks_at_stake` is what is missing to full marks, so with the projection it adds up to the marks of all practised subjects |
+| GET | `/streak` | `{current, longest, total, today, week, next, badges}`. `week` has seven days from Saturday to Friday. A finished exam, ten flashcards or a quick game make a day count |
+| GET | `/leaderboard?period=&target_bcs=` | `{period, from, to, learners, rows, me, gap}`. `period` is `week`, `last` or `month`; `target_bcs` shows only learners of one batch. `rows` holds up to 50 learners with a short name, `me` is always the own row or `null`, `gap` the points to the next place |
+| PUT | `/me/board` | send `{show}` to join or leave the leaderboard |
 | GET | `/vault/shelves` | the vault per subject and topic, and the size of each set |
 | GET | `/vault?status=active&subject_id=&topic_id=&set=` | questions with answer, sources and `correct_streak`. `status` may be `mastered` |
 | DELETE | `/vault/saved/{question_id}` | removes a mark |
 | POST | `/questions/{id}/report` | send `{reason, note}`. `reason` is `wrong_answer`, `typo`, `outdated` or `unclear` |
 
 Sets of the vault: `stubborn` (missed three times or more), `almost` (one right answer missing), `skipped` (never answered), `old` (not seen for a week), `saved` (marked for review in an exam).
+
+**Points of the leaderboard.** For each question only the latest answer in the period counts, with the marks of its exam: +1 or −0.5. Empty answers count nothing. The list is calculated once a minute and shared by everybody.
 
 ## Quick practice
 
@@ -124,6 +129,7 @@ Sets of the vault: `stubborn` (missed three times or more), `almost` (one right 
 | POST | `/cards/{question_id}` | send `{known}`. Answers `{box, days, left_today}`; `days` is the time until the card comes back |
 | GET | `/cards/summary` | `{boxes, due, reviewed_today, cards_left, rounds_left}` |
 | POST | `/quick/rounds` | 40 mixed questions with their answers for one quick game |
+| GET | `/study?bcs_no=&subject_id=&topic_id=&page=&size=` | past BCS questions with answers for reading, always in the same order. No daily limit |
 
 `null` for a rest means "no limit". Questions of an exam that is running at the moment are left out, because a card shows the answer. Quick practice never changes results or averages.
 

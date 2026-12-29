@@ -37,7 +37,10 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees. **`web/src/lib/stats.ts`** holds the calculations of the result, progress and coach pages (`route` finds the easiest way to a target), and **`web/src/lib/bangla.ts`** the Bangla calendar and the metro stations.
 15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the mini exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
 16. **`api/internal/modules/quick/service.go`**: flashcards and quick games. `choose` puts a deck together, `Review` moves a card to another box. The screens are `cards-page.tsx`, `rapid-page.tsx` and `match-page.tsx`, their rules `web/src/lib/quick.ts`.
-17. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
+17. **`exam/service.go`, `PastBank`** sorts the past questions by exam and by topic, and **`quick/study.go`** returns them for reading. The screens are `past-page.tsx` (folders and topics) and `past-set.tsx` (one exam or one topic).
+18. **`insight/streak.go`** and **`insight/board.go`**: days in a row and the leaderboard. `listPlayers` holds the rule of the points in one SQL statement. The screens are `streak-page.tsx` and `board-page.tsx`.
+19. **`web/src/components/blocks.tsx`**: the colour blocks of the design. `shell.tsx` holds the menus, `features.ts` the text of the Features page.
+20. **`api/internal/app/app_test.go`**: reads like a list of promises. Start here to see what must never break.
 
 ## Questions a reviewer may ask
 
@@ -45,7 +48,13 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 
 **When does a flashcard come back?** After 1, 2, 4, 8 or 16 days, depending on its box (Leitner system). A known card moves one box up, a forgotten one goes back to box 1. A second look on the same day does not move it up, because that only tests short-term memory.
 
-**Can flashcards be used to cheat in an exam?** No. The questions of all running exams of a learner are left out of cards and games. `TestCardsKeepARunningExamSecret` checks this.
+**Can flashcards or the reading pages be used to cheat in an exam?** No. The questions of all running exams of a learner are left out of cards, games and reading pages. `TestCardsKeepARunningExamSecret` and `TestStudyShowsAnswersButNeverOfARunningExam` check this.
+
+**How are the points of the leaderboard counted, and is that fair?** For each question only the latest answer of the week counts, with the marks of its exam (`DISTINCT ON` in `insight/board.go`). Repeating a known question brings nothing, a corrected mistake brings 1.5 marks. The week starts on Saturday in Dhaka. Equal points share a place.
+
+**Will the leaderboard stay fast with many learners?** The list is calculated once a minute and kept in the cache, so 10,000 visitors cost one query. The index `idx_attempts_finished` finds the exams of the week. The next step for a very large number of learners is a table with points per learner and week, filled in `OnAttemptFinished`.
+
+**What do other learners see of me?** The first name and an initial (`shortName`), the target BCS and the points. Never an ID, an email address or the full name. `PUT /me/board` hides a learner.
 
 **Why do the sources not come from the AI?** A model may write an address that looks right and does not exist. People chose our pages, and a script opened every one and searched it for the answer. The explanation says so.
 
@@ -90,12 +99,15 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 | Add a set to the vault | 1. a name in `contracts.go` 2. a case in `entry.in` and the lists in `vault/shelves.go` 3. `VAULT_SETS` in `types.ts` 4. title and text in `i18n.ts` |
 | Start in English instead of Bangla | `current` and `useText` in `web/src/lib/i18n.ts` |
 | Add sources to a question | No code: Admin > Questions > Edit. For the question files: `api/seed/sources.csv` |
-| Add a field to the profile | 1. a new migration with the next free number, now `00008_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
+| Add a field to the profile | 1. a new migration with the next free number, now `00010_….sql` 2. `identity/repository.go` 3. `service.go` (validation) 4. `types.ts` 5. `me-page.tsx` |
 | Add a route | a method in `handler.go`, one line in `Private` or `Admin` of the same file. The permission test covers it by itself |
 | Change a text | `web/src/lib/i18n.ts`, in English and Bangla. TypeScript reports a missing translation |
-| Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value. Yellow (`marker`) shows the next step, so use it rarely |
+| Change a colour | the tokens at the top of `web/src/app/globals.css`. Each has a light and a dark value. Yellow (`marker`) shows the next step, so use it rarely. The bright blocks are `.tone-lime`, `.tone-sky` and so on, and `row` in `blocks.tsx` gives them their order |
+| Change what makes a day count for the streak | `activeDays` in `insight/repository.go`; the badges are `milestones` in `insight/streak.go` and `steps` in `streak-page.tsx` |
+| Change the points of the leaderboard | `listPlayers` in `insight/board.go`, then `TestLeaderboard` |
+| Add a feature to the Features page | one entry in `web/src/lib/features.ts` in both languages |
 | Change where Back leads | `parentOf` in `web/src/lib/back.ts`; the test next to it lists all pages |
-| Change a daily limit | no code: log in as admin, page "Exam rules and limits". The start values are in `api/migrations/00005_free_limits.sql` |
+| Change a daily limit | no code: log in as admin, page "Exam rules and limits". The start values are in `api/migrations/00005_free_limits.sql` and `00009_board_and_model_test.sql` |
 | Add a payment provider | a new type with the `Gateway` interface in `billing/service.go` |
 | Change what Gemini is told | the rules at the top of `ai/gemini.go`. Raise `explainVersion` or `planVersion`, so stored answers are written again |
 | Change the waiting times of flashcards | `wait` in `quick/service.go` and `DAYS` in `play-page.tsx` |

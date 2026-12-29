@@ -2,14 +2,15 @@
 
 [![CI](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml/badge.svg)](https://github.com/Mayamoho/bcs-or-bcs-/actions/workflows/ci.yml)
 
-A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, and meet their mistakes again in the **Mistake Vault** until they master them. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
+A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, practise what **19 past BCS exams** asked, and meet their mistakes again in the **Mistake Vault** until they master them. A **streak** and a weekly **leaderboard** keep them going. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
 ![The first page, home and the 200 marks of the real exam in light mode, a flashcard and the findings of the coach in dark mode, on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
 | **Live app** | <https://bcs-or-bcs.vercel.app> |
-| **Live walkthrough** | <https://bcs-or-bcs.vercel.app/#walkthrough>: a two-minute film as visitor, Free learner, Pro learner and admin |
+| **Live walkthrough** | <https://bcs-or-bcs.vercel.app/walkthrough>: a two-minute film as visitor, Free learner, Pro learner and admin |
+| **All features** | <https://bcs-or-bcs.vercel.app/features>: one page with everything the app can do, and who can use it |
 | **Try it without an account** | random questions on the first page, and a [mini exam](https://bcs-or-bcs.vercel.app/try) of 10 questions |
 | **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
 | **Documents** | [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
@@ -88,10 +89,13 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 **Our own additions**
 
 - **Made for Bangladesh.** The app speaks Bangla first and English on one tap. It shows the Bangla date and a proverb for each day. Its scale for the expected score is Dhaka's metro line 6: ten marks from station to station, up to the learner's own target.
-- **One yellow thing at a time.** The app looks like a study desk: blue like a ballpoint pen, and one highlighter yellow. The two are opposite colours, so the eye goes to the yellow first. Yellow shows what to do next, where you are and what you have marked. Everything else stays quiet. Mint and red only say right and wrong, always with a word, a sign or stripes. Outlines are thick and shadows hard (neobrutalism), so buttons are easy to find in sunlight.
+- **Colour blocks with a system.** Thick black outlines, hard slanted shadows and one bright colour for each part of the app: folders for the past exams, stairs, suns and flowers as simple shapes (neobrutalism). Two rules keep it calm. Yellow buttons show what to do next, and there is one on a screen. Green and red only say right and wrong, always with a word, a sign or stripes. On a phone, a round bar near the thumb leads to the main pages, and "More" shows all others.
 - **Light and dark.** One tap changes the theme. Until then the app follows the phone.
 - **Back works everywhere.** Every page has a Back button that opens the page before it, like the one of the phone. A running exam asks first, and Home then offers to continue it.
-- **Past BCS practice.** 200 facts that the 38th to 50th BCS asked, as a mix, by subject or one exam at a time. We wrote every question, its options and its explanation ourselves, see [licence and sources](#licence-and-sources).
+- **A question bank by exam and by topic.** 845 questions about facts that the 27th to 50th BCS asked, from 2005 to 2026. Open one exam or one topic, practise 20 questions or the whole set against the clock, or read them with answers, an everyday example and sources. Reading has no daily limit. We wrote every question, its options and its explanation ourselves, see [licence and sources](#licence-and-sources).
+- **The real length.** The BCS 200 Model Test has 200 questions in two hours with exactly the marks of the official syllabus.
+- **Streak and badges.** Every day with a finished set, ten flashcards or a quick game counts. The page shows this week, the longest streak and eight badges, and the sentence for friends is one tap away.
+- **A fair leaderboard.** It starts again every Saturday. For each question only the latest answer counts, with the marks of the exam, so repeating brings nothing and correcting a mistake does. Others see a first name and an initial, and everybody can hide.
 - **Flashcards and quick games.** Cards come back after 1, 2, 4, 8 and 16 days, and a forgotten card starts again. The 60-second round asks "is this the right answer?", and "Match the pairs" runs against the clock. All three can be played with a thumb or the keyboard.
 - **If the exam were today.** The app estimates the score in the real 200-mark exam from the last 20 exams, with an honest range.
 - **Where your 200 marks go.** One square for each mark of the real exam: mint for a mark you get, red stripes for one you lose. The subject that costs the most comes first.
@@ -116,11 +120,12 @@ The brief leaves some points open. These are our decisions:
 | Open point | What we assumed |
 |---|---|
 | Pass mark | 50%. The Public Service Commission publishes no fixed mark for the Preliminary, so an admin can change it. |
-| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam, five sets of ten questions, one past BCS set of 20, 20 flashcards and five quick games a day. The day ends at midnight in Dhaka. |
+| "Limited daily practice" (Free) | Three Quick Commute Runs, one Full Mock Exam, five sets of ten questions, five past BCS sets, 20 flashcards and five quick games a day. Reading past questions has no limit. The day ends at midnight in Dhaka. |
 | Full mock tests are part of Pro | Pro has no limit. Free gets one a day, because learners decide for Pro after they have felt a real exam. An admin can set this number to 0 on the page "Exam rules and limits", and full mocks are Pro only again. |
 | "Basic results" (Free) | Score, subjects and every answer with its explanation. Topics, progress over time, the target planner and Guess Coach belong to Pro. |
-| Past BCS questions | The brief names no past papers. The original papers are not free to copy, so we test the same facts in our own words. |
+| Past BCS questions | The brief names no past papers. The original papers are not free to copy, so we test the same facts in our own words. Papers until the 34th BCS had 100 questions, since the 35th they have 200. The special exams for doctors and teachers are left out. |
 | "Until mastered" | Two correct answers in a row. One lucky guess is not enough. |
+| Leaderboard | A learner is shown with a first name and an initial and can leave at any time. Staff accounts never appear. |
 | Questions of a mock | Spread over the subjects like the marks in the official 200-mark syllabus. Questions the learner has seen least come first. |
 | Fewer than 100 questions | We added sample questions, see [the seed command](#the-seed-command). With too few questions the exam gets shorter, and so does its time. |
 | Score below zero | The score is shown as it is, for example −8. The percentage stops at 0. |
@@ -202,7 +207,9 @@ The API speaks JSON under `/api/v1`. The [API reference](docs/API.md) describes 
 | `GET /plans`, `POST /checkout`, `POST /checkout/{id}/complete` | plans and simulated payment |
 | `GET /exams`, `POST /attempts`, `PATCH /attempts/{id}/answers`, `POST /attempts/{id}/submit` | start an exam, save answers, finish it |
 | `GET /attempts/{id}/result`, `GET /analytics/overview` | results and progress |
-| `GET /vault/shelves`, `GET /vault`, `GET /past-papers`, `GET /cards` | Mistake Vault, past BCS facts, flashcards |
+| `GET /vault/shelves`, `GET /vault`, `GET /cards` | Mistake Vault, flashcards |
+| `GET /question-bank`, `GET /study` | past questions by exam and topic, reading with answers |
+| `GET /streak`, `GET /leaderboard`, `PUT /me/board` | days in a row, the best of a week, hide me |
 | `POST /ai/explain`, `/ai/study-strategy`, `/ai/ask` | AI for Pro learners |
 | `/admin/...` | questions, subjects, topics, users, subscriptions, results, rules, limits, plans |
 
@@ -215,9 +222,12 @@ Every error has the same form: `{"error": {"code", "message", "fields", "request
 | Quick Commute Run | 3 a day | unlimited |
 | Full Mock Exam | 1 a day | unlimited |
 | Daily Practice (10 questions) | 5 a day | unlimited |
-| Past BCS Practice (20 questions) | 1 a day | unlimited |
+| Past BCS Practice (20 questions or a whole exam) | 5 a day | unlimited |
+| Reading past questions with answers | unlimited | unlimited |
+| BCS 200 Model Test | no | unlimited |
 | Flashcards, quick games | 20 cards and 5 games a day | unlimited |
 | Mistake Vault | collects mistakes | retry until mastered |
+| Streak, badges, leaderboard | yes | yes |
 | Results | score, subjects, all answers | also topics, lost marks, target planner, Guess Coach |
 | AI: explanations, study plan, Ask the coach | no | 30 requests a day |
 
@@ -308,7 +318,7 @@ All variables are explained in [`api/.env.example`](api/.env.example) and [`web/
 
 - **50 questions** were supplied by MARKORA SOLUTIONS for this assessment.
 - **146 sample questions** were written for this project. They are not copied from past papers or books. Facts such as dates and rules are common knowledge, and the same fact may appear in a real exam.
-- **200 past BCS questions** test facts that the 38th to 50th BCS asked. The wording, the options, the explanations and the examples are our own, and the app says so. The original papers are not part of the app. A licensed set can be added with the CSV import on the Questions page; the column `bcs_no` holds the number of the exam.
+- **845 past BCS questions** test facts that the 27th to 50th BCS asked. The wording, the options, the explanations and the examples are our own, and the app says so. The original papers are not part of the app. A licensed set can be added with the CSV import on the Questions page; the column `bcs_no` holds the number of the exam.
 - The fonts Hind Siliguri and Baloo Da 2 use the SIL Open Font License.
 
  This is an independent practice app and is not connected with the Bangladesh Public Service Commission.
