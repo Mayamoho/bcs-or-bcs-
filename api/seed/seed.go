@@ -26,6 +26,7 @@ var Examples []byte
 
 // Sources holds web pages that confirm the answers. A script opened every page and looked
 // for the answer in its text (28 and 29 December 2026).
+// 586 of the 1,041 questions have such a page.
 //
 //go:embed sources.csv
 var Sources []byte

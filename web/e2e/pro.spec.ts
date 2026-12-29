@@ -54,8 +54,9 @@ test("Pro turns mistakes into mastered questions", async ({ page }) => {
     await call(page.request, "POST", `/attempts/${id}/submit`, { changes: exam.questions.map((q) => answer(q.position, key.get(q.id)!)) });
   };
   await solve(page.url().split("/").pop()!);
-  // each retry takes the questions that wait longest, so two rounds through the vault master them
-  while ((await call<VaultPage>(page.request, "GET", "/vault?status=active")).mastered === 0) {
+  // each retry takes the questions that wait longest, so two rounds through the vault master all of
+  // them; then every topic holds a mastered question, whichever questions the exam had
+  while ((await call<VaultPage>(page.request, "GET", "/vault?status=active")).active > 0) {
     await solve((await call<{ id: string }>(page.request, "POST", "/attempts", { mode: "vault_retry" })).id);
   }
   await page.goto("/vault");
