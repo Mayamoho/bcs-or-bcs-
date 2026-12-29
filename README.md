@@ -4,7 +4,7 @@
 
 A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute **Quick Commute Run** with one thumb, sit a **100-question mock** with real negative marking, practise what **19 past BCS exams** asked, and meet their mistakes again in the **Mistake Vault** until they master them. A **streak** and a weekly **leaderboard** keep them going. An **AI Coach** explains missed questions with everyday examples and plans the next seven days, in Bangla or English.
 
-![The first page, home and the 200 marks of the real exam in light mode, a flashcard and the findings of the coach in dark mode, on a phone](docs/screenshots/phone.png)
+![The first page, home and the question bank by exam in light mode, the leaderboard and the streak in dark mode, on a phone](docs/screenshots/phone.png)
 
 | | |
 |---|---|
@@ -102,7 +102,7 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 - **The easiest way to a target.** Choose the marks you want. The app says how many of ten questions each subject needs: "English: now 6 of 10, needed 8 of 10, +9 marks".
 - **Topics in plain groups.** Study these first, practise these more, you know these, and too early to say. A study calendar and the work for today complete the page.
 - **Marked questions stay.** "Mark for Review" keeps a question in the vault after the exam, also when the answer was right.
-- **Checked sources.** 459 pages confirm the answers of 390 of our 396 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer.
+- **Checked sources.** 639 pages confirm the answers of 586 of our 1,041 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer. The answers of the other past BCS questions were compared with published answer keys.
 - **Try before you sign up.** The first page starts every visit with another question of the supplied dataset and explains each answer. `/try` is a real five-minute exam with ten questions, one from each subject. Nothing is stored.
 - **Guess Coach.** Tap "I'm guessing" while you answer. The app measures whether *your* guesses win or lose marks. With −0.5 per wrong answer, guessing pays only above one in three.
 - **A coach that knows you.** It measures speed, empty answers, marks lost to wrong answers, repeated mistakes and regular work, and says what to do about each. The plan has steps with minutes and start buttons. Our code calculates every number; Gemini only writes the text.
@@ -275,12 +275,13 @@ cd api && go test ./...          # unit, architecture and integration tests
 cd web && npm test               # exam logic, offline answers, translations
 cd web && npx playwright test    # a real browser on a phone and a desktop screen
 node deploy/load-test.mjs        # 100 learners at the same time
+node deploy/load-test.mjs 300 model_test   # stress test: 300 learners, 200 questions each
 ```
 
 - The integration tests use the real router and a real PostgreSQL. Set `TEST_DATABASE_URL=postgres://bcs:bcs@localhost:5433/bcs?sslmode=disable` while `devdb` runs; without it they are skipped.
 - One test walks through **every** route and checks it as a visitor, learner and editor, so a new route without protection fails the build.
 - The browser tests need the running app. They cover the pages for visitors, registration, a full exam with a refresh, lost connection, time running out, payment, vault, AI, all admin pages, WCAG AA accessibility and keyboard use.
-- Load test on one laptop with a local database, 100 learners in a 100-question mock at the same time: 95% of the answers were saved in under 20 ms, 95% of the exams started in under 50 ms, and nobody saw an error. The free servers are slower, mostly because of the distance.
+- Load test on one laptop with a local database. 300 learners started the 200-question BCS Model Test together and each saved an answer every half second, 12,000 in total. 95% of the answers were saved in under 70 ms and 95% of the exams started in under 90 ms. Afterwards all of them opened their result, streak, leaderboard and question bank, 95% in under 40 ms. Nobody saw an error. The free servers are slower, mostly because of the distance.
 - [GitHub Actions](.github/workflows/ci.yml) runs these tests, except the load test, on each push, scans for known vulnerabilities, and starts the Docker system with two API copies.
 
 ## Project structure
