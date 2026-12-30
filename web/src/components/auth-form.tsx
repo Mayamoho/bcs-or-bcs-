@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { safeNext } from "@/lib/session";
@@ -19,6 +19,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const cache = useQueryClient();
   const isNew = mode === "register";
+  const [visible, setVisible] = useState(false);
   // sends the form; the API answers with the user and sets the session cookies
   const send = useMutation({
     mutationFn: (form: Record<string, unknown>) => api<User>(`/auth/${mode}`, "POST", form),
@@ -44,7 +45,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {/* only new accounts need a name and a target BCS */}
           {isNew && <Field label={t("name")} name="name" autoComplete="name" required error={fieldError(send.error, "name")} />}
           <Field label={t("email")} name="email" type="email" autoComplete="email" inputMode="email" required error={fieldError(send.error, "email")} />
-          <Field label={t("password")} name="password" type="password" autoComplete={isNew ? "new-password" : "current-password"} required hint={isNew ? t("pwRule") : undefined} error={fieldError(send.error, "password")} />
+          <Field label={t("password")} name="password" type={visible ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} required hint={isNew ? t("pwRule") : undefined} error={fieldError(send.error, "password")} />
+          <button type="button" className="min-h-11 justify-self-start font-medium text-link underline" onClick={() => setVisible(!visible)}>
+            {t(visible ? "hideSecret" : "showSecret")}
+          </button>
           {isNew && (
             <Select label={t("bcs")} name="target_bcs" defaultValue={52}>
               {bcsBatches.map((b) => (

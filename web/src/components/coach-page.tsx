@@ -26,7 +26,20 @@ export function CoachPage() {
   return (
     <>
       <h1>{t("coachTitle")}</h1>
-      <div className="mt-4 grid grid-cols-1 gap-12">
+      <div className="mt-4 grid grid-cols-1 gap-8">
+        <section className="box p-5">
+          <h2>{t("coachStart")}</h2>
+          <p className="mt-1 max-w-prose text-soft">{t("coachTip")}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <LinkButton kind="quiet" href="/search?read=1">{t("studyNow")}</LinkButton>
+            {plan.data?.is_pro && (
+              <>
+                <a href="#plan" className="inline-flex min-h-11 items-center font-medium text-link underline">{t("coachPlan")}</a>
+                <a href="#ask" className="inline-flex min-h-11 items-center font-medium text-link underline">{t("coachAsk")}</a>
+              </>
+            )}
+          </div>
+        </section>
         <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
           <Missions lead />
           {me.data && <GoalForm user={me.data} onSaved={() => setNewGoal(true)} />}
@@ -38,7 +51,7 @@ export function CoachPage() {
               <ProLock text={t("lockCoach")} />
             ) : (
               <>
-                <AskCoach />
+                <div id="ask" className="scroll-mt-4"><AskCoach /></div>
                 {/* one plan per person and language */}
                 {me.data && <Week key={`${me.data.id}-${lang}`} user={me.data.id} newGoal={newGoal} onMade={() => setNewGoal(false)} />}
               </>
@@ -75,7 +88,7 @@ function Week({ user, newGoal, onMade }: { user: string; newGoal: boolean; onMad
   return (
     <div className="grid grid-cols-1 gap-12">
       <section>
-        <h2 className="text-3xl">{t("weekPlan")}</h2>
+        <h2 id="plan" className="scroll-mt-4 text-3xl">{t("weekPlan")}</h2>
         <p className="mt-1 mb-4 max-w-prose text-soft">{t("coachIntro")}</p>
         {noData ? (
           <div className="grid justify-items-start gap-4">
@@ -95,8 +108,8 @@ function Week({ user, newGoal, onMade }: { user: string; newGoal: boolean; onMad
         )}
         {saved && <Letter plan={saved} />}
       </section>
+      {saved && <Days key={saved.made} plan={saved} onToggle={toggle} />}
       {saved && <Findings items={saved.answer.content.findings} />}
-      {saved && <Days plan={saved} onToggle={toggle} />}
       {saved && <Weaknesses strategy={saved.answer.content} />}
     </div>
   );
@@ -114,10 +127,10 @@ function Letter({ plan }: { plan: SavedPlan }) {
         <Meter share={s.goal.now / s.goal.target} label={s.goal.text} className="mt-4 h-6!" />
         <p className="mt-1 flex justify-between gap-4">
           <span>
-            {t("yourStation")}: <b>{n(Math.round(s.goal.now))}</b>
+            {t("planNow")}: <b>{n(Math.round(s.goal.now))}</b>
           </span>
           <span>
-            {t("goalStation")}: <b>{n(s.goal.target)}</b>
+            {t("wantMarks")}: <b>{n(s.goal.target)}</b>
           </span>
         </p>
         <p className="mt-3 text-sm text-soft">
@@ -265,6 +278,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                   <Meter share={w.accuracy ?? 0} label={t("accuracy", { n: percent(w.accuracy ?? 0) })} className="mt-1" />
                 </div>
                 <p className="max-w-prose">{w.detail}</p>
+                <LinkButton kind="quiet" href={`/search?subject=${w.subject_id}`}>{t("studySubject")}</LinkButton>
                 {w.topics.length > 0 && (
                   <div>
                     <p className="font-semibold">{t("weakTopics")}</p>

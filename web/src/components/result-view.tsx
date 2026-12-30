@@ -42,6 +42,7 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
     setOnly(subjectId);
     scroll("review");
   };
+  const focus = [...result.subjects].sort((a, b) => b.wrong + b.skipped - a.wrong - a.skipped)[0];
   const tabs: [keyof typeof lists, string][] = [["missed", t("showWrong")], ["all", t("showAll")]];
   if (lists.marked.length) tabs.push(["marked", `${t("showMarked")} ${n(lists.marked.length)}`]);
   if (lists.guessed.length) tabs.push(["guessed", `${t("showGuessed")} ${n(lists.guessed.length)}`]);
@@ -58,6 +59,16 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
             </a>
           ))}
         </nav>
+        {!forAdmin && focus && lists.missed.length > 0 && (
+          <div className="mt-3 rounded-lg bg-sheet p-4">
+            <h2 className="text-xl">{t("nextStep")}</h2>
+            <p className="mt-1">{t("focusNext", { s: subject(focus), n: focus.wrong + focus.skipped })}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-5">
+              <button className="min-h-11 font-medium text-link underline" onClick={() => see(focus.subject_id)}>{t("reviewThese")}</button>
+              <LinkButton kind="quiet" href={`/search?subject=${focus.subject_id}`}>{t("studySubject")}</LinkButton>
+            </div>
+          </div>
+        )}
         <Sheet review={review} onPick={jump} />
         {/* Learners read how many questions went to their vault. Admins do not need this. */}
         {lists.missed.length > 0 && !forAdmin && (

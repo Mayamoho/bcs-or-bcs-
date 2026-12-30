@@ -11,13 +11,18 @@ import { useText } from "@/lib/i18n";
 import { useChallenges, useExams, useSubjects } from "@/lib/session";
 import type { Challenge, ChallengeBoard, ChallengeRow, Invitation } from "@/lib/types";
 import { Badge, Shape, toneAt, toneClass } from "./blocks";
+import { QuestionCount } from "./question-count";
 import { ShareButton } from "./share";
 import { Button, cx, FormError, LimitError, LinkButton, Load, Select } from "./ui";
 
 /** "10 questions, 6 minutes, All subjects" */
 export function useFacts() {
-  const { t, subject } = useText();
-  return (c: Invitation) => `${t("challengeFacts", { q: c.questions, m: Math.round(c.seconds / 60) })}, ${c.subject ? subject(c) : t("anySubject")}`;
+  const { t, subject, lang, n } = useText();
+  return (c: Invitation) => {
+    const topics = lang === "bn" ? c.topics_bn || c.topics : c.topics;
+    const duration = c.seconds % 60 ? t("challengeSeconds", { m: Math.floor(c.seconds / 60), s: c.seconds % 60 }) : `${n(c.seconds / 60)} ${t("minutes")}`;
+    return [`${n(c.questions)} ${t("questions")}`, duration, c.subject ? subject(c) : t("anySubject"), topics].filter(Boolean).join(" · ");
+  };
 }
 
 /** The first page: a new challenge, and the list of old ones. */
@@ -51,13 +56,22 @@ export function ChallengePage() {
 
 /** Chooses a subject and makes a new challenge. */
 function Maker() {
-  const { t, subject } = useText();
+  const { t, subject, topic } = useText();
   const router = useRouter();
   const cache = useQueryClient();
   const subjects = useSubjects().data ?? [];
   const [only, setOnly] = useState(0);
+  const [ids, setIds] = useState<number[]>([]);
+  const [requested, setRequested] = useState<number>();
+  const rule = useExams().data?.find((x) => x.mode === "challenge");
+  const selected = subjects.find((s) => s.id === only);
+  const topics = selected?.topics?.filter((x) => x.questions > 0) ?? [];
+  const available = ids.length ? topics.filter((x) => ids.includes(x.id)).reduce((sum, x) => sum + x.questions, 0)
+    : selected?.questions ?? subjects.reduce((sum, x) => sum + x.questions, 0);
+  const count = Math.min(available, requested ?? rule?.question_count ?? 10, 100);
+  const seconds = rule ? Math.max(60, Math.floor(rule.duration_seconds * count / rule.question_count)) : 0;
   const make = useMutation({
-    mutationFn: () => api<{ code: string }>("/challenges", "POST", { subject_id: only }),
+    mutationFn: () => api<{ code: string }>("/challenges", "POST", { subject_id: only, topic_ids: ids, count }),
     onSuccess: ({ code }) => {
       void cache.invalidateQueries({ queryKey: ["challenges"] });
       router.push(`/challenge/${code}`);
@@ -69,15 +83,31 @@ function Maker() {
         <Shape name="sun" className="absolute -top-10 -right-10 size-36 sm:size-48" fill="#ffb155" />
         <h2 className="relative pr-24 text-3xl">{t("challengeNew")}</h2>
         <div className="relative grid max-w-md gap-4">
-          <Select label={t("subject")} value={only} onChange={(e) => setOnly(Number(e.target.value))}>
+          <Select label={t("subject")} value={only} onChange={(e) => { setOnly(Number(e.target.value)); setIds([]); }}>
             <option value={0}>{t("anySubject")}</option>
-            {subjects.filter((s) => s.questions >= 10).map((s) => (
+            {subjects.filter((s) => s.questions > 0).map((s) => (
               <option key={s.id} value={s.id}>
                 {subject(s)}
               </option>
             ))}
           </Select>
-          <Button busy={make.isPending} onClick={() => make.mutate()} className="justify-self-start">
+          {topics.length > 0 && (
+            <details className="rounded-lg border border-white/40 px-3">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{t("studyTopics")} · {ids.length ? ids.map((id) => topic(topics.find((x) => x.id === id) ?? {})).join(", ") : t("allTopics")}</summary>
+              <p className="mb-2 text-sm">{t("pickTopics")}</p>
+              <div className="max-h-64 overflow-y-auto pb-2">
+                {topics.map((x) => (
+                  <label key={x.id} className="flex min-h-11 items-center gap-3 px-1">
+                    <input className="size-5" type="checkbox" checked={ids.includes(x.id)} onChange={() => setIds(ids.includes(x.id) ? ids.filter((id) => id !== x.id) : [...ids, x.id])} />
+                    {topic(x)}
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
+          {available > 0 && <QuestionCount max={Math.min(100, available)} value={count} onChange={setRequested} />}
+          <p role="status">{t("availableCount", { n: available })} · {t("challengeSeconds", { m: Math.floor(seconds / 60), s: seconds % 60 })}</p>
+          <Button disabled={!count || !rule} busy={make.isPending} onClick={() => make.mutate()} className="justify-self-start">
             {t("challengeMake")}
           </Button>
           <FormError error={make.error} />
@@ -148,7 +178,7 @@ function Board({ board: b }: { board: ChallengeBoard }) {
           </div>
           <div className="relative flex flex-wrap items-start gap-4">
             {!b.finished && (b.open || b.attempt_id) && <Play board={b} />}
-            {b.open && <ShareButton kind={b.finished ? "main" : "quiet"} text={t("challengeText")} path={`/c/${b.code}`} label={t("challengeSend")} />}
+            {b.open && <ShareButton kind={b.finished ? "main" : "quiet"} text={`${facts(b)}. ${t("challengeText")}`} path={`/c/${b.code}`} label={t("challengeSend")} />}
             {(b.finished || !b.open) && (
               <LinkButton href="/challenge" kind={b.open ? "quiet" : "main"}>
                 {t(b.finished && !b.is_mine ? "challengeRival" : "challengeNew")}

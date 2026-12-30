@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { useMe } from "@/lib/session";
 import type { Board, BoardRow, Period, User } from "@/lib/types";
-import { Go, Shape, toneClass, type Tone } from "./blocks";
+import { Go, toneClass, type Tone } from "./blocks";
 import { StartButton } from "./start";
 import { Button, cx, FormError, Load, Tabs } from "./ui";
 
@@ -63,13 +63,13 @@ export function BoardPage() {
 
 /** What the learner should know first: the own place, and what is missing to the next one. */
 function MyPlace({ board: b, hidden }: { board: Board; hidden: boolean }) {
-  const { t, n } = useText();
+  const { t } = useText();
   const words = hidden ? t("hiddenNote") : !b.me ? t("noPoints") : b.me.rank === 1 ? t("topPlace") : t("gapUp", { n: b.gap });
   return (
-    <section className={cx("box relative mt-4 overflow-hidden p-5", toneClass("lilac"))}>
-      <Shape name="steps" className="absolute -right-5 -bottom-5 size-36" />
-      <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3">
-        {b.me && !hidden && <span className="figure font-head text-7xl leading-none font-extrabold">{n(b.me.rank)}</span>}
+    <section className="box mt-4 p-5">
+
+      <div className="flex flex-wrap items-center gap-4">
+        {b.me && !hidden && <Crown aria-hidden className="size-10 fill-marker text-ink" />}
         <div className="min-w-0 flex-1 basis-56">
           <h2>{b.me && !hidden ? t("myRank", { n: b.me.rank }) : t("ranking")}</h2>
           <p>{words}</p>
@@ -163,7 +163,7 @@ export function BoardPeek() {
   const b = board.data;
   if (!b) return null;
   return (
-    <section className={cx("box relative overflow-hidden p-5", toneClass("yellow"))}>
+    <section className="box p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="flex items-center gap-2">
           <Trophy className="size-7 shrink-0" aria-hidden /> {t("bestNow")}
@@ -175,7 +175,7 @@ export function BoardPeek() {
       {b.rows.length > 0 && (
         <ol className="mt-3 grid gap-2">
           {b.rows.slice(0, 3).map((r, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-lg border-3 border-edge bg-card px-3 py-1.5">
+            <li key={i} className="flex items-center gap-3 rounded-lg bg-sheet px-3 py-2">
               <b className="w-6 text-center font-head text-xl leading-none">{n(r.rank)}</b>
               <span className="min-w-0 flex-1 truncate font-medium">
                 {r.name} {r.is_me && `(${t("you")})`}
@@ -185,8 +185,14 @@ export function BoardPeek() {
           ))}
         </ol>
       )}
-      {b.me && <p className="mt-3 font-head text-lg leading-tight font-extrabold">{t("myRank", { n: b.me.rank })}</p>}
-      <p className={b.me ? undefined : "mt-3"}>{!b.me ? t("noPoints") : b.me.rank === 1 ? t("topPlace") : t("gapUp", { n: b.gap })}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        {b.me ? (
+          <>
+            <b className="rounded-md bg-marker-tint px-3 py-1">{t("myRank", { n: b.me.rank })}</b>
+            <span className="text-sm text-soft">{b.me.rank === 1 ? t("points", { n: b.me.points }) : t("gapUp", { n: b.gap })}</span>
+          </>
+        ) : <p>{t("noPoints")}</p>}
+      </div>
     </section>
   );
 }

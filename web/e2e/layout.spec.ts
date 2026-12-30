@@ -70,7 +70,7 @@ for (const lang of ["en", "bn"] as const) {
     problems.push(...(await look(page, "sheet")));
     // pages that show more after a tap
     await open(page, "/coach");
-    await page.getByRole("button", { name: word("Create my study plan", "স্টাডি প্ল্যান তৈরি করুন") }).click();
+    await page.getByRole("button", { name: word("Create my study plan", "পড়ার রুটিন তৈরি করুন") }).click();
     await expect(page.getByRole("checkbox").first()).toBeVisible();
     await page.getByRole("button", { name: word("What should I study today?", "আজ কী পড়ব?") }).click();
     await expect(page.getByRole("listitem").filter({ hasText: word("What should I study today?", "আজ কী পড়ব?") })).toBeVisible();

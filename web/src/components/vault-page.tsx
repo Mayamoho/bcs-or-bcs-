@@ -10,9 +10,10 @@ import { useExams } from "@/lib/session";
 import { VAULT_SETS, type Shelves, type SubjectShelf, type TopicShelf, type VaultCount, type VaultItem, type VaultPage as Questions, type VaultSet } from "@/lib/types";
 import { Meter } from "./bars";
 import { toneAt, toneClass, type Tone } from "./blocks";
+import { QuestionCount } from "./question-count";
 import { Sources } from "./sources";
 import { StartButton, type StartBody } from "./start";
-import { BcsTag, Button, cx, FormError, LinkButton, Load, Pager, ProLock, Tabs } from "./ui";
+import { BcsTag, Button, cx, FormError, LinkButton, Load, Pager, ProLock, Select, Tabs } from "./ui";
 
 /** Which questions are on the screen: a subject, a topic or a set. Nothing means the shelves. */
 type Scope = { subject_id?: number; topic_id?: number; set?: VaultSet };
@@ -32,9 +33,11 @@ const addressOf = (s: Scope) => (s.set ? `/vault?set=${s.set}` : s.topic_id ? `/
 
 /** The page with all missed questions. */
 export function VaultPage() {
-  const { t } = useText();
+  const { t, n, subject, topic } = useText();
   const router = useRouter();
   const scope = scopeOf(useSearchParams());
+  const [size, setSize] = useState<number>();
+  const [pace, setPace] = useState(0);
   const shelves = useQuery({ queryKey: ["vault", "shelves"], queryFn: () => api<Shelves>("/vault/shelves") });
   // may this learner retry, and is a retry running already?
   const mode = useExams().data?.find((m) => m.mode === "vault_retry");
@@ -44,10 +47,36 @@ export function VaultPage() {
       <h1>{t("vaultTitle")}</h1>
       <Load query={shelves}>
         {(v) => {
-          const retry = { locked: !!mode?.pro_only, running: mode?.running_attempt_id, most: mode?.question_count ?? 20 };
+          const retry = { locked: !!mode?.pro_only, running: mode?.running_attempt_id, most: Math.min(size ?? mode?.question_count ?? 10, Math.max(1, v.active, v.saved)), pace };
           return (
             <>
               <p className="mt-1 max-w-prose text-soft">{t("vaultIntro", { n: v.mastery_target })}</p>
+              {v.subjects.length > 0 && (
+                <div className="mt-4">
+                  <Select label={t("jumpVault")} value={scope ? addressOf(scope) : "/vault"} onChange={(e) => router.push(e.target.value)}>
+                    <option value="/vault">{t("vaultTitle")}</option>
+                    {VAULT_SETS.filter((key) => v.sets[key] || key === scope?.set).map((key) => (
+                      <option key={key} value={addressOf({ set: key })}>{t(`set_${key}`)} ({n(v.sets[key] ?? 0)})</option>
+                    ))}
+                    {v.subjects.map((s) => (
+                      <optgroup key={s.id} label={subject(s)}>
+                        <option value={addressOf({ subject_id: s.id })}>{subject(s)} ({n(s.active)})</option>
+                        {s.topics.map((x) => <option key={x.id} value={addressOf({ topic_id: x.id })}>{topic(x)} ({n(x.active)})</option>)}
+                      </optgroup>
+                    ))}
+                  </Select>
+                </div>
+              )}
+              {!retry.locked && !retry.running && mode && (v.active > 0 || v.saved > 0) && (
+                <div className="box mt-5 grid gap-3 p-4 sm:grid-cols-2">
+                  <QuestionCount label={t("retrySize")} value={retry.most} max={Math.min(200, Math.max(v.active, v.saved))} onChange={setSize} />
+                  <Select label={t("retryPace")} value={pace} onChange={(e) => setPace(Number(e.target.value))}>
+                    <option value={0}>{n(mode.duration_seconds / mode.question_count)} ({t("paceDefault")})</option>
+                    {[20, 36, 60, 90, 120].filter((v) => v !== mode.duration_seconds / mode.question_count).map((v) => <option key={v} value={v}>{n(v)}</option>)}
+                  </Select>
+                  <p className="text-sm text-soft sm:col-span-2">{t("retryHelp")}</p>
+                </div>
+              )}
               {retry.running && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-3 border-edge bg-marker-tint p-4">
                   <p>{t("runningOther")}</p>
@@ -63,13 +92,13 @@ export function VaultPage() {
   );
 }
 
-type Retry = { locked: boolean; running?: string | null; most: number };
+type Retry = { locked: boolean; running?: string | null; most: number; pace: number };
 
 /** The retry button of a shelf. It disappears when there is nothing to do or a retry is running. */
 function RetryButton({ count, retry, scope, kind, mix }: { count: number; retry: Retry; scope: Scope; kind?: "main" | "quiet"; mix?: boolean }) {
   const { t } = useText();
   if (retry.locked || retry.running || !count) return null;
-  const body: StartBody = { mode: "vault_retry", ...scope };
+  const body: StartBody = { mode: "vault_retry", count: Math.min(retry.most, count), seconds_each: retry.pace, ...scope };
   return (
     <StartButton kind={kind} body={body}>
       {t(mix ? "retryMix" : "retryN", { n: Math.min(count, retry.most) })}
@@ -94,12 +123,13 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
     <div className="mt-5 grid grid-cols-1 gap-10">
       <section className="box overflow-hidden">
         <div className="on-deep grid gap-4 bg-deep p-5 text-ink sm:p-6">
-          <p className="font-head text-4xl leading-tight font-extrabold">{t("vaultDone", { a: v.mastered, b: all })}</p>
-          <Meter share={all ? v.mastered / all : 0} label={t("vaultDone", { a: v.mastered, b: all })} className="h-7!" />
+          <p className="font-head text-2xl leading-snug font-extrabold">{t("vaultDone", { a: v.mastered, b: all })}</p>
+          <Meter share={all ? v.mastered / all : 0} label={t("vaultDone", { a: v.mastered, b: all })} className="h-4!" />
           <p className="flex flex-wrap gap-x-5">
             <span>{t("wrongN", { n: v.wrong })}</span>
             <span>{t("skippedN", { n: v.skipped })}</span>
           </p>
+          {v.saved > 0 && <LinkButton kind="quiet" href="/vault?set=saved">{t("vaultRead")}</LinkButton>}
           <RetryButton count={v.active} retry={retry} scope={{}} mix />
         </div>
       </section>
@@ -108,11 +138,11 @@ function ShelfView({ shelves: v, retry, onOpen }: { shelves: Shelves; retry: Ret
       <section>
         <h2 className="mb-3 text-3xl">{t("setsTitle")}</h2>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {VAULT_SETS.map((set, i) => {
+          {VAULT_SETS.map((set) => {
             const Icon = icons[set];
             const count = v.sets[set] ?? 0;
             return (
-              <li key={set} className={cx("flex gap-3 p-4", count ? cx("box", toneClass(toneAt(i))) : "rounded-xl border-3 border-dashed border-edge/40 text-soft")}>
+              <li key={set} className={cx("flex gap-3 p-4", count ? "box" : "rounded-xl border border-dashed border-line text-soft")}>
                 <Icon className={cx("mt-1 size-6 shrink-0", set === "saved" && count > 0 && "fill-marker")} aria-hidden />
                 <div className="grid min-w-0 flex-1 content-start gap-1">
                   <p className="flex items-baseline justify-between gap-2 font-semibold">
@@ -183,7 +213,7 @@ function SubjectRow({ shelf: s, tone, retry, onOpen, startOpen }: { shelf: Subje
           </ul>
           {s.topics.length > 1 && s.active > 0 && (
             <div className="mt-4 flex flex-wrap items-start gap-x-4">
-              <RetryButton count={s.active} retry={retry} scope={{ subject_id: s.id }} mix />
+              <RetryButton count={s.active} retry={retry} scope={{ subject_id: s.id }} />
               <button type="button" className={linkClass} onClick={() => onOpen({ subject_id: s.id })}>
                 {t("seeQuestions")}
               </button>
@@ -235,7 +265,7 @@ function QuestionList({ scope, shelves: v, retry }: { scope: Scope; shelves: She
       <h2 className="text-3xl">{title}</h2>
       {scope.set && <p className="text-soft">{t(`set_${scope.set}_t`)}</p>}
       <div className="my-4 flex flex-wrap items-start gap-3">
-        <RetryButton count={count} retry={retry} scope={scope} />
+        {status === "active" && <RetryButton count={count} retry={retry} scope={scope} />}
         {!scope.set && (
           <Tabs
             label={t("vaultTitle")}

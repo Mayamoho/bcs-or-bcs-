@@ -91,7 +91,7 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 
 For a custom quiz, send `{"mode":"custom","subject_ids":[1,2],"count":10,"seconds_each":36,"from":"past"}` to `POST /attempts`. Omit `subject_ids` to include all subjects. Omit `from` for the full bank or use `"new"` to exclude questions seen in the past 90 days. A custom quiz accepts 5–100 questions and 10–180 seconds per question. The Free cap is the admin's configured custom question count. A shorter selection reduces the time proportionally, with a minimum of one minute.
 
-For a quiz from mistakes, use `vault_retry` with the same count, pace and subject list. Use `set: "saved"` for bookmarked questions. To join a challenge use `POST /challenges/{code}/start` instead of creating a normal attempt.
+For `past_bcs` and `vault_retry`, choose a `count` of 1–200 or omit it for the configured length. Omit `count` for a whole paper with `all: true`. Vault retries also accept a pace and subject list. Use `set: "saved"` for bookmarked questions. To join a challenge use `POST /challenges/{code}/start` instead of creating a normal attempt.
 
 While an exam runs, the API sends **no** correct answers and no explanations.
 
@@ -111,8 +111,8 @@ A change describes the whole state of one question. `client_seq` grows with each
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, `habits`, Guess Coach. `marks_at_stake` is what is missing to full marks, so with the projection it adds up to the marks of all practised subjects |
-| GET | `/streak` | `{current, longest, total, today, week, next, badges}`. `week` has seven days from Saturday to Friday. A finished exam, ten flashcards or a quick game make a day count |
+| GET | `/analytics/overview` | average, best, streak, last exams, `totals` and `days` (twelve weeks of exams, untimed reading, flashcards and quiz games by Dhaka date). Vault retries do not count for average and best. Pro: `trend` for the chart (also without them), `projection` for the 200-mark exam with a range, subjects with `marks_at_stake` and `before` (accuracy in earlier exams), topics, `habits`, Guess Coach. `marks_at_stake` is what is missing to full marks, so with the projection it adds up to the marks of all practised subjects |
+| GET | `/streak` | `{current, longest, total, today, week, next, badges}`. `week` has seven days from Saturday to Friday. A finished exam, ten distinct questions read, ten flashcards or a quick game make a day count |
 | GET | `/leaderboard?period=&target_bcs=` | `{period, from, to, learners, rows, me, gap}`. `period` is `week`, `last` or `month`; `target_bcs` shows only learners of one batch. `rows` holds up to 50 learners with a short name, `me` is always the own row or `null`, `gap` the points to the next place |
 | PUT | `/me/board` | send `{show}` to join or leave the leaderboard |
 | GET | `/vault/shelves` | the vault per subject and topic, and the size of each set |
@@ -134,7 +134,8 @@ Sets of the vault: `stubborn` (missed three times or more), `almost` (one right 
 | GET | `/cards/summary` | `{boxes, due, reviewed_today, cards_left, rounds_left}` |
 | POST | `/quick/rounds` | 40 mixed questions with their answers for one quick game |
 | GET | `/study?bcs_no=&subject_id=&topic_id=&page=&size=` | past BCS questions with answers for reading, always in the same order. `saved` tells whether the learner has saved the question. No daily limit |
-| GET | `/study?q=&subject_id=&page=&size=` | search in the whole question bank, the best hit first. Small spelling mistakes are fine, see below |
+| GET | `/study?q=&subject_id=&topic_id=&bcs_no=&page=&size=` | search in the whole question bank, the best hit first. Small spelling mistakes are fine, see below |
+| PUT | `/study/{id}/read` | No body. Returns 204. Counts the question once per learner per Dhaka day when the answer is revealed. Reading does not affect marks or rank |
 
 `null` for a rest means "no limit". Questions of an exam that is running at the moment are left out, because a card shows the answer. Quick practice never changes results or averages.
 
@@ -142,11 +143,11 @@ Sets of the vault: `stubborn` (missed three times or more), `almost` (one right 
 
 ## Challenges
 
-Several learners answer the same ten questions, each when there is time.
+Everyone gets the same set. The time scales with the number of questions, with a minimum of one minute.
 
 | | Address | Body | Answer |
 |---|---|---|---|
-| POST | `/challenges` | `{subject_id?}` | 201 `{code}`. The code is the secret part of the link `/c/CODE` |
+| POST | `/challenges` | `{subject_id?, topic_ids?, count?}` | 201 `{code}`. Choose 1–100 available questions or omit the count for the configured default. Topics must belong to the selected subject. The code is the secret part of the link `/c/CODE` |
 | GET | `/challenges` | | the 20 newest challenges that the learner made or played |
 | GET | `/challenges/{code}/invite` | | who invites, number of questions, seconds, players, `open`. **No login needed** |
 | GET | `/challenges/{code}` | | the same with `rows`: rank, short name, points, right answers and seconds |

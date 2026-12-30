@@ -12,26 +12,29 @@ import (
 
 // Challenge is an invitation to answer the same questions.
 type Challenge struct {
-	ID          uuid.UUID
-	Code        string
-	CreatedBy   uuid.UUID
-	Creator     string // full name; it never leaves the server
-	Subject     string // empty = all subjects
-	SubjectBn   string
-	QuestionIDs []int64
-	Players     int
-	ClosesAt    time.Time
-	Open        bool
+	ID               uuid.UUID
+	Code             string
+	CreatedBy        uuid.UUID
+	Creator          string // full name; it never leaves the server
+	Subject          string // empty = all subjects
+	SubjectBn        string
+	Topics, TopicsBn string
+	QuestionIDs      []int64
+	Players          int
+	ClosesAt         time.Time
+	Open             bool
 }
 
 const challengeColumns = `c.id, c.code, c.created_by, u.name, COALESCE(s.name, ''), COALESCE(s.name_bn, ''), c.question_ids,
+	COALESCE((SELECT string_agg(t.name, ', ' ORDER BY t.id) FROM topics t WHERE t.id = ANY(c.topic_ids)), ''),
+	COALESCE((SELECT string_agg(COALESCE(NULLIF(t.name_bn,''),t.name), ', ' ORDER BY t.id) FROM topics t WHERE t.id = ANY(c.topic_ids)), ''),
 	(SELECT count(*) FROM challenge_players p WHERE p.challenge_id = c.id), c.closes_at, c.closes_at > now()`
 
 const challengeFrom = ` FROM challenges c JOIN users u ON u.id = c.created_by LEFT JOIN subjects s ON s.id = c.subject_id `
 
 // targets lists where a row of challengeColumns goes.
 func (c *Challenge) targets() []any {
-	return []any{&c.ID, &c.Code, &c.CreatedBy, &c.Creator, &c.Subject, &c.SubjectBn, &c.QuestionIDs, &c.Players, &c.ClosesAt, &c.Open}
+	return []any{&c.ID, &c.Code, &c.CreatedBy, &c.Creator, &c.Subject, &c.SubjectBn, &c.QuestionIDs, &c.Topics, &c.TopicsBn, &c.Players, &c.ClosesAt, &c.Open}
 }
 
 // createdToday counts the challenges a learner made since midnight in Dhaka.
@@ -42,9 +45,9 @@ func createdToday(ctx context.Context, q database.Querier, userID uuid.UUID) (n 
 }
 
 // insertChallenge stores a new challenge.
-func insertChallenge(ctx context.Context, q database.Querier, code string, userID uuid.UUID, subjectID int, ids []int64, open time.Duration) error {
-	_, err := q.Exec(ctx, `INSERT INTO challenges (code, created_by, subject_id, question_ids, closes_at)
-		VALUES ($1, $2, NULLIF($3, 0), $4, now() + make_interval(secs => $5))`, code, userID, subjectID, ids, open.Seconds())
+func insertChallenge(ctx context.Context, q database.Querier, code string, userID uuid.UUID, subjectID int, ids []int64, topics []int, open time.Duration) error {
+	_, err := q.Exec(ctx, `INSERT INTO challenges (code, created_by, subject_id, question_ids, closes_at, topic_ids)
+		VALUES ($1, $2, NULLIF($3, 0), $4, now() + make_interval(secs => $5), $6)`, code, userID, subjectID, ids, open.Seconds(), topics)
 	return err
 }
 

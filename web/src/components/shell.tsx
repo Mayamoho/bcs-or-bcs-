@@ -157,7 +157,7 @@ const phoneTabs = [...menu.flatMap((g) => g.items).filter(([href]) => phone.incl
 
 /** Learner pages: a bar near the thumb on a phone, a side menu on a computer. */
 export function LearnerShell({ children }: { children: ReactNode }) {
-  const { t, n } = useText();
+  const { t } = useText();
   const days = useStreak().data?.current;
   const path = usePathname();
   const open = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -186,7 +186,7 @@ export function LearnerShell({ children }: { children: ReactNode }) {
                   <Link key={href} href={href} aria-current={open(href) ? "page" : undefined} className={cx("flex min-h-9 items-center gap-3 rounded-full border-3 px-3 leading-tight", open(href) ? "border-edge bg-ink font-semibold text-card" : "border-transparent hover:bg-sheet")}>
                     <Icon className="size-5 shrink-0" aria-hidden />
                     {t(key)}
-                    {href === "/streak" && !!days && <span className="ml-auto font-head text-lg leading-none font-extrabold tabular-nums">{n(days)}</span>}
+                    {href === "/streak" && !!days && <span className="ml-auto rounded-full bg-marker px-2 py-1 text-xs font-semibold text-black tabular-nums">{t("streakValue", { n: days })}</span>}
                   </Link>
                 ))}
               </div>

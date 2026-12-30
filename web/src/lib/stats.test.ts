@@ -73,13 +73,13 @@ test("each metro station stands for ten marks", () => {
 const shelf = { active: 0, wrong: 0, skipped: 0, almost: 0, mastered: 0, saved: 0 };
 const shelves = { ...shelf, active: 25, mastery_target: 2, sets: {}, subjects: [{ ...shelf, id: 1, name: "Bangla", name_bn: "বাংলা", syllabus_marks: 30, active: 25, topics: [{ ...shelf, id: 7, subject_id: 1, name: "Grammar", name_bn: "ব্যাকরণ", active: 25, last_seen_at: null }] }] } as Shelves;
 const cards = { boxes: [3, 0, 0, 0, 0], due: 3, reviewed_today: 4, cards_left: null, rounds_left: null } as CardSummary;
-const modes = (["quick_run", "daily_practice", "full_mock", "vault_retry"] as const).map((mode) => ({ mode, pro_only: false }) as ModeStatus);
+const modes = (["quick_run", "daily_practice", "full_mock", "vault_retry"] as const).map((mode) => ({ mode, question_count: 13, pro_only: false }) as ModeStatus);
 const overview = { recent: [{ mode: "daily_practice", submitted_at: "2026-12-28T02:00:00Z" }], subjects: null } as unknown as Overview;
 
 test("today's work starts with mistakes and knows what is done", () => {
   const monday = missions(overview, shelves, modes, cards, new Date("2026-12-28T06:00:00Z"));
   expect(monday.map((m) => [m.kind, m.done])).toEqual([["vault", false], ["practice", true], ["cards", false], ["run", false]]);
-  expect(monday[0]).toMatchObject({ topic_id: 7, count: 20 }); // at most one retry at a time
+  expect(monday[0]).toMatchObject({ topic_id: 7, count: 13 }); // at most one retry at a time
   // the exam at 08:00 on Monday does not count for Tuesday, which begins at midnight in Dhaka
   expect(missions(overview, shelves, modes, cards, new Date("2026-12-28T18:30:00Z"))[1].done).toBe(false);
   expect(missions(overview, shelves, modes, cards, new Date("2027-01-01T06:00:00Z"))[3].kind).toBe("mock"); // Friday

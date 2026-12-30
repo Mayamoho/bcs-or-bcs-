@@ -292,7 +292,11 @@ func (s *Service) check(ctx context.Context, in StartInput) error {
 		fields["from"] = "Choose all, past or new questions for a custom quiz."
 	}
 	own := in.Mode == contracts.ModeCustom || in.Mode == contracts.ModeVaultRetry
-	if in.Count != 0 && (!own || in.Count < minQuiz || in.Count > maxQuiz) {
+	if in.Mode == contracts.ModePastBCS || in.Mode == contracts.ModeVaultRetry {
+		if in.Count < 0 || in.Count > maxPaper || (in.All && in.Count != 0) {
+			fields["count"] = "Choose 1 to 200 questions or use the default."
+		}
+	} else if in.Count != 0 && (!own || in.Count < minQuiz || in.Count > maxQuiz) {
 		fields["count"] = fmt.Sprintf("A custom quiz can have %d to %d questions.", minQuiz, maxQuiz)
 	}
 	if in.Pace != 0 && (!own || in.Pace < minPace || in.Pace > maxPace) {
@@ -367,7 +371,7 @@ func (s *Service) StartFixed(ctx context.Context, userID uuid.UUID, mode string,
 
 // PickQuestions chooses questions without looking at the history of a learner, because several
 // learners will get them. It implements contracts.FixedExams.
-func (s *Service) PickQuestions(ctx context.Context, mode string, subjectID int) ([]int64, error) {
+func (s *Service) PickQuestions(ctx context.Context, mode string, subjectID, count int, topics []int) ([]int64, error) {
 	cfg, err := s.config(ctx, mode)
 	if err != nil {
 		return nil, err
@@ -380,7 +384,25 @@ func (s *Service) PickQuestions(ctx context.Context, mode string, subjectID int)
 	if err != nil {
 		return nil, err
 	}
-	return bankSelector{index: index, subjects: subjects, only: subjectID}.Pick(cfg.QuestionCount), nil
+	if len(topics) > 0 {
+		allowed := make(map[int]bool, len(topics))
+		for _, topic := range topics {
+			allowed[topic] = false
+		}
+		index = slices.DeleteFunc(slices.Clone(index), func(q contracts.QuestionRef) bool {
+			if _, ok := allowed[q.TopicID]; ok && q.SubjectID == subjectID {
+				allowed[q.TopicID] = true
+				return false
+			}
+			return true
+		})
+		for _, found := range allowed {
+			if !found {
+				return nil, apperr.Validation(map[string]string{"topic_ids": "Choose topics with questions from this subject."})
+			}
+		}
+	}
+	return bankSelector{index: index, subjects: subjects, only: subjectID}.Pick(cmp.Or(count, cfg.QuestionCount)), nil
 }
 
 // Rules implements contracts.FixedExams.

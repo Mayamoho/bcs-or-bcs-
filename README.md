@@ -91,10 +91,10 @@ Open <http://localhost:3000>. In Windows PowerShell the same commands work.
 
 Question bank and practice
 
-- **Past BCS question bank.** 845 questions on facts asked in the 27th to the 50th BCS (2005 to 2026), sorted by exam and by topic. Learners can take 20 questions or a whole set with a timer, or read the questions with answers, explanations and references. Reading has no daily limit. The wording, options and explanations are ours, see [licence and sources](#licence-and-sources).
+- **Past BCS question bank.** 845 questions on facts asked in the 27th to the 50th BCS (2005 to 2026), sorted by exam and by topic. Learners can choose a timed set of 1 to 200 available questions or take a whole paper, or read the questions with answers, explanations and references. Reading has no daily limit. The wording, options and explanations are ours, see [licence and sources](#licence-and-sources).
 - **BCS 200 Model Test.** 200 questions in two hours with the mark distribution of the official syllabus.
-- **Custom quiz.** The learner selects the questions (all, past BCS, new, own mistakes, saved), the subjects, 10 to 100 questions and the time for each question.
-- **Challenge a friend.** Two or more people answer the same ten questions at a time that suits them. The link works in every chat app. The scores stay hidden until your own exam is finished.
+- **Custom quiz.** The learner selects the questions (all, past BCS, new, own mistakes, saved), the subjects, 5 to 100 questions (up to 20 on Free by default) and the time for each question.
+- **Challenge a friend.** The host picks 1 to 100 available questions and can narrow the pool by subject and topic. Everyone answers the same questions at a time that suits them. The link works in every chat app. The scores stay hidden until your own exam is finished.
 - **Question search.** One word, name or year searches the whole bank, also with spelling mistakes. `রবিন্দ্রনাথ` finds `রবীন্দ্রনাথ`, `Shakespere` finds `Shakespeare`, and `1971` finds `১৯৭১`. Questions can be saved for later.
 - **OMR sheet.** The question list of an exam can be switched to a sheet with circles, like the form in the exam hall. Both views change the same answers.
 - **Flashcards and quiz games.** Cards come back after 1, 2, 4, 8 and 16 days, and a missed card starts again. The 60-second quiz and the matching game work with a thumb or the keyboard.
@@ -108,7 +108,7 @@ Results and planning
 - **All results** in one place, with filters for the exam type and pass or fail.
 - **Guess Coach.** The learner taps "I'm guessing" while answering. The app then shows whether these guesses raise or lower the score. With −0.5 for a wrong answer, guessing helps only if more than one in three is correct.
 - **AI Coach.** It looks at speed, skipped questions, marks lost to wrong answers, repeated mistakes and regular practice, and gives advice on each. The plan has steps with minutes and start buttons. Our code calculates every number; Gemini only writes the text.
-- **Streak, badges and leaderboard.** A finished exam, ten flashcards or a quiz game adds a day to the streak. The leaderboard starts again every Saturday and counts only the latest answer to each question. Others see a first name and an initial, and everyone can hide.
+- **Streak, badges and leaderboard.** Finishing an exam, reading ten distinct questions, reviewing ten flashcards or playing a quiz game adds a day to the streak. The calendar shows twelve weeks of activity by Dhaka date. Untimed reading leaves scores and rankings unchanged. The leaderboard starts again every Saturday and counts only the latest answer to each question. Others see a first name and an initial, and everyone can hide.
 
 Design and use
 
@@ -185,7 +185,7 @@ The design decisions, patterns, caching rules and growth path are in the [SDD](d
 
 ## Database
 
-26 tables. The first 20 are in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
+The first 20 tables are in [`00001_init.sql`](api/migrations/00001_init.sql), with a comment on each. Later changes are small numbered files [next to it](api/migrations), which run by themselves when the API starts. The main tables:
 
 ```mermaid
 erDiagram
@@ -230,7 +230,8 @@ The API speaks JSON under `/api/v1`. The [API reference](docs/API.md) describes 
 | `GET /exams`, `POST /attempts`, `PATCH /attempts/{id}/answers`, `POST /attempts/{id}/submit` | start an exam, save answers, finish it |
 | `GET /attempts/{id}/result`, `GET /analytics/overview` | results and progress |
 | `GET /vault/shelves`, `GET /vault`, `GET /cards` | Mistake Vault, flashcards |
-| `GET /question-bank`, `GET /study` | past questions by exam and topic, reading with answers, search with `?q=` |
+| `GET /question-bank`, `GET /study` | filter by subject, topic and exam, read explanations or search with `?q=` |
+| `PUT /study/{id}/read` | record a question once per study day |
 | `POST /challenges`, `GET /challenges/{code}`, `POST /challenges/{code}/start` | invite a friend, see the board, play |
 | `GET /streak`, `GET /leaderboard`, `PUT /me/board` | streak, leaderboard, hide me from the leaderboard |
 | `POST /ai/explain`, `/ai/study-strategy`, `/ai/ask` | AI for Pro learners |
@@ -245,7 +246,7 @@ Every error has the same form: `{"error": {"code", "message", "fields", "request
 | Quick Commute Run | 3 a day | unlimited |
 | Full Mock Exam | 1 a day | unlimited |
 | Daily Practice (10 questions) | 5 a day | unlimited |
-| Past BCS Practice (20 questions or a whole exam) | 5 a day | unlimited |
+| Past BCS Practice (1 to 200 questions or a whole exam) | 5 a day | unlimited |
 | Custom Quiz | 3 a day with up to 20 questions | unlimited, up to 100 questions, also from the vault |
 | Challenge | 5 a day | unlimited |
 | Search, reading past questions with answers | unlimited | unlimited |

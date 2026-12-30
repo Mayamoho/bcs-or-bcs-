@@ -22,6 +22,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{svc} }
 func (h *Handler) Private(r chi.Router) {
 	r.Get("/attempts", httpx.Handle(h.history))
 	r.Get("/attempts/{id}/result", httpx.Handle(h.result))
+	r.Put("/study/{id}/read", httpx.Handle(h.read))
 	r.Get("/analytics/overview", httpx.Handle(h.overview))
 	r.Get("/streak", httpx.Handle(h.streak))
 	r.Get("/leaderboard", httpx.Handle(h.board))
@@ -57,6 +58,20 @@ func (h *Handler) result(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.JSON(w, http.StatusOK, res)
+}
+
+// read records an untimed question once per learner per day.
+func (h *Handler) read(w http.ResponseWriter, r *http.Request) error {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id < 1 {
+		return apperr.NotFound("This question")
+	}
+	if err = h.svc.Read(r.Context(), session.From(r.Context()).UserID, id); err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 // overview answers GET /analytics/overview, the numbers of the progress page.

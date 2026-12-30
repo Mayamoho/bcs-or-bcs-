@@ -1,62 +1,74 @@
 "use client";
-// Twelve weeks of work at a glance. Each column is a week, and a week starts on Saturday.
+// Dhaka dates are calendar days. Use UTC arithmetic so device time zones never shift the grid.
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
 import type { Overview } from "@/lib/types";
 import { cx } from "./ui";
 
-const WEEKS = 12;
-/** Four shades: the more questions, the darker. */
-const shade = (questions: number) => (questions === 0 ? "border-line bg-card" : questions < 20 ? "border-edge bg-done/30" : questions < 60 ? "border-edge bg-done/65" : "border-edge bg-done");
+const isoDay = (day: Date) => day.toISOString().slice(0, 10);
 
 export function StudyCalendar({ days }: { days: Overview["days"] }) {
-  const { t, date, lang } = useText();
+  const { t, date, lang, n } = useText();
   const today = inputDay(new Date().toISOString());
+  const first = isoDay(new Date(Date.parse(today) - 83 * 86400000));
   const [chosen, setChosen] = useState(today);
+  const month = chosen.slice(0, 7);
+  const [year, number] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(year, number - 1, 1));
+  const offset = (start.getUTCDay() + 1) % 7;
+  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
   const work = new Map((days ?? []).map((d) => [d.date, d]));
-  const end = new Date(`${today}T00:00:00Z`);
-  const weekday = (end.getUTCDay() + 1) % 7; // Saturday is 0
-  const cells = Array.from({ length: WEEKS * 7 }, (_, i) => {
-    const d = new Date(end);
-    d.setUTCDate(end.getUTCDate() - weekday - (WEEKS - 1) * 7 + i);
-    return d.toISOString().slice(0, 10);
-  });
-  const info = (d: string) => {
-    const w = work.get(d);
-    return w ? t("dayInfo", { d: date(d), n: w.questions, m: w.minutes }) : t("dayNone", { d: date(d) });
+  const summary = (days ?? []).filter((d) => d.date.startsWith(month) && d.date >= first && d.date <= today);
+  const selected = work.get(chosen);
+  const description = (day: string) => {
+    const item = work.get(day);
+    if (!item) return t("dayNone", { d: date(day) });
+    const exam = item.exams ? t("dayInfo", { d: date(day), n: item.questions, m: item.minutes }) : date(day);
+    return [
+      exam,
+      item.reads && t("readTotal", { n: item.reads }),
+      item.cards && t("cardsTotal", { n: item.cards }),
+      item.rounds && t("roundsTotal", { n: item.rounds }),
+    ].filter(Boolean).join(" · ");
   };
-  const name = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "short", timeZone: "UTC" });
+  const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const arrow = "inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-sheet disabled:opacity-35";
   return (
     <div>
-      <p className="mb-3 text-soft">{t("calendarText", { n: work.size })}</p>
-      <div className="grid grid-cols-[2.5rem_1fr] gap-2">
-        <div aria-hidden className="grid grid-rows-7 gap-1 text-xs text-soft">
-          {cells.slice(0, 7).map((d) => (
-            <span key={d} className="flex items-center">
-              {name.format(new Date(d))}
-            </span>
-          ))}
-        </div>
-        <div className="grid grid-flow-col grid-cols-12 grid-rows-7 gap-1">
-          {cells.map((d) =>
-            d > today ? (
-              <span key={d} />
-            ) : (
-              <button key={d} type="button" aria-label={info(d)} aria-pressed={d === chosen} onClick={() => setChosen(d)} onMouseEnter={() => setChosen(d)} className={cx("h-6 rounded-sm border-2 sm:h-7", shade(work.get(d)?.questions ?? 0), d === today && "ring-2 ring-ring", d === chosen && "bg-marker!")} />
-            ),
-          )}
-        </div>
+      <p className="text-sm text-soft">{t("dateNote")}</p>
+      <div className="my-3 flex items-center justify-between gap-1">
+        <button className={arrow} aria-label={t("lastMonth")} disabled={month <= first.slice(0, 7)} onClick={() => setChosen(isoDay(new Date(Date.UTC(year, number - 1, 0))))}><ChevronLeft /></button>
+        <h3 aria-live="polite">{start.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}</h3>
+        <button className="min-h-11 px-1 font-medium text-link underline" onClick={() => setChosen(today)}>{t("todayBtn")}</button>
+        <button className={arrow} aria-label={t("nextMonth")} disabled={month >= today.slice(0, 7)} onClick={() => setChosen(isoDay(new Date(Date.UTC(year, number, 1))))}><ChevronRight /></button>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="font-medium">{info(chosen)}</p>
-        <p aria-hidden className="flex items-center gap-1 text-soft">
-          {t("less")}
-          {[0, 10, 30, 90].map((q) => (
-            <span key={q} className={cx("size-5 rounded-sm border-2", shade(q))} />
-          ))}
-          {t("more")}
-        </p>
+      <p className="mb-3 text-center text-sm font-medium">{t("calendarMonth", {
+        d: summary.length, r: summary.reduce((sum, d) => sum + (d.reads ?? 0), 0), q: summary.reduce((sum, d) => sum + d.questions, 0), m: summary.reduce((sum, d) => sum + d.minutes, 0),
+      })}</p>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {Array.from({ length: 7 }, (_, i) => <span key={i} className="text-xs text-soft">{weekday.format(Date.UTC(2026, 7, 1 + i))}</span>)}
+        {Array.from({ length: count }, (_, i) => {
+          const day = isoDay(new Date(Date.UTC(year, number - 1, i + 1)));
+          const enabled = day >= first && day <= today;
+          return (
+            <button key={day} type="button" disabled={!enabled} style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
+              aria-current={day === today ? "date" : undefined} aria-pressed={day === chosen} aria-label={enabled ? description(day) : date(day)}
+              onClick={() => setChosen(day)}
+              className={cx("relative min-h-11 rounded-md text-sm font-medium tabular-nums disabled:opacity-35",
+                day === chosen ? "bg-deep text-white" : work.has(day) ? "bg-marker-tint" : "enabled:hover:bg-sheet",
+                day === today && "ring-2 ring-link ring-inset")}>
+              {n(i + 1)}
+              {work.has(day) && <span aria-hidden className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current" />}
+            </button>
+          );
+        })}
+      </div>
+      <div role="status" className="mt-3 rounded-lg bg-sheet p-3">
+        <p className="font-semibold">{description(chosen)}</p>
+        {!!selected?.exams && <p className="text-sm text-soft">{t("dayExams", { n: selected.exams })}</p>}
       </div>
     </div>
   );

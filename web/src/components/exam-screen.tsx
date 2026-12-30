@@ -94,6 +94,10 @@ export function ExamScreen({ id }: { id: string }) {
             <SyncState sync={state.sync} />
             <Clock runner={runner} />
           </div>
+          <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
+            <span>{t("examDone", { a: counts.answered, b: questions.length, n: counts.marked })}</span>
+            <span>{t("markGuide", { a: state.view.marks_correct_x100 / 100, b: state.view.marks_wrong_x100 / 100 })}</span>
+          </div>
           <Ticks questions={questions} answers={state.answers} index={index} />
         </header>
 
@@ -136,7 +140,11 @@ export function ExamScreen({ id }: { id: string }) {
       {/* asks before the exam ends and says how many questions are still empty */}
       {sheet === "submit" && (
         <Dialog title={t("submitAsk")} onClose={() => setSheet(null)}>
-          <p className="mb-5">{t("submitText", { left: counts.left, marked: counts.marked })}</p>
+          <p>{t("submitText", { left: counts.left, marked: counts.marked })}</p>
+          <div className="mb-4 flex flex-wrap gap-x-4 font-medium text-link underline">
+            {counts.left > 0 && <button className="min-h-11" onClick={() => go(questions.findIndex((q) => !state.answers[q.position].selected))}>{t("goBlank")}</button>}
+            {counts.marked > 0 && <button className="min-h-11" onClick={() => go(questions.findIndex((q) => state.answers[q.position].marked))}>{t("goFlag")}</button>}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button kind="quiet" onClick={() => setSheet(null)}>
               {t("keep")}

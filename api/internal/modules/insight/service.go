@@ -302,3 +302,11 @@ func (s *Service) AdminAttempts(ctx context.Context, search string, p httpx.Page
 	list, total, err := adminAttempts(ctx, s.db, strings.TrimSpace(search), p)
 	return httpx.NewList(list, total, p), err
 }
+
+// Read is separate from scored attempts and cannot change ranks, marks or mastery.
+func (s *Service) Read(ctx context.Context, userID uuid.UUID, id int64) error {
+	_, err := s.db.Exec(ctx, `INSERT INTO study_reads (user_id, studied_on, question_id)
+		SELECT $1, (now() AT TIME ZONE 'Asia/Dhaka')::date, id FROM questions WHERE id=$2 AND deleted_at IS NULL
+		ON CONFLICT DO NOTHING`, userID, id)
+	return err
+}

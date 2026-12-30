@@ -1,5 +1,7 @@
 "use client";
 // One exam or one topic of the question bank: practise against the clock, or read with answers.
+import { useState } from "react";
+import { QuestionCount } from "./question-count";
 import { Layers, Timer } from "lucide-react";
 import { useText } from "@/lib/i18n";
 import { examDay, paperSize } from "@/lib/past";
@@ -15,6 +17,7 @@ import { cx, LinkButton, Load } from "./ui";
 export function PastSet({ bcs, topicId }: { bcs?: number; topicId?: number }) {
   const { t, ordinal, date, topic, subject } = useText();
   const bank = usePastBank();
+  const [requested, setRequested] = useState<number>();
   const mode = useExams().data?.find((m) => m.mode === "past_bcs");
   return (
     <Load query={bank}>
@@ -27,7 +30,7 @@ export function PastSet({ bcs, topicId }: { bcs?: number; topicId?: number }) {
         const tone = toneAt(bcs ? paper : owner);
         const label = t("pastRight", { a: found.right, b: found.questions });
         const filter = bcs ? { bcs_no: bcs } : { topic_id: topicId };
-        const short = Math.min(mode?.question_count ?? 20, found.questions);
+        const short = Math.min(requested ?? mode?.question_count ?? 10, found.questions);
         return (
           <>
             <section className={cx("box relative overflow-hidden p-5 sm:p-6", toneClass(tone))}>
@@ -53,8 +56,11 @@ export function PastSet({ bcs, topicId }: { bcs?: number; topicId?: number }) {
               </div>
               <div className="mt-4">
                 <PastStart>
+                  <div className="mb-4 max-w-xs">
+                    <QuestionCount value={short} max={Math.min(found.questions, 200)} onChange={setRequested} />
+                  </div>
                   <div className="flex flex-wrap items-start gap-4">
-                    <StartButton body={{ mode: "past_bcs", ...filter }}>{t("timedSome", { n: short })}</StartButton>
+                    <StartButton body={{ mode: "past_bcs", count: short, ...filter }}>{t("timedSome", { n: short })}</StartButton>
                     {/* a whole exam in one sitting */}
                     {bcs && found.questions > short && (
                       <StartButton kind="quiet" body={{ mode: "past_bcs", bcs_no: bcs, all: true }}>

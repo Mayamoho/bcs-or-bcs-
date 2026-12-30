@@ -1,5 +1,6 @@
 "use client";
 // Exam rules and limits. An admin changes them here, without a new release.
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { ExamConfig, Setting } from "@/lib/types";
@@ -40,11 +41,17 @@ export function Rules() {
 /** All rules of one kind of exam. */
 function RuleForm({ config: c }: { config: ExamConfig }) {
   const save = useSave();
+  const [preview, setPreview] = useState({ count: c.question_count, minutes: c.duration_seconds / 60, right: c.marks_correct_x100 / 100, wrong: c.marks_wrong_x100 / 100, pass: c.pass_percent });
   // the problem of one field, if the API found one
   const error = (name: string) => fieldError(save.error, name);
   return (
     <form
       className="grid box gap-4 p-5"
+      onChange={(e) => {
+        const data = new FormData(e.currentTarget);
+        const num = (key: string) => Number(data.get(key));
+        setPreview({ count: num("question_count"), minutes: num("minutes"), right: num("correct"), wrong: num("wrong"), pass: num("pass_percent") });
+      }}
       onSubmit={(e) => {
         const f = readForm(e);
         save.mutate({
@@ -64,6 +71,11 @@ function RuleForm({ config: c }: { config: ExamConfig }) {
         });
       }}
     >
+      <output className="rounded-lg bg-sheet p-3 text-sm">
+        {preview.count > 0 && preview.right > 0 && preview.minutes > 0 ? (
+          <>{Number((preview.count * preview.right).toFixed(2))} marks · Pass at {Number((preview.count * preview.right * preview.pass / 100).toFixed(3))} · {Math.round(preview.minutes * 60 / preview.count)} seconds per question · Wrong −{preview.wrong}</>
+        ) : "Enter a positive question count, duration and mark per correct answer."}
+      </output>
       <Field label="Name" name="title" defaultValue={c.title} error={error("title")} className="font-semibold" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Field label="Questions" name="question_count" type="number" min={c.mode === "custom" ? 5 : 1} max={c.mode === "custom" ? 100 : 200} defaultValue={c.question_count} error={error("question_count")} />

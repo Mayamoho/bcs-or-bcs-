@@ -34,10 +34,17 @@ export function ProgressPage() {
           o.exams === 0 ? (
             <div className="mt-6 grid justify-items-start gap-4">
               <p>{t("noData")}</p>
+              <LinkButton kind="quiet" href="/search?read=1">{t("studyNow")}</LinkButton>
+              <Section title={t("calendar")}><StudyCalendar days={o.days} /></Section>
               <LinkButton href="/home">{t("takeExam")}</LinkButton>
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-12">
+              <div className="flex flex-wrap gap-x-5 font-medium text-link underline underline-offset-4">
+                {o.is_pro && <a className="inline-flex min-h-11 items-center" href="#score-plan">{t("planner")}</a>}
+                <a className="inline-flex min-h-11 items-center" href="#activity">{t("calendar")}</a>
+                <a className="inline-flex min-h-11 items-center" href="#history">{t("lastExams")}</a>
+              </div>
               <Journey overview={o} />
 
               {/* Pro: where marks are lost, the way to the target, and the topics. Free: a hint to the plans. */}
@@ -50,7 +57,7 @@ export function ProgressPage() {
                   )}
                   {subjects.data && me.data && (
                     <Section title={t("planner")}>
-                      <Planner subjects={subjects.data} tallies={o.subjects ?? []} user={me.data} />
+                      <div id="score-plan" className="scroll-mt-16"><Planner subjects={subjects.data} tallies={o.subjects ?? []} user={me.data} /></div>
                     </Section>
                   )}
                   <Section title={t("topicMap")}>
@@ -65,7 +72,7 @@ export function ProgressPage() {
 
               <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
                 <Section title={t("calendar")}>
-                  <StudyCalendar days={o.days} />
+                  <div id="activity" className="scroll-mt-16"><StudyCalendar days={o.days} /></div>
                 </Section>
                 {/* the API sends the newest exam first, the chart needs the oldest first */}
                 {!!o.trend?.length && (
@@ -89,6 +96,7 @@ export function ProgressPage() {
 
               {/* the newest exams, vault retries too */}
               <Section title={t("lastExams")}>
+                <div id="history" className="scroll-mt-16" />
                 <Load query={history}>
                   {(h) => (
                     <>

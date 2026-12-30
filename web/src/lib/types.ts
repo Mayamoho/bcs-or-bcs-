@@ -143,7 +143,7 @@ export type Overview = {
   topics: Tally[] | null;
   guess: GuessReport | null;
   totals: { questions: number; minutes: number; lost_marks: number; pace_seconds: number; wrong_answers: number };
-  days: { date: string; exams: number; questions: number; minutes: number }[] | null;
+  days: { date: string; reads: number; cards: number; rounds: number; exams: number; questions: number; minutes: number }[] | null;
   habits: Habits | null; // how the learner works
   projection: { score: number; low: number; high: number; subjects: number; marks: number } | null; // for the real exam
 };
@@ -241,7 +241,7 @@ export type PastSubject = { id: number; name: string; name_bn: string; syllabus_
 export type PastBank = { papers: PastPaper[]; subjects: PastSubject[] };
 
 /** What everybody with the link may know about a challenge. */
-export type Invitation = { code: string; by: string; subject: string; subject_bn: string; questions: number; seconds: number; players: number; closes_at: string; open: boolean };
+export type Invitation = { topics?: string; topics_bn?: string; code: string; by: string; subject: string; subject_bn: string; questions: number; seconds: number; players: number; closes_at: string; open: boolean };
 /** One player. The numbers are null until the learner's own exam is over. */
 export type ChallengeRow = { rank: number; name: string; is_me: boolean; finished: boolean; points: number | null; correct: number | null; seconds: number | null };
 /** A challenge with the learner's own part in it. Without an attempt the learner has not started. */

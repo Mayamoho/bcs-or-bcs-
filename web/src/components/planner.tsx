@@ -2,6 +2,7 @@
 // The way to a target: one slider for the marks, and what each subject has to bring.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Minus, Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
@@ -11,7 +12,7 @@ import { Button, cx, FormError } from "./ui";
 
 const round = (x: number) => Math.round(x * 10) / 10;
 const LOWEST = 40;
-const HIGHEST = 180;
+const HIGHEST = 200;
 
 /** Saves the goal of the learner. The coach and the metro line use the same numbers. */
 export function useSaveGoal() {
@@ -23,7 +24,7 @@ export function useSaveGoal() {
 }
 
 export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tallies: Tally[]; user: User }) {
-  const { t, n } = useText();
+  const { t, n, subject: subjectName } = useText();
   const [target, setTarget] = useState(Math.min(user.target_score, HIGHEST));
   const [own, setOwn] = useState<Record<number, number>>({}); // subject -> goal that the learner has changed
   const save = useSaveGoal();
@@ -37,10 +38,19 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
   // The easiest way decides which subjects are in the list. Buttons change numbers, but no row jumps away.
   const chosen = legs.filter((_, i) => easiest[i].goal > easiest[i].now).sort((a, b) => win(easiest.find((x) => x.id === b.id)!) - win(easiest.find((x) => x.id === a.id)!));
   const others = legs.filter((_, i) => easiest[i].goal === easiest[i].now);
+  const focus = chosen.find((x) => x.goal > x.now);
   const row = (x: Leg) => <Row key={x.id} leg={x} name={subjects.find((s) => s.id === x.id)!} win={win(x)} onChange={(goal) => setOwn({ ...own, [x.id]: goal })} />;
   return (
     <div>
       <p className="max-w-prose text-lg">{t("plannerText")}</p>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
+        {([["planNow", round(now)], ["planGap", Math.max(0, round(target - now))]] as const).map(([key, value]) => (
+          <div key={key} className="rounded-lg bg-sheet p-4">
+            <dt className="text-sm text-soft">{t(key)}</dt>
+            <dd className="text-3xl font-bold tabular-nums">{n(value)}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="box my-5 overflow-hidden">
         <div className="on-deep bg-deep p-4 text-ink sm:p-5">
           <label htmlFor="target" className="flex flex-wrap items-baseline gap-x-3 text-lg font-semibold">
@@ -54,7 +64,7 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
             type="range"
             min={LOWEST}
             max={HIGHEST}
-            step={5}
+            step={1}
             value={target}
             onChange={(e) => {
               setTarget(Number(e.target.value));
@@ -63,8 +73,15 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
             className="slider"
             style={{ "--at": `${((target - LOWEST) / (HIGHEST - LOWEST)) * 100}%` } as React.CSSProperties}
           />
-          <p className="font-medium">{now >= target ? t("routeReached", { a: Math.round(now) }) : t("routeNow", { a: Math.round(now), b: Math.max(target - Math.round(now), 1) })}</p>
+          {now >= target && <p className="font-medium">{t("routeReached", { a: Math.round(now) })}</p>}
         </div>
+        {focus && (
+          <div className="grid gap-1 bg-marker-tint p-4">
+            <h3>{t("planStart", { s: subjectName(subjects.find((s) => s.id === focus.id)!) })}</h3>
+            <p>{t("planChange", { n: focus.goal - focus.now })}</p>
+            <Link className="inline-flex min-h-11 items-center font-semibold text-link underline" href={`/search?subject=${focus.id}`}>{t("studySubject")}</Link>
+          </div>
+        )}
         {chosen.length > 0 && (
           <div className="border-t-3 border-edge">
             <h3 className="px-4 pt-4 text-xl sm:px-5">{t("routeTitle")}</h3>
@@ -78,6 +95,10 @@ export function Planner({ subjects, tallies, user }: { subjects: Subject[]; tall
             <ul className="divide-y-2 divide-line">{others.map(row)}</ul>
           </details>
         )}
+        <div className="px-4 py-2 text-sm text-soft">
+          <p>{t("planNote")}</p>
+          {Object.keys(own).length > 0 && <button className="min-h-11 font-semibold text-link underline" onClick={() => setOwn({})}>{t("resetPlan")}</button>}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-edge bg-sheet p-4 sm:px-5">
           <p role="status" className="font-head text-xl font-bold">
             {best < target - 1 && !Object.keys(own).length ? t("tooHigh", { n: Math.round(best) }) : t("makes", { n: Math.round(total(legs)) })}

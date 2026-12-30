@@ -47,7 +47,7 @@ export const groups: Group[] = [
     tone: "lime",
     title: { bn: "নিয়মিত অনুশীলন", en: "Regular practice" },
     items: [
-      { href: "/challenge", who: "free", icon: "swords", title: { bn: "বন্ধুকে চ্যালেঞ্জ", en: "Challenge a friend" }, text: { bn: "লিংক পাঠিয়ে বন্ধুর সঙ্গে একই ১০টি প্রশ্নে পরীক্ষা দিন এবং স্কোর মিলিয়ে দেখুন।", en: "Send a link, answer the same 10 questions as your friend and compare your scores." } },
+      { href: "/challenge", who: "free", icon: "swords", title: { bn: "বন্ধুকে চ্যালেঞ্জ", en: "Challenge a friend" }, text: { bn: "বিষয়, অধ্যায় ও প্রশ্নসংখ্যা বেছে বন্ধুকে লিংক পাঠান। একই প্রশ্নে কে কত পেলেন দেখুন।", en: "Pick a subject, topics and length. Share the same questions with a friend and compare scores." } },
       { href: "/streak", who: "free", icon: "flame", title: { bn: "স্ট্রিক ও ব্যাজ", en: "Streak and badges" }, text: { bn: "প্রতিদিন অনুশীলন করে স্ট্রিক ধরে রাখুন এবং ৮টি ব্যাজ অর্জন করুন।", en: "Practise every day to keep your streak and earn 8 badges." } },
       { href: "/leaderboard", who: "free", icon: "trophy", title: { bn: "লিডারবোর্ড", en: "Leaderboard" }, text: { bn: "সাপ্তাহিক ও মাসিক র‍্যাংকিংয়ে অন্য পরীক্ষার্থীদের তুলনায় আপনার অবস্থান দেখুন।", en: "See your rank among other learners, by week and by month." } },
       { href: "/home", who: "free", icon: "check", title: { bn: "আজকের স্টাডি প্ল্যান", en: "Today's tasks" }, text: { bn: "আপনার ভুল ও দুর্বল বিষয় অনুযায়ী প্রতিদিন ৩-৪টি কাজ ঠিক করে দেওয়া হয়।", en: "Every day you get 3 or 4 tasks based on your mistakes and weak subjects." } },

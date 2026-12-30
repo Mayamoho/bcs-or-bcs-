@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"sync"
@@ -140,7 +141,7 @@ func TestOwnQuiz(t *testing.T) {
 		}
 	}
 	// the exams of the brief keep their own rules
-	for _, mode := range []string{"full_mock", "quick_run", "daily_practice", "past_bcs", "model_test"} {
+	for _, mode := range []string{"full_mock", "quick_run", "daily_practice", "model_test"} {
 		c.want(422, "POST", "/attempts", m{"mode": mode, "count": 5})
 		c.want(422, "POST", "/attempts", m{"mode": mode, "seconds_each": 100})
 	}
@@ -340,5 +341,58 @@ func TestChallengeSurvivesADeletedQuestion(t *testing.T) {
 	id := c.want(201, "POST", "/challenges/"+code.(string)+"/start", nil)["id"].(string)
 	if n := len(c.want(200, "GET", "/attempts/"+id, nil)["questions"].([]any)); n != 9 {
 		t.Errorf("%d questions, want the 9 that are left", n)
+	}
+}
+
+func TestFlexibleStudySets(t *testing.T) {
+	c := proLearner(t)
+	topic := number(t, "SELECT topic_id FROM questions WHERE deleted_at IS NULL GROUP BY topic_id HAVING count(*) >= 7 LIMIT 1")
+	sub := number(t, "SELECT subject_id FROM topics WHERE id=$1", topic)
+	for _, bad := range []m{{"count": 101}, {"count": -1}, {"topic_ids": []int{topic}}, {"subject_id": sub, "topic_ids": []int{-1}}} {
+		c.want(422, "POST", "/challenges", bad)
+	}
+	code := c.want(201, "POST", "/challenges", m{"count": 7, "subject_id": sub, "topic_ids": []int{topic}})["code"].(string)
+	path := "/challenges/" + code
+	invite := c.want(200, "GET", path+"/invite", nil)
+	if invite["questions"] != 7.0 || invite["seconds"] != 252.0 || invite["topics"] == "" {
+		t.Fatalf("bad invite: %v", invite)
+	}
+	id := c.want(201, "POST", path+"/start", nil)["id"].(string)
+	if number(t, "SELECT count(*) FROM attempt_questions a JOIN questions q ON q.id=a.question_id WHERE a.attempt_id=$1 AND q.topic_id=$2", id, topic) != 7 {
+		t.Fatal("wrong topics")
+	}
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{})
+	for _, mode := range []string{"past_bcs", "vault_retry"} {
+		c.want(422, "POST", "/attempts", m{"mode": mode, "count": 201})
+		id := c.want(201, "POST", "/attempts", m{"mode": mode, "count": 3})["id"].(string)
+		if len(c.want(200, "GET", "/attempts/"+id, nil)["questions"].([]any)) != 3 {
+			t.Fatal(mode)
+		}
+	}
+}
+
+func TestUntimedStudyCalendar(t *testing.T) {
+	c := learner(t)
+	path := fmt.Sprintf("/study/%d/read", number(t, "SELECT min(id) FROM questions WHERE deleted_at IS NULL"))
+	for range 2 {
+		if status, body := c.raw("PUT", path, nil); status != 204 {
+			t.Fatalf("read: %d %s", status, body)
+		}
+	}
+	o := c.want(200, "GET", "/analytics/overview", nil)
+	days := o["days"].([]any)
+	if o["exams"] != 0.0 || len(days) != 1 || days[0].(m)["reads"] != 1.0 {
+		t.Fatalf("unexpected activity %v", o)
+	}
+	if fmt.Sprint(learner(t).want(200, "GET", "/analytics/overview", nil)["days"]) != "[]" {
+		t.Fatal("reading history leaked")
+	}
+	if c.want(200, "GET", "/streak", nil)["today"] != false {
+		t.Fatal("one read should not earn a streak")
+	}
+	sql(t, `INSERT INTO study_reads (user_id, studied_on, question_id)
+	SELECT $1, (now() AT TIME ZONE 'Asia/Dhaka')::date, id FROM questions WHERE deleted_at IS NULL ORDER BY id LIMIT 10 ON CONFLICT DO NOTHING`, c.id)
+	if c.want(200, "GET", "/streak", nil)["today"] != true {
+		t.Fatal("ten reads should earn a streak")
 	}
 }

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
-import { logout, useMe, useSubscription } from "@/lib/session";
+import { logout, useMe, useSubscription, useExams } from "@/lib/session";
 import type { SubscriptionStatus, User } from "@/lib/types";
 import { bcsBatches } from "./auth-form";
 import { Button, Field, fieldError, FormError, LinkButton, Load, Select } from "./ui";
@@ -50,7 +50,8 @@ export function MePage() {
 
 /** The current plan, all periods of Pro, and the payments. */
 function Subscription({ status: s }: { status: SubscriptionStatus }) {
-  const { t, n, date } = useText();
+  const { t, n, date, mode } = useText();
+  const exams = useExams();
   // failed and cancelled payments are left out
   const paid = s.payments.filter((p) => p.status === "succeeded");
   return (
@@ -61,6 +62,19 @@ function Subscription({ status: s }: { status: SubscriptionStatus }) {
           {t(s.is_pro ? "extend" : "goPro")}
         </LinkButton>
       </div>
+      <details className="box px-4">
+        <summary className="min-h-12 cursor-pointer py-3 font-semibold">{t("planAllowance")}</summary>
+        <Load query={exams}>{(rules) => (
+          <dl className="divide-y divide-line pb-3">
+            {rules.map((rule) => (
+              <div className="flex flex-wrap justify-between gap-2 py-2" key={rule.mode}>
+                <dt>{mode(rule.mode)}</dt>
+                <dd className="font-medium">{rule.pro_only ? t("proOnly") : rule.remaining_today === null ? t("unlimited") : t("leftToday", { n: rule.remaining_today })}</dd>
+              </div>
+            ))}
+          </dl>
+        )}</Load>
+      </details>
       {/* start and end of each subscription */}
       {s.subscriptions.map((x) => (
         <p key={x.id} className="flex flex-wrap justify-between gap-x-4">

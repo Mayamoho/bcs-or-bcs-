@@ -54,7 +54,13 @@ func newCode() string {
 }
 
 // Create chooses the questions and returns the code for the link. subjectID 0 means all subjects.
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, subjectID int) (string, error) {
+func (s *Service) Create(ctx context.Context, userID uuid.UUID, subjectID, count int, topics []int) (string, error) {
+	if count < 0 || count > 100 {
+		return "", apperr.Validation(map[string]string{"count": "Choose 1 to 100 questions."})
+	}
+	if len(topics) > 100 || (len(topics) > 0 && subjectID == 0) {
+		return "", apperr.Validation(map[string]string{"topic_ids": "Choose topics with questions from this subject."})
+	}
 	if subjectID != 0 {
 		subjects, err := s.bank.Subjects(ctx)
 		if err != nil {
@@ -71,15 +77,18 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, subjectID int) (
 	if made >= perDay {
 		return "", apperr.New(429, "DAILY_LIMIT", "You have made many challenges today. Please play the open ones first.")
 	}
-	ids, err := s.exams.PickQuestions(ctx, contracts.ModeChallenge, subjectID)
+	ids, err := s.exams.PickQuestions(ctx, contracts.ModeChallenge, subjectID, count, topics)
 	if err != nil {
 		return "", err
 	}
 	if len(ids) == 0 {
 		return "", apperr.Conflict("BANK_EMPTY", "There are no questions for this choice yet.")
 	}
+	if count > len(ids) {
+		return "", apperr.Conflict("BANK_EMPTY", "Choose fewer questions or add more topics.")
+	}
 	code := newCode()
-	return code, insertChallenge(ctx, s.db, code, userID, subjectID, ids, openFor)
+	return code, insertChallenge(ctx, s.db, code, userID, subjectID, ids, topics, openFor)
 }
 
 // find reads a challenge by its code. Small letters are fine, because people type codes too.
@@ -96,6 +105,8 @@ type Invitation struct {
 	Code      string    `json:"code"`
 	By        string    `json:"by"` // a short name, never the full one
 	Subject   string    `json:"subject"`
+	Topics    string    `json:"topics"`
+	TopicsBn  string    `json:"topics_bn"`
 	SubjectBn string    `json:"subject_bn"` // both empty = all subjects
 	Questions int       `json:"questions"`
 	Seconds   int       `json:"seconds"`
@@ -116,8 +127,8 @@ func (s *Service) Invite(ctx context.Context, code string) (Invitation, error) {
 // invitation adds the time of the exam to a challenge.
 func (s *Service) invitation(ctx context.Context, c Challenge) (Invitation, error) {
 	count, seconds, err := s.exams.Rules(ctx, contracts.ModeChallenge)
-	return Invitation{Code: c.Code, By: contracts.ShortName(c.Creator), Subject: c.Subject, SubjectBn: c.SubjectBn, Questions: len(c.QuestionIDs),
-		Seconds: seconds * len(c.QuestionIDs) / max(count, 1), Players: c.Players, ClosesAt: c.ClosesAt, Open: c.Open}, err
+	return Invitation{Code: c.Code, By: contracts.ShortName(c.Creator), Subject: c.Subject, SubjectBn: c.SubjectBn, Topics: c.Topics, TopicsBn: c.TopicsBn, Questions: len(c.QuestionIDs),
+		Seconds: max(60, seconds*len(c.QuestionIDs)/max(count, 1)), Players: c.Players, ClosesAt: c.ClosesAt, Open: c.Open}, err
 }
 
 // Start begins the exam of a learner. Everybody has one try, so a second call returns the same exam.

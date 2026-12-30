@@ -167,7 +167,7 @@ type AttemptCloser interface {
 // learners can get the same ones.
 type FixedExams interface {
 	// PickQuestions chooses questions for a kind of exam, from one subject or from all (0).
-	PickQuestions(ctx context.Context, mode string, subjectID int) ([]int64, error)
+	PickQuestions(ctx context.Context, mode string, subjectID, count int, topics []int) ([]int64, error)
 	// StartFixed starts an exam with these questions. link runs in the same transaction, so the
 	// exam and the note about it are saved together or not at all. While another exam of this
 	// kind is running, the answer is the error EXAM_RUNNING.

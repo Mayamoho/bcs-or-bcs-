@@ -1,7 +1,7 @@
 "use client";
 // Home: start an exam with one tap, or continue the running one.
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Layers, LibraryBig, Link2, SlidersHorizontal, Swords, Timer } from "lucide-react";
+import { BookOpen, Flame, Layers, LibraryBig, Link2, SlidersHorizontal, Swords, Timer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -47,7 +47,14 @@ export function HomePage() {
         </div>
         <StreakCard />
       </div>
-      {/* the kinds of exam that can be started here */}
+      <Link href="/search?read=1" className="box mt-5 flex items-center gap-4 p-4 hover:bg-sheet">
+        <BookOpen className="size-7 shrink-0 text-link" aria-hidden />
+        <span className="flex-1">
+          <b className="block text-lg">{t("studyNow")}</b>
+          <span className="text-sm text-soft">{t("studyLead")}</span>
+        </span>
+        <Go />
+      </Link>
       <Load query={exams}>
         {(list) => {
           // Keep unfinished exams above new starts, even on a narrow screen.
@@ -179,7 +186,11 @@ function ModePanel({ mode, pitch, hero, withSubject }: { mode?: ModeStatus; pitc
       <div className={cx("relative flex h-full flex-col overflow-hidden p-5 sm:p-6", hero ? "on-deep bg-deep text-ink" : "bg-card")}>
         <h2 className={hero ? "text-3xl" : ""}>{text.mode(mode.mode)}</h2>
         <p className="mt-1 text-soft">{pitch}</p>
-        {/* number of questions, minutes and marks */}
+        <details className="relative">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium underline underline-offset-4">{t("beforeExam")}</summary>
+          <p className="font-semibold">{t("markGuide", { a: mode.marks_correct_x100 / 100, b: mode.marks_wrong_x100 / 100 })}</p>
+          <p className="text-sm">{t("examStartHint")}</p>
+        </details>
         <dl className="mt-3 flex flex-wrap gap-x-6">
           <Fact value={mode.question_count} unit={t("questions")} />
           <Fact value={mode.duration_seconds / 60} unit={t("minutes")} />

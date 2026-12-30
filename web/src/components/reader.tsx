@@ -91,6 +91,14 @@ export function StudyCard({ card: q, number, open }: { card: Card; number: numbe
   const letter = useLetter();
   const [mine, setMine] = useState<Letter | null>(null);
   const shown = open || mine !== null;
+  const cache = useQueryClient();
+  const read = useMutation({
+    mutationFn: () => api(`/study/${q.question_id}/read`, "PUT"),
+    onSuccess: () => Promise.all([
+      cache.invalidateQueries({ queryKey: ["overview"] }),
+      cache.invalidateQueries({ queryKey: ["streak"] }),
+    ]),
+  });
   return (
     <article className="box p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -99,6 +107,8 @@ export function StudyCard({ card: q, number, open }: { card: Card; number: numbe
         </p>
         <SaveButton id={q.question_id} saved={q.saved} />
       </div>
+      {read.isError && <button className="min-h-11 text-link underline" onClick={() => read.mutate()}>{t("retryRead")}</button>}
+      {read.isSuccess && <p role="status" className="text-sm text-good">{t("readDone")}</p>}
       <h3 className="mt-1 mb-3 font-sans leading-normal font-semibold whitespace-pre-line">{q.body}</h3>
       <ul className="grid gap-2 sm:grid-cols-2">
         {LETTERS.map((l) => {
@@ -106,7 +116,7 @@ export function StudyCard({ card: q, number, open }: { card: Card; number: numbe
           const wrong = shown && l === mine && !right;
           return (
             <li key={l}>
-              <button type="button" disabled={shown} onClick={() => setMine(l)} className={cx("flex min-h-12 w-full items-center gap-3 rounded-lg border-2 border-edge py-1 pr-3 pl-1.5 text-left leading-snug", right ? "bg-good-tint font-semibold" : wrong ? "bg-bad-tint" : "bg-card enabled:hover:bg-sheet")}>
+              <button type="button" disabled={shown} onClick={() => { setMine(l); read.mutate(); }} className={cx("flex min-h-12 w-full items-center gap-3 rounded-lg border-2 border-edge py-1 pr-3 pl-1.5 text-left leading-snug", right ? "bg-good-tint font-semibold" : wrong ? "bg-bad-tint" : "bg-card enabled:hover:bg-sheet")}>
                 <Bubble tone={right ? "good" : wrong ? "bad" : "empty"} size="size-8" className="text-sm">
                   {right ? "✓" : wrong ? "✕" : letter(l)}
                 </Bubble>

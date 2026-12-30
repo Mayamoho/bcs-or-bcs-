@@ -6,6 +6,7 @@ import { useText } from "@/lib/i18n";
 import { quizSizes, fromVault, minutesOf, paces, quizBody, sources, type Source } from "@/lib/quiz";
 import { useExams, useSubjects, useSubscription } from "@/lib/session";
 import type { ModeStatus, Subject } from "@/lib/types";
+import { QuestionCount } from "./question-count";
 import { Shape } from "./blocks";
 import { StartButton } from "./start";
 import { cx, LinkButton, Load } from "./ui";
@@ -37,11 +38,12 @@ function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus;
   const free = !useSubscription().data?.is_pro;
   const [from, setFrom] = useState<Source>("all");
   const [only, setOnly] = useState<number[]>([]); // subjects; none means all
-  const [requested, setCount] = useState(20);
+  const [requested, setCount] = useState(10);
   const [pace, setPace] = useState<keyof typeof paces>("exam");
   const mode = fromVault(from) ? vault : own;
   const most = free && mode === own ? Math.min(100, own.question_count) : 100;
   const count = Math.min(requested, most);
+  const duration = Math.max(60, count * paces[pace]);
   const toggle = (id: number) => setOnly(only.includes(id) ? only.filter((x) => x !== id) : [...only, id]);
   return (
     <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -67,6 +69,9 @@ function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus;
             </Choice>
           ))}
         </Group>
+        <div className="max-w-xs">
+          <QuestionCount label={t("exactCount")} min={5} max={most} value={count} onChange={setCount} />
+        </div>
         <Group title={t("quizPace")}>
           {(Object.keys(paces) as (keyof typeof paces)[]).map((p) => (
             <Choice key={p} type="radio" name="pace" on={pace === p} onPick={() => setPace(p)}>
@@ -81,7 +86,9 @@ function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus;
         <div className="on-deep relative grid justify-items-start gap-4 overflow-hidden bg-deep p-5 text-ink sm:p-6">
           <Shape name="bolt" className="absolute -top-6 -right-6 size-32" fill="#caf53e" />
           <h2 className="relative pr-24 text-3xl" aria-live="polite">
-            {t("quizSum", { q: count, m: minutesOf(count, paces[pace]) })}
+            {duration % 60 === 0
+              ? t("quizSum", { q: count, m: minutesOf(count, paces[pace]) })
+              : <>{n(count)} {t("questions")} · {t("challengeSeconds", { m: Math.floor(duration / 60), s: duration % 60 })}</>}
           </h2>
           <p className="relative">
             {[t(`q_${from}`), ...(only.length ? subjects.filter((s) => only.includes(s.id)).map(subject) : [t("anySubject")])].join(", ")}

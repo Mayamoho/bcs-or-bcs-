@@ -181,6 +181,7 @@ func activeDays(ctx context.Context, q database.Querier, userID uuid.UUID) (days
 		return nil, today, err
 	}
 	rows, err := q.Query(ctx, `SELECT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date AS d FROM attempts WHERE user_id = $1 AND status <> 'in_progress'
+		UNION SELECT studied_on FROM study_reads WHERE user_id = $1 GROUP BY studied_on HAVING count(*) >= 10
 		UNION SELECT day FROM quick_usage WHERE user_id = $1 AND (cards >= 10 OR rounds >= 1)
 		ORDER BY d DESC LIMIT 1000`, userID)
 	if err != nil {
@@ -196,17 +197,30 @@ type Day struct {
 	Exams     int    `json:"exams"`
 	Questions int    `json:"questions"` // answered ones
 	Minutes   int    `json:"minutes"`
+	Reads     int    `json:"reads"`
+	Cards     int    `json:"cards"`
+	Rounds    int    `json:"rounds"`
 }
 
 // calendarDays is how far the activity calendar looks back: twelve weeks.
 const calendarDays = 84
 
-// listDays returns the days with at least one finished exam, oldest first.
+// listDays includes untimed study even when there are no scored attempts.
 func listDays(ctx context.Context, q database.Querier, userID uuid.UUID) ([]Day, error) {
-	rows, err := q.Query(ctx, `SELECT to_char((submitted_at AT TIME ZONE 'Asia/Dhaka')::date, 'YYYY-MM-DD') AS d, count(*), sum(correct_count + wrong_count),
-			ceil(sum(extract(epoch FROM submitted_at - started_at)) / 60)::int
+	rows, err := q.Query(ctx, `WITH exams AS (
+		SELECT (submitted_at AT TIME ZONE 'Asia/Dhaka')::date AS day, count(*) AS exams,
+			sum(correct_count + wrong_count) AS answered, ceil(sum(extract(epoch FROM submitted_at - started_at)) / 60)::int AS minutes
 		FROM attempts WHERE user_id = $1 AND status <> 'in_progress' AND (submitted_at AT TIME ZONE 'Asia/Dhaka')::date > (now() AT TIME ZONE 'Asia/Dhaka')::date - $2::int
-		GROUP BY d ORDER BY d`, userID, calendarDays)
+		GROUP BY 1
+	), reading AS (
+		SELECT studied_on AS day, count(*) AS reads FROM study_reads
+		WHERE user_id=$1 AND studied_on > (now() AT TIME ZONE 'Asia/Dhaka')::date - $2::int GROUP BY 1
+	), quick AS (
+		SELECT day, cards, rounds FROM quick_usage
+		WHERE user_id=$1 AND day > (now() AT TIME ZONE 'Asia/Dhaka')::date - $2::int AND (cards>0 OR rounds>0)
+	)
+	SELECT to_char(day, 'YYYY-MM-DD'), coalesce(exams.exams,0), coalesce(answered,0), coalesce(minutes,0), coalesce(reads,0), coalesce(cards,0), coalesce(rounds,0)
+	FROM exams FULL JOIN reading USING (day) FULL JOIN quick USING (day) ORDER BY day`, userID, calendarDays)
 	if err != nil {
 		return nil, err
 	}

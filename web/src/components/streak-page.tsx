@@ -7,7 +7,7 @@ import { inputDay } from "@/lib/dates";
 import { useText } from "@/lib/i18n";
 import { useStreak } from "@/lib/session";
 import type { Overview } from "@/lib/types";
-import { Shape, toneAt, toneClass, WeekStrip } from "./blocks";
+import { toneAt, toneClass, WeekStrip } from "./blocks";
 import { StudyCalendar } from "./calendar";
 import { ShareButton } from "./share";
 import { StartButton } from "./start";
@@ -24,18 +24,17 @@ export function StreakPage() {
     <Load query={streak}>
       {(s) => (
         <>
-          <h1 className="sr-only">{t("streakNav")}</h1>
-          <section className={cx("box relative overflow-hidden p-5 text-center sm:p-8", toneClass("orange"))}>
-            <Shape name="sun" className="absolute -bottom-16 -left-14 size-52" fill="#ffd91f" />
-            <Shape name="flower" className="absolute -top-12 -right-12 size-44" fill="#ff9dd8" />
+          <h1 className="mb-4">{t("streakNav")}</h1>
+          <section className="box relative p-5 text-center sm:p-6">
+
             <div className="relative">
-              <Flame className="mx-auto size-20 fill-[#ff7a2f] sm:size-24" strokeWidth={1.75} aria-hidden />
+              <Flame className="mx-auto size-12 fill-[#ff7a2f]" strokeWidth={1.75} aria-hidden />
               <p className="-mt-2">
-                <span className="figure font-head text-8xl leading-none font-extrabold sm:text-9xl">{n(s.current)}</span>
-                <span className="mt-1 block font-head text-2xl font-extrabold">{t("streakBig")}</span>
+                {s.current > 0 && <span className="font-head text-6xl leading-normal font-extrabold">{n(s.current)}</span>}
+                <span className="mt-1 block font-head text-2xl font-extrabold">{t(s.current ? "streakBig" : "streakStart")}</span>
               </p>
               <p className="mx-auto mt-2 max-w-md text-lg">{t(s.today ? "streakToday" : s.current ? "streakOpen" : "readyFirst")}</p>
-              <div className="mx-auto mt-5 max-w-lg rounded-xl border-3 border-edge bg-white/70 p-3">
+              <div className="mx-auto mt-5 max-w-lg rounded-xl bg-sheet p-3">
                 <WeekStrip week={s.week} today={inputDay(new Date().toISOString())} />
               </div>
               <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
@@ -66,7 +65,7 @@ export function StreakPage() {
                       {earned ? n(step) : <Lock className="size-5" />}
                     </span>
                     <span className="text-sm leading-tight font-semibold">
-                      {t("days", { n: step })}
+                      {t("streakValue", { n: step })}
                       {!earned && <span className="block font-normal">{t("badgeOpen")}</span>}
                     </span>
                   </li>

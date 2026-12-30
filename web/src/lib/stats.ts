@@ -93,7 +93,7 @@ export function missions(overview: Overview, shelves: Shelves, modes: ModeStatus
   const out: Mission[] = [];
   // the topic with the most open questions
   const topic = shelves.subjects.flatMap((s) => s.topics).sort((a, b) => b.active - a.active)[0];
-  if (topic?.active && may("vault_retry")) out.push({ kind: "vault", mode: "vault_retry", topic_id: topic.id, count: Math.min(topic.active, 20), name: topic, done: done("vault_retry") });
+  if (topic?.active && may("vault_retry")) out.push({ kind: "vault", mode: "vault_retry", topic_id: topic.id, count: Math.min(topic.active, modes.find((m) => m.mode === "vault_retry")?.question_count ?? topic.active), name: topic, done: done("vault_retry") });
   // Pro knows the marks at stake; Free uses the subject with the most mistakes
   const stake = overview.subjects?.[0];
   const shelf = [...shelves.subjects].sort((a, b) => b.active - a.active)[0];

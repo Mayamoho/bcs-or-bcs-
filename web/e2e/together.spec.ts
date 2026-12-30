@@ -50,7 +50,7 @@ test("Free builds a quiz with two subjects and an own pace", async ({ page }) =>
   await newLearner(page);
   await page.goto("/home");
   await page.getByRole("link", { name: /^Custom quiz/ }).first().click();
-  await expect(page.getByRole("heading", { name: "20 questions, 12 minutes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "10 questions, 6 minutes" })).toBeVisible();
   for (const pro of ["My mistakes", "Saved questions", "50", "100"]) await expect(page.getByRole("group").getByLabel(pro)).toBeDisabled();
   await fill(page.getByRole("radio", { name: "Past BCS questions" }));
   await fill(page.getByRole("checkbox", { name: "General Science" }));

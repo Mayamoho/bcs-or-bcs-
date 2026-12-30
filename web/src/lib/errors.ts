@@ -5,6 +5,10 @@ export const messages: Record<string, string> = {
   "No connection. Check your internet and try again.": "ইন্টারনেট সংযোগ নেই। সংযোগ ফিরলে আবার চেষ্টা করুন।",
   "The server is not answering. Please try again in a moment.": "সার্ভার থেকে সাড়া পাওয়া যাচ্ছে না। একটু পর আবার চেষ্টা করুন।",
   "Something went wrong. Please try again.": "কোনো সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+  "Choose 1 to 100 questions.": "১ থেকে ১০০টির মধ্যে প্রশ্নসংখ্যা বেছে নিন।",
+  "Choose 1 to 200 questions or use the default.": "১ থেকে ২০০টির মধ্যে প্রশ্নসংখ্যা বেছে নিন।",
+  "Choose topics with questions from this subject.": "এই বিষয়ের যে অধ্যায়গুলোতে প্রশ্ন আছে, সেখান থেকে বেছে নিন।",
+  "Choose fewer questions or add more topics.": "প্রশ্নসংখ্যা কমিয়ে দিন বা আরও অধ্যায় বেছে নিন।",
   // every page
   "Something went wrong on our side. Please try again.": "সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
   "Please check the highlighted fields.": "চিহ্নিত ঘরগুলো ঠিক করে আবার চেষ্টা করুন।",
