@@ -10,7 +10,7 @@ const baloo = Baloo_Da_2({ subsets: ["bengali", "latin"], variable: "--font-balo
 
 export const metadata: Metadata = {
   title: { default: "BCS or BCS: বিসিএস প্রিলিমিনারি প্রস্তুতি", template: "%s | BCS or BCS" },
-  description: "Practise for the BCS preliminary exam on your phone: real marking, a server-side timer, and a vault that brings your mistakes back until you master them.",
+  description: "বিসিএস প্রিলিমিনারির মডেল টেস্ট, বিগত বিসিএসের প্রশ্ন, Mistake Vault ও AI Coach নিয়ে মোবাইলেই প্রস্তুতি নিন। BCS preliminary model tests, past questions and AI Coach on your phone.",
 };
 
 export const viewport: Viewport = { themeColor: "#6434ee" }; // colour of the browser bar on phones

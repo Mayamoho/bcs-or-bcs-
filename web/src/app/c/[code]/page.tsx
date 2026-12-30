@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { InvitePage } from "@/components/invite-page";
 
 export const metadata: Metadata = {
-  title: "একটি চ্যালেঞ্জ",
-  description: "ছয় মিনিটে দশটি বিসিএস প্রশ্ন। বন্ধুকে হারাতে পারবেন?", // chat apps show this below the link
+  title: "বিসিএস চ্যালেঞ্জ",
+  description: "একই ১০টি প্রশ্নে বন্ধুর সঙ্গে পরীক্ষা দিন এবং স্কোর মিলিয়ে দেখুন। সময় ৬ মিনিট।", // chat apps show this below the link
   robots: { index: false }, // invitations are for friends, not for search engines
 };
 

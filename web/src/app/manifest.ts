@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "BCS or BCS",
     short_name: "BCS or BCS",
-    description: "বিসিএস প্রিলিমিনারি প্রস্তুতি, আসল নেগেটিভ মার্কিংসহ",
+    description: "বিসিএস প্রিলিমিনারির মডেল টেস্ট ও প্রস্তুতি",
     start_url: "/home",
     display: "standalone",
     background_color: "#f1ebff",

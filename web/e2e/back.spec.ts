@@ -8,11 +8,11 @@ const card = (page: Page, name: string) => page.locator("section").filter({ has:
 test("Back opens the page that was open before", async ({ page }) => {
   await newLearner(page);
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: "More ways to practise" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "More practice" })).toBeVisible();
   await expect(back(page)).toHaveCount(0); // home is the start
-  await page.getByRole("link", { name: /^Past BCS questions/ }).click();
+  await page.getByRole("link", { name: /^Past BCS question bank/ }).click();
   await page.getByRole("link", { name: /^46th BCS/ }).click();
-  await page.getByRole("link", { name: "As flashcards" }).click();
+  await page.getByRole("link", { name: "Study as flashcards" }).click();
   await expect(page).toHaveURL(/play\/cards\?from=past/);
   await back(page).click();
   await expect(page).toHaveURL(/\/past\/46$/); // where we came from, not the page of all exercises
@@ -48,7 +48,7 @@ test("a running exam asks before it is left, and goes on later", async ({ page }
   await page.evaluate(() => history.back());
   await expect(ask).toBeVisible();
   await expect(page).toHaveURL(exam);
-  await ask.getByRole("button", { name: "Keep working" }).click();
+  await ask.getByRole("button", { name: "Continue exam" }).click();
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
 
   // twice in a hurry: still here
@@ -59,7 +59,7 @@ test("a running exam asks before it is left, and goes on later", async ({ page }
   await page.waitForTimeout(400);
   await expect(page).toHaveURL(exam);
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
-  if (await ask.isVisible()) await ask.getByRole("button", { name: "Keep working" }).click();
+  if (await ask.isVisible()) await ask.getByRole("button", { name: "Continue exam" }).click();
 
   // an open window closes first
   await page.getByRole("button", { name: "Next" }).click();
@@ -77,7 +77,7 @@ test("a running exam asks before it is left, and goes on later", async ({ page }
 
   // after the exam, Back leads to the page before it and never into the finished exam
   await page.evaluate(() => scrollTo(0, 0));
-  const questions = page.getByRole("button", { name: "All questions" });
+  const questions = page.getByRole("button", { name: "Question list" });
   if (await questions.isVisible()) await questions.click();
   await page.getByRole("button", { name: "Submit exam" }).last().click();
   await page.getByRole("dialog", { name: "Submit this exam?" }).getByRole("button", { name: "Submit exam" }).click();
@@ -91,11 +91,11 @@ test("the phone's Back closes the list of questions and stays in the exam", asyn
   await newLearner(page);
   await page.goto("/home");
   await card(page, "Daily Practice").getByRole("button", { name: "Start" }).click();
-  const questions = page.getByRole("button", { name: "All questions" });
+  const questions = page.getByRole("button", { name: "Question list" });
   await expect(page.getByRole("timer")).toBeVisible();
   test.skip(!(await questions.isVisible()), "a computer shows the list beside the question");
   await questions.click();
-  await expect(page.getByRole("dialog", { name: "All questions" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Question list" })).toBeVisible();
   await page.evaluate(() => history.back());
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/exam\//);
@@ -103,7 +103,7 @@ test("the phone's Back closes the list of questions and stays in the exam", asyn
 
 test("the mini exam asks only when there are answers to lose", async ({ page }) => {
   await page.goto("/");
-  const begin = page.getByRole("link", { name: "Try a mini exam" }).first();
+  const begin = page.getByRole("link", { name: "Take the demo exam" }).first();
   await begin.click();
   await expect(page.getByRole("timer")).toBeVisible();
   await back(page).click();
@@ -113,7 +113,7 @@ test("the mini exam asks only when there are answers to lose", async ({ page }) 
   await fill(page.getByRole("radio").first());
   await page.evaluate(() => history.back());
   const ask = page.getByRole("dialog", { name: "Leave the exam?" });
-  await expect(ask).toContainText("Your answers will be lost");
+  await expect(ask).toContainText("you will lose your answers");
   await ask.getByRole("button", { name: "Close window" }).click();
   await expect(page.getByRole("radio").first()).toBeChecked();
   await back(page).click();
@@ -123,7 +123,7 @@ test("the mini exam asks only when there are answers to lose", async ({ page }) 
 
 test("a visitor who chooses a plan gets to the checkout, and Back goes one step at a time", async ({ page }) => {
   await page.goto("/pricing");
-  const plan = page.getByRole("link", { name: "Choose" }).last();
+  const plan = page.getByRole("link", { name: "Choose plan" }).last();
   const address = await plan.getAttribute("href"); // "/checkout?plan=..."
   await plan.click();
   await expect(page).toHaveURL(/\/login\?next=/);
@@ -134,10 +134,10 @@ test("a visitor who chooses a plan gets to the checkout, and Back goes one step 
   await page.getByLabel("Password").fill("practice-52-daily");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(new RegExp(`${address!.replace("?", "\\?")}$`)); // still the chosen plan
-  await page.getByRole("button", { name: "Go to payment" }).click();
-  await expect(page.getByRole("heading", { name: "Test payment" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByRole("heading", { name: "Demo payment" })).toBeVisible();
   await back(page).click(); // from the payment to the order
-  await expect(page.getByRole("button", { name: "Go to payment" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
   await back(page).click(); // from the order to the plans, not to the login
   await expect(page).toHaveURL(/\/pricing$/);
 });
@@ -145,7 +145,7 @@ test("a visitor who chooses a plan gets to the checkout, and Back goes one step 
 test("an unknown address has a way back", async ({ page }) => {
   await page.goto("/pricing");
   await page.goto("/no-such-page");
-  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await back(page).click();
   await expect(page).toHaveURL(/\/pricing$/);
 });

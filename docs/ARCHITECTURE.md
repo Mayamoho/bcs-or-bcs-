@@ -93,7 +93,7 @@ flowchart LR
     R --> H[Hide questions of a<br/>running exam] --> L[List with answers]
 ```
 
-The index lives in the memory of each API copy and is built from the database when it is needed. An edit in the admin app removes its version from the shared cache, so every copy builds a new one soon. With our 1,041 questions a search takes less than a millisecond.
+The index lives in the memory of each API copy and is built from the database when it is needed. An edit in the admin app removes its version from the shared cache, so every copy builds a new one soon. With about 900 questions a search takes less than a millisecond.
 
 ## Where it runs
 

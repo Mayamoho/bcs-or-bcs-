@@ -30,34 +30,31 @@ func TestSuppliedDataset(t *testing.T) {
 	}
 }
 
-func TestSampleQuestionsAddUpToAFullMock(t *testing.T) {
-	sample, bad, err := ParseCSV(bytes.NewReader(seed.Sample))
+// Every question was supplied by MARKORA or goes back to a real BCS exam. Together they must
+// fill the largest exam, which has 200 questions spread by the marks of the syllabus.
+func TestBankFillsAWholeModelTest(t *testing.T) {
+	past, bad, err := ParseCSV(bytes.NewReader(seed.Past))
 	if err != nil || len(bad) != 0 {
 		t.Fatalf("bad %v, error %v", bad, err)
 	}
-	official, _, _ := ParseCSV(bytes.NewReader(seed.Official))
-	perSubject, seen := map[string]int{}, map[string]bool{}
-	for _, r := range append(official, sample...) {
-		if seen[r.Body] && r.Body != "Which is the odd one out?" { // the options make that one unique
-			t.Errorf("repeated question: %s", r.Body)
+	for _, r := range past {
+		if r.BCS == 0 || r.Explanation == "" || r.SimpleExample == "" {
+			t.Errorf("line %d has no BCS number, explanation or example", r.Line)
 		}
-		seen[r.Body] = true
+	}
+	official, _, _ := ParseCSV(bytes.NewReader(seed.Official))
+	perSubject, total := map[string]int{}, 0
+	for _, r := range append(official, past...) {
 		perSubject[r.Subject]++
 	}
-	total := 0
 	for name, info := range officialSubjects {
 		total += info.Marks
-		if need := (info.Marks + 1) / 2; perSubject[name] < need { // half of 200 marks = 100 questions
-			t.Errorf("%s has %d questions, a full mock needs %d", name, perSubject[name], need)
+		if perSubject[name] < info.Marks {
+			t.Errorf("%s has %d questions, the model test needs %d", name, perSubject[name], info.Marks)
 		}
 	}
 	if total != 200 {
 		t.Errorf("syllabus marks add up to %d", total)
-	}
-	for _, r := range sample {
-		if r.Explanation == "" || r.SimpleExample == "" {
-			t.Errorf("line %d has no explanation or example", r.Line)
-		}
 	}
 }
 

@@ -8,27 +8,27 @@ test("a failed payment changes nothing, a successful one opens Pro at once", asy
   await finishExam(page, "full_mock"); // the one that is free today
   await page.goto("/home");
   const mock = page.locator("section").filter({ has: page.getByRole("heading", { name: "Full Mock", exact: false }) }).last();
-  await expect(mock.getByText("Used up for today.")).toBeVisible();
+  await expect(mock.getByText("You have reached today's limit.")).toBeVisible();
   await mock.getByRole("link", { name: "See Pro plans" }).click();
-  await page.getByRole("link", { name: "Choose" }).first().click();
-  await expect(page.getByText("This is a test checkout.")).toBeVisible();
+  await page.getByRole("link", { name: "Choose plan" }).first().click();
+  await expect(page.getByText("This is a demo payment.")).toBeVisible();
 
   await page.getByLabel("Partner code (optional)").fill("NOSUCHCODE");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByLabel("Partner code (optional)")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "Go to payment" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
   await page.getByLabel("Partner code (optional)").fill("COACH20");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("−৳")).toBeVisible();
 
-  await page.getByRole("button", { name: "Go to payment" }).click();
-  await page.getByRole("button", { name: "Let it fail" }).click();
-  await expect(page.getByRole("heading", { name: "The payment did not go through" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Fail the payment" }).click();
+  await expect(page.getByRole("heading", { name: "Your payment was not completed" })).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
-  await page.getByRole("button", { name: "Go to payment" }).click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("button", { name: /^Pay \d+ taka$/ }).click();
-  await expect(page.getByRole("heading", { name: "You are Pro" })).toBeVisible();
-  await page.getByRole("link", { name: "Go to your exams" }).click();
+  await expect(page.getByRole("heading", { name: "Congratulations, your Pro plan is active" })).toBeVisible();
+  await page.getByRole("link", { name: "Take an exam" }).click();
 
   // a second full mock is open now, with the length from the brief
   await mock.getByRole("button", { name: "Start" }).click();
@@ -72,11 +72,11 @@ test("Pro gets a simple explanation and a plan for the week", async ({ page }) =
   const id = await finishExam(page);
   await page.goto(`/result/${id}`);
   await page.getByRole("button", { name: "Explain simply with AI" }).first().click();
-  await expect(page.getByText("Everyday example").first()).toBeVisible();
+  await expect(page.getByText("Real-life example").first()).toBeVisible();
 
   await page.goto("/coach");
-  await page.getByRole("button", { name: "Write my plan" }).click();
-  await expect(page.getByRole("heading", { name: "Your seven days" })).toBeVisible();
+  await page.getByRole("button", { name: "Create my study plan" }).click();
+  await expect(page.getByRole("heading", { name: "Your 7-day plan" })).toBeVisible();
 });
 
 test("Free sees what Pro offers instead of an error", async ({ page }) => {
@@ -87,7 +87,7 @@ test("Free sees what Pro offers instead of an error", async ({ page }) => {
   await page.getByRole("link", { name: "Explain simply with AI" }).first().click();
   await expect(page).toHaveURL(/\/pricing/);
   await page.goto("/coach");
-  await expect(page.getByText("Pro gives you a personal plan")).toBeVisible();
+  await expect(page.getByText("With Pro you get a personal study plan")).toBeVisible();
   // asking the API directly does not help
   const direct = await page.request.post("/api/v1/attempts", { data: { mode: "vault_retry" } });
   expect(direct.status()).toBe(402);
@@ -98,7 +98,7 @@ test("a learner reports a wrong question", async ({ page }) => {
   await page.goto(`/result/${await finishExam(page)}`);
   await page.getByRole("button", { name: "Report a problem" }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("What is wrong with this question?").selectOption({ label: "Spelling mistake" });
+  await dialog.getByLabel("What is the problem with this question?").selectOption({ label: "Spelling mistake" });
   await dialog.getByRole("button", { name: "Send report" }).click();
-  await expect(page.getByText("Thank you. An editor will check it.")).toBeVisible();
+  await expect(page.getByText("Thank you. Our team will check this question.")).toBeVisible();
 });

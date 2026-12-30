@@ -89,7 +89,7 @@ test("an admin sees a learner's result, gives Pro days and suspends the account"
   await page.getByRole("button", { name: "Give days" }).click();
   await expect(row).toContainText("Pro until");
   await learner.goto("/coach");
-  await expect(learner.getByRole("button", { name: "Write my plan" })).toBeVisible(); // Pro works at once
+  await expect(learner.getByRole("button", { name: "Create my study plan" })).toBeVisible(); // Pro works at once
 
   await row.getByRole("button", { name: "Manage" }).click();
   await page.getByLabel("Status").selectOption("suspended");

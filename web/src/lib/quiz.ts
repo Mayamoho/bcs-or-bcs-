@@ -8,7 +8,12 @@ export const fromVault = (s: Source) => s === "mistakes" || s === "saved";
 
 /** Seconds for one question. The real exam gives 36: two hours for 200 questions. */
 export const paces = { fast: 20, exam: 36, calm: 60 };
-export const counts = [10, 20, 30, 50, 100];
+/** Include a smaller or non-standard Free limit set by the admin. */
+export function quizSizes(limit: number) {
+  const choices = [10, 20, 30, 50, 100];
+  if (limit >= 5 && limit < 100 && !choices.includes(limit)) choices.push(limit);
+  return choices.sort((a, b) => a - b);
+}
 
 /** The API never gives less than a minute. */
 export const minutesOf = (count: number, seconds: number) => Math.max(1, Math.round((count * seconds) / 60));

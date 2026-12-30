@@ -127,11 +127,11 @@
   h2,
   h3 {
     @apply font-head font-extrabold;
-    line-height: 1.2;
+    line-height: 1.35;
     text-wrap: balance;
   }
   h1 {
-    @apply text-4xl sm:text-5xl;
+    @apply text-3xl sm:text-4xl;
   }
   h2 {
     @apply text-2xl;
@@ -157,20 +157,13 @@
 }
 
 @layer components {
-  /* The basic shape: a round-cornered block with an outline and a thick, slanted shadow. The
-     shadow is a stack of copies, each one pixel further, so it looks like the side of the block. */
+  /* Keep raised shadows for controls. Cards group related content. */
   .box {
-    border: 3px solid var(--edge);
-    border-radius: 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
     background: var(--card);
     color: var(--ink);
-    box-shadow:
-      1px 1px 0 var(--shade),
-      2px 2px 0 var(--shade),
-      3px 3px 0 var(--shade),
-      4px 4px 0 var(--shade),
-      5px 5px 0 var(--shade),
-      6px 6px 0 var(--shade);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 6%);
   }
   /* Something to press: it moves into its own shadow. */
   .press {

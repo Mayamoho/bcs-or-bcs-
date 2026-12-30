@@ -1,4 +1,6 @@
 // One small client for the API. Every request of the app goes through here.
+import { inBangla } from "./errors";
+import { language } from "./i18n";
 
 /** An error the screen can show. `code` is stable, `message` is for people. */
 export class ApiError extends Error {
@@ -53,5 +55,8 @@ export async function api<T>(path: string, method = "GET", body?: unknown, retry
   return data as T;
 }
 
+/** The message in the language of the learner. */
+export const translate = (message: string) => (language() === "bn" ? inBangla(message) : message);
+
 /** Turns anything that was thrown into a message. */
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
+export const messageOf = (e: unknown) => translate(e instanceof Error ? e.message : "Something went wrong. Please try again.");

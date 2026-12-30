@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { faq, findAnswers } from "./faq";
-import { minutesOf, paces, quizBody } from "./quiz";
+import { minutesOf, paces, quizBody, quizSizes } from "./quiz";
 
 const all = faq.flatMap((g) => g.items);
 
@@ -32,4 +32,9 @@ test("mistakes and saved questions are a retry of the vault, everything else an 
   expect(quizBody("past", [3, 1], 10, 20)).toEqual({ mode: "custom", from: "past", subject_ids: [3, 1], count: 10, seconds_each: 20 });
   expect(quizBody("mistakes", [2], 30, 60)).toEqual({ mode: "vault_retry", subject_ids: [2], count: 30, seconds_each: 60 });
   expect(quizBody("saved", [], 5, 36)).toEqual({ mode: "vault_retry", set: "saved", count: 5, seconds_each: 36 });
+});
+
+test("Free quizzes offer the admin limit even below the usual first option", () => {
+  expect(quizSizes(7)).toEqual([7, 10, 20, 30, 50, 100]);
+  expect(quizSizes(30)).toEqual([10, 20, 30, 50, 100]);
 });

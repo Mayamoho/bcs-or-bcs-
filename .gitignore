@@ -1,6 +1,7 @@
 # ---- Private / third-party material that must never reach the public repo ----
 mail.txt
 /tester-guide/
+/papers/
 sample_*.jpg
 Team_Devops_*.pdf
 BCS_preliminary_and_written_syllabus_*.pdf

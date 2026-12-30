@@ -64,7 +64,7 @@ export function MarksList({ subjects, tallies, score }: { subjects: Subject[]; t
           return (
             <li key={s.id} className="grid gap-2.5 p-4 sm:px-5">
               {i === 0 && lose > 0 && <p className="justify-self-start rounded border-2 border-edge bg-marker px-2.5 py-0.5 text-sm font-semibold text-black">{t("startHere")}</p>}
-              <div className="grid items-center justify-items-start gap-x-4 gap-y-3 min-[380px]:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid items-center justify-items-start gap-x-4 gap-y-3 min-[460px]:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="grid gap-2">
                   <h3 className="flex flex-wrap items-baseline gap-x-3 leading-tight">
                     {subject(s)} <Change tally={tally} />
@@ -83,7 +83,7 @@ export function MarksList({ subjects, tallies, score }: { subjects: Subject[]; t
           );
         })}
         {fresh.map((s) => (
-          <li key={s.id} className="grid items-center justify-items-start gap-x-4 gap-y-3 p-4 min-[380px]:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
+          <li key={s.id} className="grid items-center justify-items-start gap-x-4 gap-y-3 p-4 min-[460px]:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
             <div className="grid gap-2">
               <h3 className="leading-tight">{subject(s)}</h3>
               <Squares get={0} lose={0} open={s.syllabus_marks} label={t("openL")} />

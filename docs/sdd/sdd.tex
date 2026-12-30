@@ -275,7 +275,7 @@ exam\_mode&full\_mock, quick\_run, daily\_practice, past\_bcs, model\_test, cust
 attempt\_status&in\_progress, submitted, auto\_submitted\\\addlinespace
 payment\_status&pending, succeeded, failed, cancelled\\\addlinespace
 vault\_status&active, mastered\\\addlinespace
-question\_source&official (supplied dataset), sample (written for this project), past (facts of past BCS exams in our own words), admin\\
+question\_source&official (supplied dataset), sample (invented for the first version, no longer in use), past (facts of past BCS exams in our own words), admin\\
 \end{longtable}}
 \subsection{Validation Constraints}
 The API checks every field before it reaches SQL. The web form repeats the checks only to help the user.
@@ -286,7 +286,7 @@ name&2 to 100 characters&422&VALIDATION\\\addlinespace
 selected&A, B, C, D or null&422&VALIDATION\\\addlinespace
 position&Exists in the attempt&422&VALIDATION\\\addlinespace
 question\_count&1 to 200&422&VALIDATION\\\addlinespace
-count, seconds\_each&5 to 100 questions, 10 to 180 seconds, own quiz and vault only&422&VALIDATION\\\addlinespace
+count, seconds\_each&5 to 100 questions, 10 to 180 seconds, custom quiz and vault only&422&VALIDATION\\\addlinespace
 duration&60 to 14,400 seconds&422&VALIDATION\\\addlinespace
 request body&JSON, at most 1 MB, no unknown fields&400 / 413&BAD\_REQUEST\\
 \end{longtable}}
@@ -449,7 +449,7 @@ func Mark(answers []Answer, r Rules) Outcome {
 
 \textbf{Study strategy.} The built-in coach first calculates the whole plan from the learner's results: the goal and the marks needed each week, the habits that cost marks, the weak subjects with their topics, and seven days of steps that fill the minutes the learner has. Gemini receives this plan and writes only the headline, a short letter, the study tips and the daily tasks. A model can therefore improve the wording but never change these facts.
 
-\textbf{Ask the coach.} A learner types a question of up to 300 characters. The built-in coach recognises its subject by key words, answers with the learner's own numbers and chooses an exercise. Gemini receives this suggestion with the facts and writes the answer around it. Each request uses one unit of the daily quota, and nothing of it is stored.
+\textbf{Ask AI Coach.} A learner types a question of up to 300 characters. The built-in coach recognises its subject by key words, answers with the learner's own numbers and chooses an exercise. Gemini receives this suggestion with the facts and writes the answer around it. Each request uses one unit of the daily quota, and nothing of it is stored.
 
 \textbf{Failure and edge cases:}
 \begin{itemize}
@@ -471,10 +471,10 @@ marks in the 200-mark exam. The 80\% range adds two variances: $m_s^2 v_s / n_s$
 
 The Progress page draws the score on Dhaka's metro line 6 with ten marks from station to station. It also says that no official cut mark is behind this scale.
 \section{Flow 8: Practice Without an Account}
-\flow{A visitor opens the first page or the mini exam at \texttt{/try}.}
+\flow{A visitor opens the first page or the demo exam at \texttt{/try}.}
 \begin{enumerate}
 \item The first page picks a random question from the supplied dataset. The questions are part of the web app, so they appear even while the free API server wakes up.
-\item The mini exam calls \texttt{GET /api/v1/demo/questions}. The API returns one random question from each of the ten subjects, without the answers.
+\item The demo exam calls \texttt{GET /api/v1/demo/questions}. The API returns one random question from each of the ten subjects, without the answers.
 \item \texttt{POST /api/v1/demo/check} marks the answers with the current Quick Commute Run rules and returns the result with explanations. It accepts only questions of the supplied dataset.
 \item Nothing is stored, and each address has a limit of 120 requests per minute.
 \end{enumerate}
@@ -739,7 +739,7 @@ These products compete on the number of questions and on rankings. BCS or BCS co
 The week plan lowers the first decision to the price of a snack. The season plan is highlighted because it matches how candidates think: until the preliminary.
 \section{Conversion Design}
 \begin{itemize}
-\item Visitors can answer questions and take a mini exam before they create an account. The result then shows what an account adds.
+\item Visitors can answer questions and take a demo exam before they create an account. The result then shows what an account adds.
 \item The free plan gives the full exam experience once a day, so value is clear before payment.
 \item Mistakes are saved for free learners too. The vault count grows, and retrying them is the natural reason to upgrade.
 \item Limits are explained at the moment they matter, with the time they reset.

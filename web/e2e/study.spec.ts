@@ -12,16 +12,16 @@ test("the vault is sorted by topic, and one topic can be retried", async ({ page
   const shelves = await call<Shelves>(page.request, "GET", "/vault/shelves");
   const topic = shelves.subjects[0].topics[0];
   await page.goto("/vault");
-  await expect(page.getByRole("heading", { name: "Your mistakes by topic" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mistakes by subject and topic" })).toBeVisible();
   // the first subject is open; other subjects open with a tap
   const card = page.locator("li li").filter({ hasText: topic.name }).first();
   await card.getByRole("button", { name: "See the questions" }).click();
   await expect(page.getByRole("heading", { name: `${topic.name}, ${shelves.subjects[0].name}` })).toBeVisible();
   await expect(page.getByText("Show the answer")).toHaveCount(Math.min(topic.active, 20));
   await page.getByText("Show the answer").first().click();
-  await expect(page.getByText("Sources: check and read more").first()).toBeVisible();
+  await expect(page.getByText("References and further reading").first()).toBeVisible();
   await page.goBack(); // the Back button of the phone leads to the shelves and not out of the vault
-  await expect(page.getByRole("heading", { name: "Your mistakes by topic" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mistakes by subject and topic" })).toBeVisible();
   await page.goForward();
   // the retry holds only questions of this topic
   await page.getByRole("button", { name: `Retry ${Math.min(topic.active, 20)}`, exact: true }).click();
@@ -30,7 +30,7 @@ test("the vault is sorted by topic, and one topic can be retried", async ({ page
   expect(exam.questions).toHaveLength(Math.min(topic.active, 20));
   // a running retry is announced instead of a second start
   await page.goto("/vault");
-  await expect(page.getByText("A vault retry is still running.")).toBeVisible();
+  await expect(page.getByText("You have a Mistake Vault exam in progress.")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -39,24 +39,24 @@ test("a question marked in the exam waits in the vault until the mark is removed
   const exam = await startExam(page, "daily_practice");
   await page.goto(`/exam/${exam.id}`);
   await page.getByRole("button", { name: "Mark for review" }).click();
-  await expect(page.getByText("After the exam you find it in your vault")).toBeVisible();
+  await expect(page.getByText("After the exam you will find it in your Mistake Vault")).toBeVisible();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await call(page.request, "POST", `/attempts/${exam.id}/submit`, { changes: [] });
   await page.goto(`/result/${exam.id}`);
-  await expect(page.getByText("You marked 1.")).toBeVisible();
-  await page.getByRole("link", { name: "Open in the vault" }).first().click();
+  await expect(page.getByText("Marked for review: 1 question.")).toBeVisible();
+  await page.getByRole("link", { name: "Open in Mistake Vault" }).first().click();
   await expect(page).toHaveURL(/set=saved/);
   await expect(page.getByText(exam.questions[0].body, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Remove mark" }).click();
-  await expect(page.getByText("The question is then kept here")).toBeVisible();
+  await page.getByRole("button", { name: "Remove from list" }).click();
+  await expect(page.getByText("You have not saved any question yet.")).toBeVisible();
 });
 
 test("the result shows where marks went and leads to the mistakes of one subject", async ({ page }) => {
   await newLearner(page, { pro: true });
   await page.goto(`/result/${await finishExam(page)}`);
-  await expect(page.getByText(/Your wrong answers took away [\d.]+ marks/)).toBeVisible();
-  await expect(page.getByText(/Most marks got away in/)).toBeVisible();
-  const see = page.getByRole("button", { name: /^Mistakes: \d+/ }).first();
+  await expect(page.getByText(/You lost [\d.]+ marks? for wrong answers/)).toBeVisible();
+  await expect(page.getByText(/You lost the most marks in/)).toBeVisible();
+  const see = page.getByRole("button", { name: /^See mistakes: \d+/ }).first();
   const count = Number((await see.innerText()).match(/\d+/)![0]);
   await see.click();
   await expect(page.locator("#review article")).toHaveCount(count);
@@ -81,54 +81,54 @@ test("the progress page explains all 200 marks and the way to a target", async (
   await finishExam(page);
   await finishExam(page, "full_mock"); // enough answers to tell which topics are weak
   await page.goto("/progress");
-  await expect(page.getByRole("heading", { name: "Where your 200 marks go" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your 200 marks by subject" })).toBeVisible();
   // what you get, what you lose and what is unknown give 200, and so do the squares
-  const text = (await page.getByText(/^The real exam has 200 marks/).textContent())!;
-  const numbers = [...text.replace("200 marks", "").matchAll(/\d+/g)].map((m) => Number(m[0]));
+  const text = (await page.getByText(/^If you took the real exam today/).textContent())!;
+  const numbers = [...text.replace("out of 200", "").matchAll(/\d+/g)].map((m) => Number(m[0]));
   expect(numbers.reduce((x, y) => x + y, 0)).toBe(200);
-  const rows = await page.getByRole("img", { name: /^You get \d+, You lose \d+$/ }).evaluateAll((list) => list.map((x) => x.getAttribute("aria-label")!.match(/\d+/g)!.map(Number)));
+  const rows = await page.getByRole("img", { name: /^Score: \d+, Loss: \d+$/ }).evaluateAll((list) => list.map((x) => x.getAttribute("aria-label")!.match(/\d+/g)!.map(Number)));
   expect(rows.reduce((sum, [get]) => sum + get, 0)).toBe(numbers[0]);
   expect(rows.reduce((sum, [, lose]) => sum + lose, 0)).toBe(numbers[1]);
 
   // a higher target needs a longer way
-  const plan = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your target, and the way there" }) });
-  await plan.getByRole("slider", { name: /Marks I want/ }).fill("140");
-  const total = async () => Number((await plan.getByText(/^With this plan you get about/).textContent())!.match(/about (\d+)/)![1]);
+  const plan = page.locator("section").filter({ has: page.getByRole("heading", { name: "How to reach your target" }) });
+  await plan.getByRole("slider", { name: /Target marks/ }).fill("140");
+  const total = async () => Number((await plan.getByText(/^This would give you about/).textContent())!.match(/about (\d+)/)![1]);
   expect(await total()).toBeGreaterThanOrEqual(140);
   const before = await total();
-  await plan.getByRole("button", { name: /: one fewer right$/ }).first().click();
+  await plan.getByRole("button", { name: /: one fewer correct$/ }).first().click();
   expect(await total()).toBeLessThan(before);
-  await plan.getByRole("button", { name: "Save as my target" }).click();
-  await expect(page.getByText("The coach now plans for 140 marks.")).toBeVisible();
+  await plan.getByRole("button", { name: "Save target" }).click();
+  await expect(page.getByText("AI Coach will now plan for 140 marks.")).toBeVisible();
   await page.reload(); // the target is saved in the account, and the metro line shows it
   await expect(page.getByText("Bangladesh Secretariat, 140")).toBeVisible();
 
   // the topics tell what to study first
-  await expect(page.getByRole("heading", { name: /^Study these first/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Which topics to study next" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Study first/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Which topics to study first" })).toBeVisible();
 });
 
 test("the coach plans with the goal and has steps for each day", async ({ page }) => {
   await newLearner(page, { pro: true });
   await finishExam(page);
   await page.goto("/coach");
-  await expect(page.getByText(/^[01] of 4 done$/)).toBeVisible(); // on a Friday the run is a mock
+  await expect(page.getByText(/^[01] of 4 completed$/)).toBeVisible(); // on a Friday the run is a mock
   // the goal: 70 days, 45 minutes, 130 marks
   await page.getByLabel("Exam date").fill(inputDay(new Date(Date.now() + 70 * 86_400_000).toISOString()));
-  await page.getByLabel("Minutes a day").fill("45");
-  await page.getByLabel("Marks I want").fill("130");
+  await page.getByLabel("Daily study time (minutes)").fill("45");
+  await page.getByLabel("Target marks").fill("130");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("70 days left")).toBeVisible();
 
-  await page.getByRole("button", { name: "Write my plan" }).click();
-  await expect(page.getByRole("heading", { name: "What your answers say about you" })).toBeVisible();
+  await page.getByRole("button", { name: "Create my study plan" }).click();
+  await expect(page.getByRole("heading", { name: "Analysis of your preparation" })).toBeVisible();
   await expect(page.getByText(/your target is 130, and 70 days are left/)).toBeVisible();
   const day = page.getByRole("button", { expanded: true });
   await expect(day).toContainText("45 minutes");
-  await expect(page.getByRole("link", { name: "Open cards" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open flashcards" })).toBeVisible();
   await page.getByRole("checkbox", { name: "Done" }).first().check();
   await page.reload(); // the plan and the tick stay on this device
-  await expect(page.getByText("1 of 7 days done").first()).toBeVisible();
+  await expect(page.getByText("1 of 7 days completed").first()).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Done" }).first()).toBeChecked();
 
   // a plan that an older release has saved must not break the page
@@ -139,7 +139,7 @@ test("the coach plans with the goal and has steps for each day", async ({ page }
     localStorage.setItem(key, JSON.stringify(plan));
   });
   await page.reload();
-  await expect(page.getByRole("button", { name: "Write my plan" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create my study plan" })).toBeVisible();
 
   await page.goto("/me");
   await page.getByRole("button", { name: "Log out" }).click();
@@ -150,14 +150,14 @@ test("the coach plans with the goal and has steps for each day", async ({ page }
 test("the coach answers questions with the learner's own numbers", async ({ page }) => {
   await newLearner(page, { pro: true });
   await page.goto("/coach");
-  await page.getByRole("button", { name: "How do I get faster?" }).click();
-  await expect(page.getByText("Answer at least 10 questions first.")).toBeVisible();
+  await page.getByRole("button", { name: "How can I answer faster?" }).click();
+  await expect(page.getByText("Answer at least 10 questions first")).toBeVisible();
   await finishExam(page);
-  await page.getByRole("button", { name: "How do I get faster?" }).click();
+  await page.getByRole("button", { name: "How can I answer faster?" }).click();
   await expect(page.getByRole("button", { name: "Start: Quick Commute Run" })).toBeVisible();
   await page.getByLabel("Your question").fill("I always forget dates. Help!");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Open cards" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open flashcards" })).toBeVisible();
   await expect(page.getByText("I always forget dates. Help!")).toBeVisible();
   await expect(page.getByLabel("Your question")).toHaveValue("");
 });
@@ -166,7 +166,7 @@ test.describe("without a chosen language", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test("the app speaks Bangla first", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("পথে যেতে যেতেই বিসিএস প্রস্তুতি");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("বিসিএস প্রিলির প্রস্তুতি");
     await expect(page.locator("html")).toHaveAttribute("lang", "bn");
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("link", { name: "Start free" })).toBeVisible();

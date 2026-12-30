@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { RapidPage } from "@/components/rapid-page";
 
-export const metadata: Metadata = { title: "60-second round" };
+export const metadata: Metadata = { title: "60-second quiz" };
 
 export default function Page() {
   return <RapidPage />;

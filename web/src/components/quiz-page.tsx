@@ -3,8 +3,8 @@
 import { Bookmark, Crown, Library, Repeat, ScrollText, Sparkles, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useText } from "@/lib/i18n";
-import { counts, fromVault, minutesOf, paces, quizBody, sources, type Source } from "@/lib/quiz";
-import { useExams, useSubjects } from "@/lib/session";
+import { quizSizes, fromVault, minutesOf, paces, quizBody, sources, type Source } from "@/lib/quiz";
+import { useExams, useSubjects, useSubscription } from "@/lib/session";
 import type { ModeStatus, Subject } from "@/lib/types";
 import { Shape } from "./blocks";
 import { StartButton } from "./start";
@@ -34,20 +34,21 @@ export function QuizPage() {
 
 function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus; subjects: Subject[] }) {
   const { t, n, subject } = useText();
-  const free = vault.pro_only; // the vault is closed on the Free plan, and long quizzes too
-  const most = free ? own.question_count : Infinity;
+  const free = !useSubscription().data?.is_pro;
   const [from, setFrom] = useState<Source>("all");
   const [only, setOnly] = useState<number[]>([]); // subjects; none means all
-  const [count, setCount] = useState(20);
+  const [requested, setCount] = useState(20);
   const [pace, setPace] = useState<keyof typeof paces>("exam");
   const mode = fromVault(from) ? vault : own;
+  const most = free && mode === own ? Math.min(100, own.question_count) : 100;
+  const count = Math.min(requested, most);
   const toggle = (id: number) => setOnly(only.includes(id) ? only.filter((x) => x !== id) : [...only, id]);
   return (
     <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
       <div className="grid gap-8">
         <Group title={t("quizFrom")}>
           {sources.map((s) => (
-            <Choice key={s} type="radio" name="from" on={from === s} locked={free && fromVault(s)} onPick={() => setFrom(s)} icon={icons[s]}>
+            <Choice key={s} type="radio" name="from" on={from === s} locked={vault.pro_only && fromVault(s)} onPick={() => setFrom(s)} icon={icons[s]}>
               {t(`q_${s}`)}
             </Choice>
           ))}
@@ -60,7 +61,7 @@ function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus;
           ))}
         </Group>
         <Group title={t("quizCount")}>
-          {counts.map((c) => (
+          {quizSizes(most).map((c) => (
             <Choice key={c} type="radio" name="count" on={count === c} locked={c > most} onPick={() => setCount(c)}>
               {n(c)}
             </Choice>
@@ -73,7 +74,7 @@ function Builder({ own, vault, subjects }: { own: ModeStatus; vault: ModeStatus;
             </Choice>
           ))}
         </Group>
-        {free && <p className="text-soft">{t("quizPro", { n: own.question_count })}</p>}
+        {most < 100 && <p className="text-soft">{t("quizPro", { n: own.question_count })}</p>}
       </div>
       {/* the quiz in one sentence and the button; it stays in view on a computer */}
       <section className="box overflow-hidden lg:sticky lg:top-6">

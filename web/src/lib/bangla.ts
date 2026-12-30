@@ -1,4 +1,4 @@
-// Things that belong to Bangladesh: the Bangla calendar, the metro line and a proverb for each day.
+// Things that belong to Bangladesh: the Bangla calendar, the metro line and the daily reading.
 
 const months = ["বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন", "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"];
 const monthsEn = ["Boishakh", "Joishtho", "Asharh", "Srabon", "Bhadro", "Ashwin", "Kartik", "Ogrohayon", "Poush", "Magh", "Falgun", "Choitro"];
@@ -39,22 +39,68 @@ export const stations: { bn: string; en: string }[] = [
 /** The station that a score out of 200 has reached. */
 export const stationOf = (score: number) => Math.min(Math.max(Math.floor(score / 10), 0), stations.length - 1);
 
-/** Proverbs and idioms. They cheer up, and the Bangla paper asks for them. */
-const sayings: { bn: string; meaning: string; en: string }[] = [
-  { bn: "বিন্দু বিন্দু জলে সিন্ধু", meaning: "অল্প অল্প জমেই বড় কিছু হয়।", en: "Drop by drop the sea is filled." },
-  { bn: "গাইতে গাইতে গায়েন, বাজাতে বাজাতে বায়েন", meaning: "চর্চা করতে করতেই দক্ষতা আসে।", en: "Practice makes perfect." },
-  { bn: "কষ্ট না করলে কেষ্ট মেলে না", meaning: "পরিশ্রম ছাড়া সাফল্য আসে না।", en: "No pain, no gain." },
-  { bn: "সবুরে মেওয়া ফলে", meaning: "ধৈর্য ধরলে ভালো ফল পাওয়া যায়।", en: "Patience bears sweet fruit." },
-  { bn: "যেখানে বাঘের ভয়, সেখানেই সন্ধ্যা হয়", meaning: "যে বিপদের ভয়, সেটিই সামনে আসে। তাই দুর্বল বিষয়টি আগে ধরুন।", en: "What you fear comes up first, so start with your weakest subject." },
-  { bn: "এক মাঘে শীত যায় না", meaning: "বিপদ একবার এসেই শেষ হয় না।", en: "One winter is not the last one." },
-  { bn: "ধরি মাছ না ছুঁই পানি", meaning: "ঝুঁকি এড়িয়ে কাজ হাসিল করা।", en: "To get the fish without touching the water." },
-  { bn: "চোর পালালে বুদ্ধি বাড়ে", meaning: "সময় চলে গেলে বুদ্ধি আসে। তাই ভুলগুলো পরীক্ষার আগেই দেখুন।", en: "Wisdom comes after the thief has gone, so look at your mistakes before the exam." },
-  { bn: "দশে মিলে করি কাজ, হারি জিতি নাহি লাজ", meaning: "একসঙ্গে কাজ করলে হার-জিতে লজ্জা নেই।", en: "Work done together brings no shame, win or lose." },
-  { bn: "তিলকে তাল করা", meaning: "সামান্য বিষয়কে বড় করে দেখা।", en: "To make a mountain out of a molehill." },
-  { bn: "হাতের পাঁচ", meaning: "শেষ সম্বল।", en: "The last thing one can rely on." },
-  { bn: "কূপমণ্ডূক", meaning: "সীমাবদ্ধ জ্ঞানের মানুষ।", en: "A frog in the well: someone with narrow knowledge." },
-  { bn: "উলুবনে মুক্তা ছড়ানো", meaning: "অপাত্রে মূল্যবান কিছু দেওয়া।", en: "To cast pearls before swine." },
-];
+// Short excerpts in their original language. Keep the work with each attribution.
+const sayings = [
+  {
+    bn: ["চিত্ত যেথা ভয়শূন্য, উচ্চ যেথা শির", "রবীন্দ্রনাথ ঠাকুর, নৈবেদ্য ৭২"],
+    en: ["Reading maketh a full man, conference a ready man, and writing an exact man.", "Francis Bacon, Of Studies"],
+  },
+  {
+    bn: ["দশে মিলে করি কাজ, হারি জিতি নাহি লাজ।", "বাংলা প্রবাদ"],
+    en: ["Many hands make light work.", "English proverb"],
+  },
+  {
+    bn: ["সকলের তরে সকলে আমরা, প্রত্যেকে আমরা পরের তরে।", "কামিনী রায়, সুখ"],
+    en: ["No man is an island, entire of itself.", "John Donne, Meditation XVII"],
+  },
+  {
+    bn: ["সময়ের এক ফোঁড়, অসময়ের দশ ফোঁড়।", "বাংলা প্রবাদ"],
+    en: ["A stitch in time saves nine.", "English proverb"],
+  },
+  {
+    bn: ["আমাদের দেশে হবে সেই ছেলে কবে, কথায় না বড় হয়ে কাজে বড় হবে?", "কুসুমকুমারী দাশ, আদর্শ ছেলে"],
+    en: ["Well done is better than well said.", "Benjamin Franklin, Poor Richard’s Almanack"],
+  },
+  {
+    bn: ["এক হাতে তালি বাজে না।", "বাংলা প্রবাদ"],
+    en: ["Two heads are better than one.", "English proverb"],
+  },
+  {
+    bn: ["বিশ্বজোড়া পাঠশালা মোর, সবার আমি ছাত্র।", "সুনির্মল বসু, সবার আমি ছাত্র"],
+    en: ["The Child is father of the Man.", "William Wordsworth, My Heart Leaps Up"],
+  },
+  {
+    bn: ["যত গর্জে তত বর্ষে না।", "বাংলা প্রবাদ"],
+    en: ["Actions speak louder than words.", "English proverb"],
+  },
+  {
+    bn: ["হে বঙ্গ, ভাণ্ডারে তব বিবিধ রতন", "মাইকেল মধুসূদন দত্ত, বঙ্গভাষা"],
+    en: ["This above all: to thine own self be true", "William Shakespeare, Hamlet"],
+  },
+  {
+    bn: ["অতি লোভে তাঁতি নষ্ট।", "বাংলা প্রবাদ"],
+    en: ["Look before you leap.", "English proverb"],
+  },
+  {
+    bn: ["জীবে প্রেম করে যেই জন, সেই জন সেবিছে ঈশ্বর।", "স্বামী বিবেকানন্দ, সখার প্রতি"],
+    en: ["A person may be proud without being vain.", "Jane Austen, Pride and Prejudice"],
+  },
+  {
+    bn: ["একতাই বল।", "বাংলা প্রবাদ"],
+    en: ["United we stand, divided we fall.", "English proverb"],
+  },
+  {
+    bn: ["মহাজ্ঞানী মহাজন যে পথে করে গমন\nহয়েছেন প্রাতঃ স্মরণীয়", "হেমচন্দ্র বন্দ্যোপাধ্যায়, জীবন সঙ্গীত"],
+    en: ["It was the best of times, it was the worst of times", "Charles Dickens, A Tale of Two Cities"],
+  },
+  {
+    bn: ["নাচতে না জানলে উঠান বাঁকা।", "বাংলা প্রবাদ"],
+    en: ["A bad workman blames his tools.", "English proverb"],
+  },
+] as const;
 
-/** Another saying every day, the same one for everybody. */
-export const sayingOf = (iso: string) => sayings[Math.floor(Date.parse(iso.slice(0, 10)) / 86_400_000) % sayings.length];
+/** The caller supplies the calendar date in Dhaka. */
+export function sayingOf(day: string) {
+  const index = Math.floor(Date.parse(day) / 86_400_000);
+  return sayings[((index % sayings.length) + sayings.length) % sayings.length];
+}

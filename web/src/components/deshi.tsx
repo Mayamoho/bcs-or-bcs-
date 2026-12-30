@@ -35,17 +35,15 @@ export function Today() {
   );
 }
 
-/** A proverb with its meaning. Another one every day. */
+/** Use the original text and credit for the selected language. */
 export function Saying() {
   const { t, lang } = useText();
-  const s = sayingOf(inputDay(new Date().toISOString()));
+  const [quote, credit] = sayingOf(inputDay(new Date().toISOString()))[lang];
   return (
-    <figure className="box bg-sheet px-5 py-4">
-      <figcaption className="text-sm">{t("saying")}</figcaption>
-      <blockquote lang="bn" className="mt-0.5 font-head text-2xl leading-snug font-extrabold">
-        {s.bn}
-      </blockquote>
-      <p className="mt-1">{lang === "bn" ? s.meaning : s.en}</p>
+    <figure lang={lang} className="border-l-4 border-done px-5 py-2">
+      <p className="text-sm font-semibold text-link">{t("saying")}</p>
+      <blockquote className="mt-2 whitespace-pre-line text-xl leading-relaxed">{quote}</blockquote>
+      <figcaption className="mt-2 text-soft">— {credit}</figcaption>
     </figure>
   );
 }

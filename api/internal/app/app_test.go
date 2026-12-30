@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/Mayamoho/bcs-or-bcs-/api/internal/platform/cache"
+	"github.com/Mayamoho/bcs-or-bcs-/api/migrations"
 )
 
 // resetLimits forgets the login counter of the demo accounts, because many tests use them.
@@ -262,7 +263,7 @@ func TestVisitorsCanTryQuestions(t *testing.T) {
 	}
 
 	// Only the supplied questions are open to visitors, so the real bank stays closed.
-	closed := number(t, `SELECT min(id)::int FROM questions WHERE source = 'sample'`)
+	closed := number(t, `SELECT min(id)::int FROM questions WHERE source = 'past'`)
 	visitor.want(404, "POST", "/demo/check", m{"answers": []m{{"id": closed, "selected_option": "A"}}})
 	visitor.want(422, "POST", "/demo/check", m{"answers": []m{}})
 	visitor.want(422, "POST", "/demo/check", m{"answers": []m{{"id": ids[0], "selected_option": "Z"}}})
@@ -835,6 +836,45 @@ func TestQuestionLifecycle(t *testing.T) {
 	learner(t).want(409, "POST", "/attempts", m{"mode": "daily_practice", "subject_id": subject}) // not in new exams
 }
 
+// The previous seed included sample rows that admins could already have removed.
+func TestRetireSampleQuestions(t *testing.T) {
+	ctx := context.Background()
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	script, err := migrations.FS.ReadFile("00012_only_real_questions.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	up, down, ok := strings.Cut(string(script), "-- +goose Down")
+	if !ok {
+		t.Fatal("missing rollback")
+	}
+	run := func(statement string) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(down)
+	run(`INSERT INTO questions(topic_id, body, option_a, option_b, option_c, option_d, correct_option, source, deleted_at)
+		SELECT (SELECT min(id) FROM topics), body, 'a', 'b', 'c', 'd', 'A', 'sample', removed
+		FROM (VALUES ('Old sample', NULL::timestamptz), ('Already removed', now())) AS seed(body, removed)`)
+	check := func(want string) {
+		t.Helper()
+		var active string
+		if err := tx.QueryRow(ctx, `SELECT coalesce(string_agg(body, ','), '') FROM questions WHERE source = 'sample' AND deleted_at IS NULL`).Scan(&active); err != nil || active != want {
+			t.Fatalf("active samples = %q, want %q, error %v", active, want, err)
+		}
+	}
+	run(up)
+	check("")
+	run(down)
+	check("Old sample")
+}
+
 func TestSourcesOfAQuestion(t *testing.T) {
 	admin := staff(t, "admin")
 	topic := number(t, `SELECT id FROM topics WHERE name = 'Governance'`)
@@ -855,6 +895,33 @@ func TestSourcesOfAQuestion(t *testing.T) {
 	admin.want(200, "DELETE", fmt.Sprintf("/admin/questions/%v", saved["id"]), nil)
 }
 
+// A complete original paper comes in as a CSV file with the column bcs_no. It then stands in the
+// list of past exams and can be taken in one sitting with the time of the real exam.
+func TestWholePaperImport(t *testing.T) {
+	if n := number(t, `SELECT count(*) FROM questions WHERE source = 'sample' AND deleted_at IS NULL`); n != 0 {
+		t.Errorf("%d invented questions are still in use", n)
+	}
+	file := "subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation,bcs_no\n"
+	for i := range 200 {
+		file += fmt.Sprintf("General Science,Physics,Paper question %d?,a%d,b,c,d,A,,13\n", i, i)
+	}
+	t.Cleanup(func() { sql(t, `UPDATE questions SET deleted_at = now() WHERE bcs_no = 13`) })
+	if res := staff(t, "admin").want(200, "POST", "/admin/questions/import", file); res["added"] != 200.0 {
+		t.Fatalf("import = %v", res)
+	}
+	c := proLearner(t)
+	papers := c.want(200, "GET", "/question-bank", nil)["papers"].([]any)
+	if last := papers[len(papers)-1].(m); last["bcs_no"] != 13.0 || last["questions"] != 200.0 {
+		t.Errorf("the paper is not in the list: %v", last)
+	}
+	id := c.want(201, "POST", "/attempts", m{"mode": "past_bcs", "bcs_no": 13, "all": true})["id"].(string)
+	view := c.want(200, "GET", "/attempts/"+id, nil)
+	if n, ms := len(view["questions"].([]any)), view["remaining_ms"].(float64); n != 200 || ms < 7190_000 || ms > 7200_000 {
+		t.Errorf("%d questions in %v ms, want 200 in two hours", n, ms)
+	}
+	c.want(200, "POST", "/attempts/"+id+"/submit", m{})
+}
+
 func TestCSVImport(t *testing.T) {
 	admin := staff(t, "admin")
 	file := "subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation\n" +
@@ -868,6 +935,13 @@ func TestCSVImport(t *testing.T) {
 		t.Errorf("second import = %v", again)
 	}
 	admin.want(422, "POST", "/admin/questions/import", "not,a,question,file\n1,2,3,4\n")
+}
+
+func TestCustomQuizRulesRespectBuilderLimits(t *testing.T) {
+	admin := staff(t, "admin")
+	for _, count := range []int{4, 101} {
+		admin.want(422, "PUT", "/admin/exam-configs/custom", m{"title": "Custom Quiz", "question_count": count, "duration_seconds": 600, "marks_correct_x100": 100, "marks_wrong_x100": 50, "pass_percent": 50})
+	}
 }
 
 func TestRulesApplyToNewExamsOnly(t *testing.T) {

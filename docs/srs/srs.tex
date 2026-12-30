@@ -134,7 +134,7 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \subsubsection{Question Bank}
 \begin{itemize}
 \item Import of \texttt{MARKORA\_BCS\_50\_MCQ\_Dataset.csv} with one command that is safe to repeat
-\item Original sample questions, labelled as samples, so the 100-question mock is complete
+\item Questions on facts of past BCS exams, written for this project, so the 100-question mock is complete
 \item Bangla and English text, four options, a correct answer, an explanation, a subject and a topic
 \end{itemize}
 \subsubsection{Examination Engine}
@@ -176,7 +176,7 @@ The platform consists of a learner web app, an admin dashboard and one backend A
 \item \textbf{Search.} One word finds questions in the whole bank, also with a spelling mistake
 \item \textbf{Own quiz.} The learner chooses the questions, the subjects, the length and the pace
 \item \textbf{Challenge a friend.} The same ten questions for everybody with the link, played at any time
-\item \textbf{Flashcards and quick games.} Spaced repetition, a 60-second round and matching pairs for two spare minutes
+\item \textbf{Flashcards and quiz games.} Spaced repetition, a 60-second quiz and a matching game for short breaks
 \item \textbf{Commute-safe saving.} Answers are kept on the phone while offline and sent when the signal returns
 \item \textbf{Partner codes.} Discount codes for coaching centres, with commission recorded on each sale
 \item \textbf{Question reports.} Learners flag a faulty question, and editors work through the queue
@@ -247,7 +247,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BCS-010}{Dataset import}{The system shall import the supplied CSV with a seed command.}{M}{\item All 50 questions, 10 subjects and their topics are created\item Running it twice adds nothing\item A bad row is reported with its line number}
 \fr{FR-BCS-011}{Bilingual content}{The system shall store and show Bangla and English questions.}{M}{\item Bangla conjuncts display correctly\item Search works in both languages}
 \fr{FR-BCS-012}{Changing answers}{The system shall let a learner change or clear an answer before submission.}{M}{\item The last choice is the one marked\item No change is accepted after submission}
-\fr{FR-BCS-013}{100-question coverage}{The system shall supply a complete 100-question mock.}{M}{\item Labelled sample questions fill the gap\item With a smaller pool the exam shrinks in proportion}
+\fr{FR-BCS-013}{100-question coverage}{The system shall supply a complete 100-question mock.}{M}{\item Questions on past BCS facts fill the gap\item With a smaller pool the exam shrinks in proportion}
 \fr{FR-BCS-014}{Syllabus weighting}{The system shall spread exam questions by official subject marks.}{S}{\item A 100-question mock follows the 200-mark weights to within one question when the pool allows\item No question repeats inside an exam}
 \fr{FR-BCS-015}{Full Mock Exam}{The system shall run a 100-question, 100-mark, 60-minute exam.}{M}{\item Question count, time and marks come from the admin rules\item One a day on Free by default, unlimited on Pro}
 \fr{FR-BCS-016}{Quick Commute Run}{The system shall run a 50-question, 50-mark, 30-minute exam for phones.}{M}{\item Answers and navigation sit in the lower part of the screen\item Touch targets are at least 44 px high}
@@ -288,7 +288,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-AI-012}{Language}{The AI Coach shall answer in Bangla or English.}{S}{\item Follows the learner's language setting}
 \fr{FR-AI-013}{Output checks}{The system shall check AI output before showing it.}{M}{\item Must match the expected structure\item Shown as plain text, never as HTML}
 \fr{FR-AI-014}{Clear origin}{The system shall say whether an answer came from AI or the built-in coach.}{S}{\item A label is shown on every answer}
-\fr{FR-AI-015}{Ask the coach}{The AI Coach shall answer typed questions about the preparation.}{S}{\item Uses the learner's own numbers\item Offers an exercise that fits\item Works without an external AI service\item Questions are not stored}
+\fr{FR-AI-015}{Ask AI Coach}{The AI Coach shall answer typed questions about the preparation.}{S}{\item Uses the learner's own numbers\item Offers an exercise that fits\item Works without an external AI service\item Questions are not stored}
 \end{reqtable}
 \subsection{Growth Requirements}
 \begin{reqtable}
@@ -302,7 +302,7 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BIZ-008}{Plan control}{The system shall let admins change plan price and availability.}{C}{\item Past payments keep their original price}
 \fr{FR-BIZ-009}{Past BCS practice}{The system shall offer questions about facts that past BCS exams asked.}{S}{\item As a mix, by subject, by topic or one exam at a time\item 20 questions or all questions of an exam\item Reading with answers has no daily limit\item Each question names its exam\item Wording, options and explanations are our own}
 \fr{FR-BIZ-010}{Flashcards}{The system shall repeat questions as flashcards.}{S}{\item Cards come back after 1, 2, 4, 8 and 16 days\item A forgotten card starts again\item Questions of a running exam never appear}
-\fr{FR-BIZ-011}{Quick games}{The system shall offer games of one or two minutes.}{C}{\item 60-second round and matching pairs\item Results do not change averages}
+\fr{FR-BIZ-011}{Quiz games}{The system shall offer games of one or two minutes.}{C}{\item 60-second quiz and matching game\item Results do not change averages}
 \fr{FR-BIZ-012}{Target planner}{The system shall show the easiest way to a target score.}{S}{\item Says how many of 10 questions each subject needs\item The saved target is used by the coach}
 \fr{FR-BIZ-013}{Model test}{The system shall offer an exam of the real length.}{S}{\item 200 questions, 200 marks, 120 minutes\item Each subject has its marks of the official syllabus\item Part of Pro}
 \fr{FR-BIZ-014}{Streak}{The system shall show how many days in a row a learner has worked.}{S}{\item A finished exam, ten flashcards or a quick game make a day count\item A day ends at midnight in Dhaka\item Badges for 3, 7, 14, 30, 60, 100, 200 and 365 days}
@@ -311,9 +311,9 @@ Admin&Platform operator&Everything an editor can do, plus users, subscriptions, 
 \fr{FR-BIZ-017}{Search}{The system shall find questions by a word, a name or a topic.}{S}{\item Small spelling mistakes and both kinds of digits are accepted\item Results show the answer and can be limited to a subject\item Questions of a running exam are left out\item A question can be saved for later}
 \fr{FR-BIZ-018}{Own quiz}{The system shall let a learner put a quiz together.}{S}{\item Source, subjects, 5 to 100 questions and 10 to 180 seconds each\item Free has up to 20 questions; the vault as a source is part of Pro\item The marking stays the same}
 \fr{FR-BIZ-019}{Challenge}{The system shall let learners compare their scores on the same questions.}{S}{\item The creator sends a link, and everybody plays at any time within a week\item One try for each learner\item Scores of others stay hidden until the own exam is over\item Others see a short name, never an email}
-\fr{FR-BIZ-020}{Answer sheet}{The system shall offer the exam as a sheet with bubbles.}{C}{\item It shows and changes the same answers as the question on the screen}
+\fr{FR-BIZ-020}{OMR sheet}{The system shall offer the exam as a sheet with bubbles.}{C}{\item It shows and changes the same answers as the question on the screen}
 \fr{FR-BIZ-021}{All results}{The system shall list all finished exams with filters.}{C}{\item By kind of exam and by passed or not}
-\fr{FR-BIZ-022}{Questions and answers}{The system shall answer common questions without a login.}{C}{\item In both languages, with a search\item Search engines can read the answers}
+\fr{FR-BIZ-022}{FAQ}{The system shall answer common questions without a login.}{C}{\item In both languages, with a search\item Search engines can read the answers}
 \end{reqtable}
 \textbf{Priority Legend:} M = Must have, S = Should have, C = Could have, W = Won't have (this iteration)
 \newpage
@@ -451,7 +451,7 @@ idempotency\_key&Text&Yes&8 to 80 characters, unique for each user&a UUID\\
 \item Yellow buttons show the next step, one on a screen. Green and red only say right and wrong.
 \item Every page except the start page has a Back button. It opens the page that was open before.
 \item Leaving a running exam needs a confirmation, also with the Back button of the phone.
-\item On phones navigation is a round bar near the thumb with four pages and ``More\'\'; on wide screens it is a side menu. Visitors have four tabs: Start, Features, Walkthrough and Plans.
+\item On phones navigation is a round bar near the thumb with four pages and ``More\'\'; on wide screens it is a side menu. Visitors have four tabs: Home, Features, Video and Plans.
 \item Every wait has a loading state, every list has an empty state, and every error says what to do next.
 \item Motion is reduced when the device asks for it.
 \end{itemize}
@@ -522,7 +522,7 @@ NFR-BCS-031&Maintainability&Modules must stay independent.&A test fails if one b
 {\small\begin{longtable}{L{1.0cm}L{4.4cm}L{1.6cm}L{1.4cm}L{5.0cm}}\toprule\textbf{ID}&\textbf{Risk}&\textbf{Prob.}&\textbf{Impact}&\textbf{Mitigation}\\\midrule\endhead\bottomrule\endlastfoot
 R-01&Free API host is asleep during the evaluation&High&High&Tell evaluators to expect it; show a waking-up message; optional scheduled ping of a health check that does not touch the database\\\addlinespace
 R-02&AI quota runs out or the provider changes&High&Medium&Built-in coach, shared cache, configurable model\\\addlinespace
-R-03&A sample question contains a factual error&Medium&High&Samples are labelled; learners can report; editors can fix at once\\\addlinespace
+R-03&A question contains a factual error&Medium&High&Answers are checked against pages and answer keys; learners can report; editors can fix at once\\\addlinespace
 R-04&Small question pool feels repetitive&High&Medium&Prefer questions the learner has seen least; CSV import for growth\\\addlinespace
 R-05&Learners share accounts&Medium&Medium&Low entry price now; session limit later\\\addlinespace
 R-06&Database budget is used up&Low&High&No polling; caching; short queries with indexes\\\addlinespace
@@ -598,7 +598,7 @@ TC-42&Read a topic while a past BCS set is running&Questions of the running set 
 TC-43&Start the model test as Free, then as Pro&Refused, then 200 questions and 120 minutes\\
 TC-44&Finish one set on two days in a row&The streak says 2, and today has a star\\
 TC-45&Answer a question wrong, later right, and open the leaderboard&Only the right answer counts\\
-TC-46&Tap ``Hide me'' and open the leaderboard with another account&The learner is gone\\
+TC-46&Tap ``Hide me from the leaderboard'' and open the leaderboard with another account&The learner is gone\\
 \end{longtable}}
 \subsection{Automated Testing Strategy}
 \begin{itemize}

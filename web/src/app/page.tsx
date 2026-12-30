@@ -27,11 +27,11 @@ export default function LandingPage() {
         {/* A violet field with shapes. The yellow button and the sun behind the question lead the eye. */}
         <section className="relative overflow-hidden border-b-3 border-edge bg-deep">
           <Shape name="steps" className="absolute -bottom-6 -left-8 hidden size-48 -scale-x-100 md:block" fill="#93f2d5" />
-          <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pt-9 pb-16 md:grid-cols-2 md:gap-14 md:pt-16 md:pb-24">
+          <div className="relative mx-auto grid max-w-6xl gap-6 px-4 pt-6 pb-10 md:grid-cols-2 md:gap-14 md:pt-16 md:pb-24">
             <div className="on-deep relative text-ink">
-              <h1 className="text-5xl leading-[1.12] sm:text-6xl sm:leading-[1.12]">{t("heroTitle")}</h1>
+              <h1 className="text-4xl leading-snug sm:text-5xl">{t("heroTitle")}</h1>
               <p className="mt-5 max-w-md text-lg">{t("heroText")}</p>
-              <div className="mt-7 flex flex-wrap gap-4">
+              <div className="mt-6 flex flex-wrap gap-3">
                 <LinkButton href="/register" kind="main">
                   {t("startFree")}
                 </LinkButton>

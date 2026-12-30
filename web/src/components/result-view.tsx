@@ -47,10 +47,17 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
   if (lists.guessed.length) tabs.push(["guessed", `${t("showGuessed")} ${n(lists.guessed.length)}`]);
 
   return (
-    <div className="grid grid-cols-1 gap-12">
+    <div className="grid grid-cols-1 gap-8">
       {/* 1. The score, where the marks went, and the marked sheet. */}
       <section>
         <ScoreHeader summary={s} />
+        <nav aria-label={t("result")} className="mt-3 flex flex-wrap gap-x-5">
+          {([["review", "review"], ["subjects", "bySubject"], ["topics", "byTopic"]] as const).map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">
+              {t(label)}
+            </a>
+          ))}
+        </nav>
         <Sheet review={review} onPick={jump} />
         {/* Learners read how many questions went to their vault. Admins do not need this. */}
         {lists.missed.length > 0 && !forAdmin && (
@@ -65,14 +72,14 @@ export function ResultView({ result, forAdmin }: { result: Result; forAdmin?: bo
 
       {/* 2. Subjects with their topics. */}
       <section>
-        <h2 className="mb-3 text-3xl">{t("bySubject")}</h2>
+        <h2 id="subjects" className="mb-3 scroll-mt-4 text-3xl">{t("bySubject")}</h2>
         <SubjectList subjects={result.subjects} topics={result.topics} summary={s} onSee={see} readOnly={forAdmin} />
       </section>
 
       {/* 3. Weak topics on the left, marks and guesses on the right. */}
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-3xl">{t("byTopic")}</h2>
+          <h2 id="topics" className="mb-3 scroll-mt-4 text-3xl">{t("byTopic")}</h2>
           {/* topics are part of Pro */}
           {result.is_pro ? <WeakTopics topics={result.topics ?? []} summary={s} readOnly={forAdmin} /> : <ProLock text={t("lockProgress")} />}
         </section>

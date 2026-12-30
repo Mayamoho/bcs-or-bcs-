@@ -18,7 +18,7 @@ export const reading: Record<string, { books: string[]; pages: Page[] }> = {
     pages: [{ title: "বাংলাদেশের সংবিধান (আইন মন্ত্রণালয়)", url: "http://bdlaws.minlaw.gov.bd/act-957.html" }, banglapedia, { title: "বাংলাদেশ পরিসংখ্যান ব্যুরো", url: "https://bbs.gov.bd/" }],
   },
   "International Affairs": {
-    books: ["দৈনিক পত্রিকার আন্তর্জাতিক পাতা, প্রতিদিন ১৫ মিনিট"],
+    books: ["প্রতিদিন ১৫ মিনিট পত্রিকার আন্তর্জাতিক পাতা"],
     pages: [{ title: "United Nations", url: "https://www.un.org/en" }],
   },
   "Geography, Environment & Disaster": {
@@ -38,7 +38,7 @@ export const reading: Record<string, { books: string[]; pages: Page[] }> = {
     pages: [nctb, { title: "Maths Is Fun", url: "https://www.mathsisfun.com/" }],
   },
   "Mental Ability": {
-    books: ["আগের বিসিএসের মানসিক দক্ষতার প্রশ্ন"],
+    books: ["বিগত বিসিএসের মানসিক দক্ষতার প্রশ্ন"],
     pages: [{ title: "Maths Is Fun: puzzles", url: "https://www.mathsisfun.com/puzzles/" }],
   },
   "Ethics & Good Governance": {

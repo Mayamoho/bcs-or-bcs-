@@ -65,22 +65,22 @@ for (const lang of ["en", "bn"] as const) {
     // the answer sheet with bubbles
     await open(page, `/exam/${exam.id}`);
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.getByRole("button", { name: word("All questions", "সব প্রশ্ন") }).click();
-    await page.getByRole("button", { name: word("Answer sheet", "উত্তরপত্র") }).last().click();
+    await page.getByRole("button", { name: word("Question list", "প্রশ্ন তালিকা") }).click();
+    await page.getByRole("button", { name: word("OMR sheet", "OMR শিট") }).last().click();
     problems.push(...(await look(page, "sheet")));
     // pages that show more after a tap
     await open(page, "/coach");
-    await page.getByRole("button", { name: word("Write my plan", "আমার পরিকল্পনা লিখুন") }).click();
+    await page.getByRole("button", { name: word("Create my study plan", "স্টাডি প্ল্যান তৈরি করুন") }).click();
     await expect(page.getByRole("checkbox").first()).toBeVisible();
-    await page.getByRole("button", { name: word("What should I do today?", "আজ আমি কী করব?") }).click();
-    await expect(page.getByRole("listitem").filter({ hasText: word("What should I do today?", "আজ আমি কী করব?") })).toBeVisible();
+    await page.getByRole("button", { name: word("What should I study today?", "আজ কী পড়ব?") }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: word("What should I study today?", "আজ কী পড়ব?") })).toBeVisible();
     problems.push(...(await look(page, "/coach")));
     await open(page, "/play/cards");
     await page.keyboard.press("Space");
     problems.push(...(await look(page, "/play/cards")));
     for (const game of ["/play/rapid", "/play/match"]) {
       await open(page, game);
-      await page.getByRole("button", { name: word("Start the clock", "ঘড়ি চালু করুন") }).click();
+      await page.getByRole("button", { name: word("Start now", "শুরু করুন") }).click();
       await expect(page.getByRole("timer")).toBeVisible();
       problems.push(...(await look(page, game)));
     }

@@ -21,7 +21,7 @@ test("the exam submits itself when the time is over", async ({ page, browser }) 
   await page.goto(`/exam/${id}`);
   await fill(page.getByRole("radiogroup").getByRole("radio").first());
   await expect(page).toHaveURL(/\/result\//, { timeout: 80_000 });
-  await expect(page.getByText("Time ran out, so the exam was submitted for you.")).toBeVisible();
+  await expect(page.getByText("The time ran out, so this exam was submitted automatically.")).toBeVisible();
 });
 
 test("a changed rule applies to the next exam", async ({ page, browser }) => {

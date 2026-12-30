@@ -19,13 +19,13 @@ test("one past exam: a timed set, the progress, and reading with answers", async
   const bank = await call<PastBank>(page.request, "GET", "/question-bank");
   const total = bank.papers.find((p) => p.bcs_no === 46)!.questions;
   await page.goto("/home");
-  await page.getByRole("link", { name: /^Past BCS questions/ }).click();
-  await expect(page.getByText(/^\d+ facts that the 27th to the 50th BCS asked/)).toBeVisible();
+  await page.getByRole("link", { name: /^Past BCS question bank/ }).click();
+  await expect(page.getByText(/^\d+ MCQs on facts asked in the 27th to the 50th BCS/)).toBeVisible();
   await page.getByRole("link", { name: /^46th BCS/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "46th BCS" })).toBeVisible();
-  await expect(page.getByText(`0 of ${total} right so far`)).toBeVisible();
+  await expect(page.getByText(`0 of ${total} answered correctly`)).toBeVisible();
   await expect(page.getByText("5 left today")).toBeVisible();
-  await page.getByRole("button", { name: "20 questions", exact: true }).click();
+  await page.getByRole("button", { name: "20-question exam", exact: true }).click();
   await expect(page).toHaveURL(/\/exam\//);
   await expect(page.getByText("/ 20")).toBeVisible();
   await expect(page.getByText("46th BCS")).toBeVisible(); // the tag of the question
@@ -39,20 +39,20 @@ test("one past exam: a timed set, the progress, and reading with answers", async
   await call(page.request, "POST", `/attempts/${id}/submit`, { changes: exam.questions.map((q) => answer(q.position, "A")) });
 
   await page.goto("/past/46");
-  await expect(page.getByText(`0 of ${total} right so far`)).toHaveCount(0);
+  await expect(page.getByText(`0 of ${total} answered correctly`)).toHaveCount(0);
   await expect(page.getByText("4 left today")).toBeVisible();
   // reading: a tap shows the answer with its explanation
   const first = page.getByRole("article").first();
   const options = first.getByRole("listitem").getByRole("button");
   await options.first().click();
-  await expect(first.getByText(/^(Right!|Not right\. The answer is [A-D]\.)$/)).toBeVisible();
+  await expect(first.getByText(/^(Correct!|Wrong\. The correct answer is [A-D]\.)$/)).toBeVisible();
   await expect(options.nth(1)).toBeDisabled();
   await page.getByRole("button", { name: "Show all answers" }).click();
-  await expect(page.getByText("Everyday example:")).toHaveCount(10);
+  await expect(page.getByText("Real-life example:")).toHaveCount(10);
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Page 2 / ")).toBeVisible();
   await expect(page.getByRole("article").first()).toContainText(/^11\./);
-  await page.getByRole("link", { name: "As flashcards" }).click();
+  await page.getByRole("link", { name: "Study as flashcards" }).click();
   await expect(page.getByRole("heading", { name: /^Flashcards 46th BCS/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -64,7 +64,7 @@ test("one topic holds the questions of all exams", async ({ page }) => {
   await page.getByRole("link", { name: /^Constitution/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Constitution" })).toBeVisible();
   await expect(page.getByText("Bangladesh Affairs").first()).toBeVisible();
-  await page.getByRole("button", { name: /^\d+ questions$/ }).first().click();
+  await page.getByRole("button", { name: /^\d+-question exam$/ }).first().click();
   await expect(page).toHaveURL(/\/exam\//);
   const exam = await call<ExamView>(page.request, "GET", `/attempts/${page.url().split("/").pop()}`);
   expect(new Set(exam.questions.map((q) => q.subject))).toEqual(new Set(["Bangladesh Affairs"]));
@@ -74,26 +74,26 @@ test("one topic holds the questions of all exams", async ({ page }) => {
 test("a whole exam in one sitting, and an address without an exam", async ({ page }) => {
   await newLearner(page);
   await page.goto("/past/37");
-  const all = page.getByRole("button", { name: /^All \d+ questions$/ });
+  const all = page.getByRole("button", { name: /^Full exam: \d+ questions$/ });
   const count = (await all.textContent())!.match(/\d+/)![0];
   await all.click();
   await expect(page.getByText(`/ ${count}`)).toBeVisible();
   await page.goto("/past/12");
-  await expect(page.getByText("Nothing here right now.")).toBeVisible();
+  await expect(page.getByText("There are no questions here right now.")).toBeVisible();
 });
 
 test("the model test is part of Pro and has 200 questions in two hours", async ({ page }) => {
   const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "BCS 200 Model Test" }) });
   await newLearner(page);
   await page.goto("/home");
-  await expect(panel.getByRole("link", { name: /^Part of Pro/ })).toBeVisible();
+  await expect(panel.getByRole("link", { name: /^Pro feature/ })).toBeVisible();
   await newLearner(page, { pro: true });
   await page.goto("/home");
   await panel.getByRole("button", { name: "Start" }).click();
   await expect(page.getByText("/ 200")).toBeVisible();
   await expect(page.getByRole("timer")).toHaveText(/^(2:00:00|1:59:\d\d|1[12]\d:\d\d)$/);
-  if ((page.viewportSize()?.width ?? 0) < 1024) await page.getByRole("button", { name: "All questions" }).click();
-  await page.getByRole("button", { name: /^200, no answer/ }).click();
+  if ((page.viewportSize()?.width ?? 0) < 1024) await page.getByRole("button", { name: "Question list" }).click();
+  await page.getByRole("button", { name: /^200, unanswered/ }).click();
   await expect(page.getByText("200 / 200")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -101,14 +101,14 @@ test("the model test is part of Pro and has 200 questions in two hours", async (
 test("the streak starts with the first set of the day", async ({ page }) => {
   await newLearner(page);
   await page.goto("/streak");
-  await expect(page.getByText("Ten questions are enough for the first day.")).toBeVisible();
+  await expect(page.getByText("Start with a short practice session.")).toBeVisible();
   await expect(page.getByText("Next badge in 3 days")).toBeVisible();
   await takePast(page, 5);
   await page.reload();
-  await expect(page.getByText("Today is done. See you tomorrow.")).toBeVisible();
+  await expect(page.getByText("You’ve practised today. Keep it going tomorrow.")).toBeVisible();
   const streak = await call<Streak>(page.request, "GET", "/streak");
   expect([streak.current, streak.longest, streak.today]).toEqual([1, 1, true]);
-  await expect(page.getByRole("listitem", { name: /: studied$/ })).toHaveCount(1);
+  await expect(page.getByRole("listitem", { name: /: practised$/ })).toHaveCount(1);
   await expect(page.getByText("Next badge in 2 days")).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
 });
@@ -120,15 +120,15 @@ test("the leaderboard shows my place, and I can leave it", async ({ page }) => {
   await takePast(page, 12);
   await expect.poll(async () => (await call<Board>(page.request, "GET", "/leaderboard")).me?.points, { timeout: 70_000, intervals: [5000] }).toBe(12); // the list is counted once a minute
   await page.reload();
-  await expect(page.getByRole("heading", { name: /^You are number \d+$/ })).toBeVisible();
-  await expect(page.getByText("12 points, 12 of 12 right")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Your rank: \d+$/ })).toBeVisible();
+  await expect(page.getByText("12 points, 12 of 12 correct")).toBeVisible();
   await expect(page.getByText("Nadia Test")).toHaveCount(0); // never a full name
   await page.getByRole("button", { name: "Last week" }).click();
   await expect(page.getByText("You have no points yet.")).toBeVisible();
-  await page.getByRole("button", { name: "Hide me" }).click();
-  await expect(page.getByText("You are hidden. Nobody sees your points.")).toBeVisible();
-  await page.getByRole("button", { name: "Show me on the list" }).click();
-  await expect(page.getByRole("button", { name: "Hide me" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide me from the leaderboard" }).click();
+  await expect(page.getByText("You are hidden from the leaderboard. Others cannot see your points.")).toBeVisible();
+  await page.getByRole("button", { name: "Show me on the leaderboard" }).click();
+  await expect(page.getByRole("button", { name: "Hide me from the leaderboard" })).toBeVisible();
 });
 test.describe.configure({ timeout: 120_000 });
 

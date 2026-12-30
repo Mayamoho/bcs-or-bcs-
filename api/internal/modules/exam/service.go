@@ -289,14 +289,14 @@ func (s *Service) check(ctx context.Context, in StartInput) error {
 		fields["mode"] = "A challenge starts with an invitation."
 	}
 	if in.From != FromAll && (in.Mode != contracts.ModeCustom || !slices.Contains([]string{FromPast, FromNew}, in.From)) {
-		fields["from"] = "Choose all, past or new questions for your own quiz."
+		fields["from"] = "Choose all, past or new questions for a custom quiz."
 	}
 	own := in.Mode == contracts.ModeCustom || in.Mode == contracts.ModeVaultRetry
 	if in.Count != 0 && (!own || in.Count < minQuiz || in.Count > maxQuiz) {
-		fields["count"] = fmt.Sprintf("Your own quiz can have %d to %d questions.", minQuiz, maxQuiz)
+		fields["count"] = fmt.Sprintf("A custom quiz can have %d to %d questions.", minQuiz, maxQuiz)
 	}
 	if in.Pace != 0 && (!own || in.Pace < minPace || in.Pace > maxPace) {
-		fields["seconds_each"] = fmt.Sprintf("Your own quiz can give %d to %d seconds for each question.", minPace, maxPace)
+		fields["seconds_each"] = fmt.Sprintf("A custom quiz can have %d to %d seconds for each question.", minPace, maxPace)
 	}
 	if len(in.Subjects) > 0 {
 		subjects, err := s.bank.Subjects(ctx)
@@ -305,7 +305,7 @@ func (s *Service) check(ctx context.Context, in StartInput) error {
 		}
 		for _, id := range in.Subjects {
 			if !own || !slices.ContainsFunc(subjects, func(x contracts.Subject) bool { return x.ID == id }) {
-				fields["subject_ids"] = "Choose subjects of the syllabus for your own quiz."
+				fields["subject_ids"] = "Choose subjects of the syllabus for a custom quiz."
 			}
 		}
 	}
@@ -330,7 +330,7 @@ func (s *Service) Start(ctx context.Context, userID uuid.UUID, in StartInput) (u
 	}
 	// Without this rule three long quizzes a day would replace the full mock on Free.
 	if in.Mode == contracts.ModeCustom && !pro && in.Count > cfg.QuestionCount {
-		return uuid.Nil, false, apperr.ProRequired(fmt.Sprintf("On the Free plan your own quiz can have up to %d questions.", cfg.QuestionCount))
+		return uuid.Nil, false, apperr.ProRequired(fmt.Sprintf("On the Free plan a custom quiz can have up to %d questions.", cfg.QuestionCount))
 	}
 	count := cmp.Or(in.Count, cfg.QuestionCount)
 	if in.All {
@@ -711,7 +711,11 @@ func (s *Service) SaveConfig(ctx context.Context, actor uuid.UUID, c Config) (Co
 	if c.Title == "" || len([]rune(c.Title)) > 60 {
 		fields["title"] = "Enter a title with 1 to 60 characters."
 	}
-	check("question_count", c.QuestionCount, 1, maxPaper)
+	if c.Mode == contracts.ModeCustom {
+		check("question_count", c.QuestionCount, minQuiz, maxQuiz)
+	} else {
+		check("question_count", c.QuestionCount, 1, maxPaper)
+	}
 	check("duration_seconds", c.DurationSeconds, 60, 14400)
 	check("marks_correct_x100", c.MarksCorrect, 1, 1000)
 	check("marks_wrong_x100", c.MarksWrong, 0, 1000)

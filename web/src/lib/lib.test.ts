@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "./api";
-import { dictionaries, fill } from "./i18n";
+import { dictionaries, fill, singular } from "./i18n";
 import { safeNext } from "./session";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -48,4 +48,10 @@ describe("words", () => {
 it("opens only pages of this site after login", () => {
   expect(safeNext("?next=/exam/1")).toBe("/exam/1");
   for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", ""]) expect(safeNext(`?next=${encodeURIComponent(bad)}`)).toBe("/home");
+});
+
+it("writes one of something without an s", () => {
+  expect(singular("1 questions, 1 minutes")).toBe("1 question, 1 minute");
+  expect(singular("You need 1 more marks.")).toBe("You need 1 more mark.");
+  expect(singular("11 questions, 2.1 marks, 1,041 questions, 0.1 marks")).toBe("11 questions, 2.1 marks, 1,041 questions, 0.1 marks");
 });

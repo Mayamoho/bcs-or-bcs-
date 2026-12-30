@@ -34,7 +34,7 @@ func tell(f Finding) string { return f.Detail + " " + f.Action }
 // routine answers a learner with little time: what fits into the minutes of a day.
 func routine(w writer, s Strategy) Reply {
 	day := dayReply(s.DailyPlan[0])
-	day.Answer = w.say(words{"Your plan is made for %d minutes a day. You can change this number under “Your goal”. ", "আপনার পরিকল্পনা দিনে %d মিনিট ধরে তৈরি। ‘আপনার লক্ষ্য’ অংশে সংখ্যাটি বদলাতে পারেন। "}, max(w.goal.Minutes, 15)) + day.Answer
+	day.Answer = w.say(words{"Your plan is based on %d minutes of study a day. You can change this under “Your target”. ", "আপনার প্ল্যানটি দিনে %d মিনিট পড়ার হিসাবে তৈরি। “আপনার টার্গেট” অংশ থেকে সময় পরিবর্তন করতে পারবেন। "}, max(w.goal.Minutes, 15)) + day.Answer
 	return day
 }
 
@@ -47,11 +47,11 @@ var intents = []intent{
 		return Reply{Answer: tell(find(s, "minus")), Mode: contracts.ModeDailyPractice}
 	}},
 	{[]string{"hour", "a day", "every day", "busy", "my job", "office", "routine", "schedule", "ঘণ্টা", "ঘন্টা", "চাকরি", "অফিস", "রুটিন", "ব্যস্ত", "দিনে কত", "প্রতিদিন"}, routine},
-	{[]string{"speed", "slow", "fast", "time", "minute", "সময়", "গতি", "ধীর", "দ্রুত"}, func(_ writer, s Strategy) Reply {
+	{[]string{"speed", "slow", "fast", "time", "minute", "টাইম", "সময়", "গতি", "ধীর", "দ্রুত"}, func(_ writer, s Strategy) Reply {
 		return Reply{Answer: tell(find(s, "timeout", "pace")), Mode: contracts.ModeQuickRun}
 	}},
 	{[]string{"past", "previous", "old question", "আগের", "বিগত"}, func(w writer, s Strategy) Reply {
-		return Reply{Mode: contracts.ModePastBCS, Answer: w.say(words{"Past questions show what the examiners like. Take one set of 20, then look at every fact you missed. Begin with %s, because you can win the most marks there.", "আগের প্রশ্ন দেখায়, পরীক্ষক কী পছন্দ করেন। ২০টির একটি সেট দিন, তারপর প্রতিটি ভুল তথ্য দেখুন। শুরু করুন %s দিয়ে, কারণ সেখানেই সবচেয়ে বেশি নম্বর বাড়তে পারে।"}, s.Weaknesses[0].Title)}
+		return Reply{Mode: contracts.ModePastBCS, Answer: w.say(words{"Past questions show which topics come up again and again. Take a set of 20 questions first, then read the explanations of the ones you missed. Start with %s, because you can gain the most marks there.", "বিগত বছরের প্রশ্ন দেখলে বোঝা যায়, কোন টপিক থেকে বারবার প্রশ্ন আসে। আগে ২০টি প্রশ্নের একটি সেট দিন, তারপর ভুলগুলোর ব্যাখ্যা পড়ুন। %s দিয়ে শুরু করুন, কারণ এই বিষয়ে সবচেয়ে বেশি নম্বর বাড়ানোর সুযোগ আছে।"}, s.Weaknesses[0].Title)}
 	}},
 	{[]string{"book", "read", "বই", "পড়ব", "পড়বো"}, func(_ writer, s Strategy) Reply {
 		x := s.Weaknesses[0]
@@ -62,16 +62,16 @@ var intents = []intent{
 	}},
 	{[]string{"forget", "remember", "memor", "ভুলে", "মনে"}, func(w writer, s Strategy) Reply {
 		f := find(s, "repeat", "sure")
-		return Reply{Mode: "cards", Answer: f.Detail + " " + words{"Forgetting is normal. A card that comes back after 1, 2, 4, 8 and 16 days stays in your head.", "ভুলে যাওয়া স্বাভাবিক। ১, ২, ৪, ৮ ও ১৬ দিন পর ফিরে আসা কার্ড মাথায় থেকে যায়।"}.in(w.lang)}
+		return Reply{Mode: "cards", Answer: f.Detail + " " + words{"It is normal to forget what you have read. Revise with flashcards: they come back after 1, 2, 4, 8 and 16 days, which helps you remember for longer.", "পড়া ভুলে যাওয়া স্বাভাবিক। ফ্ল্যাশকার্ডে রিভিশন দিন। কার্ডগুলো ১, ২, ৪, ৮ ও ১৬ দিন পর আবার আসে, তাই পড়া অনেক দিন মনে থাকে।"}.in(w.lang)}
 	}},
 	{[]string{"afraid", "stress", "nervous", "fail", "motivat", "ভয়", "টেনশন", "হতাশ", "ফেল", "পারব"}, func(w writer, s Strategy) Reply {
-		return Reply{Mode: "cards", Answer: words{"Almost everybody who sits this exam is nervous. Small steps help more than big plans: ten cards now, then a short break.", "এই পরীক্ষায় প্রায় সবারই ভয় লাগে। বড় পরিকল্পনার চেয়ে ছোট পদক্ষেপ বেশি কাজে দেয়: এখন দশটি কার্ড, তারপর একটু বিরতি।"}.in(w.lang) + " " + s.Goal.Text}
+		return Reply{Mode: "cards", Answer: words{"Most candidates feel nervous before this exam. Do not try to study everything at once. Revise ten flashcards now and take a short break.", "বিসিএস পরীক্ষার আগে প্রায় সব পরীক্ষার্থীরই টেনশন হয়। সবকিছু একসঙ্গে পড়ার চেষ্টা করবেন না। এখন ১০টি ফ্ল্যাশকার্ড রিভিশন দিন, তারপর একটু বিরতি নিন।"}.in(w.lang) + " " + s.Goal.Text}
 	}},
 	{[]string{"weak", "subject", "which", "দুর্বল", "বিষয়", "কোন"}, func(w writer, s Strategy) Reply {
 		x := s.Weaknesses[0]
-		return Reply{Mode: contracts.ModeDailyPractice, SubjectID: x.SubjectID, Answer: x.Title + ": " + x.Detail + " " + w.say(words{"Ten points more here bring about %.1f marks.", "এখানে ১০%% বাড়লে আসে প্রায় %.1f নম্বর।"}, x.Gain)}
+		return Reply{Mode: contracts.ModeDailyPractice, SubjectID: x.SubjectID, Answer: x.Title + ": " + x.Detail + " " + w.say(words{"If you improve by 10%% here, you gain about %.1f marks.", "এই বিষয়ে ১০%% উন্নতি করলে প্রায় %.1f নম্বর বাড়বে।"}, x.Gain)}
 	}},
-	{[]string{"target", "goal", "score", "mark", "improve", "pass", "লক্ষ্য", "নম্বর", "স্কোর", "বাড়", "পাস"}, func(_ writer, s Strategy) Reply {
+	{[]string{"target", "goal", "score", "mark", "improve", "pass", "টার্গেট", "লক্ষ্য", "নম্বর", "স্কোর", "বাড়", "পাস"}, func(_ writer, s Strategy) Reply {
 		x := s.Weaknesses[0]
 		return Reply{Answer: s.Note, Mode: contracts.ModeDailyPractice, SubjectID: x.SubjectID}
 	}},

@@ -35,25 +35,25 @@ Each module in `api/internal/modules/` has the same four parts, so you always kn
 12. **`insight/calc.go`**: subjects with the marks they lose, Guess Coach and `Project`, the expected score of the real exam. `readHabits` in `repository.go` measures how a learner works.
 13. **`ai/chain.go`**: Gemini first, then the built-in coach. **`ai/plan.go`** calculates the goal, the findings and the seven days, **`ai/ask.go`** understands a typed question, and **`ai/gemini.go`** holds our instructions to Gemini and the request.
 14. **`web/src/components/exam-screen.tsx`** and **`result-view.tsx`**: what the learner sees. **`web/src/lib/stats.ts`** holds the calculations of the result, progress and coach pages (`route` finds the easiest way to a target), and **`web/src/lib/bangla.ts`** the Bangla calendar and the metro stations.
-15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the mini exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
+15. **`api/internal/modules/exam/demo.go`** and **`web/src/components/mini-exam.tsx`**: the demo exam for visitors. It uses the same marking and the same screen parts, but stores nothing.
 16. **`api/internal/modules/quick/service.go`**: flashcards and quick games. `choose` puts a deck together, `Review` moves a card to another box. The screens are `cards-page.tsx`, `rapid-page.tsx` and `match-page.tsx`, their rules `web/src/lib/quick.ts`.
 17. **`exam/service.go`, `PastBank`** sorts the past questions by exam and by topic, and **`quick/study.go`** returns them for reading. The screens are `past-page.tsx` (folders and topics) and `past-set.tsx` (one exam or one topic).
 18. **`insight/streak.go`** and **`insight/board.go`**: days in a row and the leaderboard. `listPlayers` holds the rule of the points in one SQL statement. The screens are `streak-page.tsx` and `board-page.tsx`.
 19. **`catalog/search.go`**: the search that forgives spelling. `fold` makes words that sound the same equal, `find` ranks the questions. `search_test.go` is a list of examples.
 20. **`challenge/service.go`**: two friends, the same questions. It asks the exam module through the interface `FixedExams` and never touches its tables. The screens are `challenge-page.tsx` (board) and `invite-page.tsx` (the link in a chat).
-21. **`web/src/lib/quiz.ts`** and **`quiz-page.tsx`**: an own quiz. In the API it is `check` and `Start` in `exam/service.go`. **`answer-sheet.tsx`**: the sheet with bubbles.
+21. **`web/src/lib/quiz.ts`** and **`quiz-page.tsx`**: a custom quiz. In the API it is `check` and `Start` in `exam/service.go`. **`answer-sheet.tsx`**: the sheet with bubbles.
 22. **`web/src/components/blocks.tsx`**: the colour blocks of the design. `shell.tsx` holds the menus, `features.ts` the text of the Features page.
 23. **`api/internal/app/app_test.go`** and **`together_test.go`**: read like a list of promises. Start here to see what must never break.
 
 ## Questions a reviewer may ask
 
-**Why is there no search server such as Elasticsearch?** The bank has 1,041 questions. A list of words in memory answers in less than a millisecond, needs no second system, and understands Bangla spelling better than a general search would without setup. The search is behind `QuestionBank.Search`, so it can be exchanged without touching other modules.
+**Why is there no search server such as Elasticsearch?** The bank has 895 questions. A list of words in memory answers in less than a millisecond, needs no second system, and understands Bangla spelling better than a general search would without setup. The search is behind `QuestionBank.Search`, so it can be exchanged without touching other modules.
 
 **Why did you not use `pg_trgm` of PostgreSQL?** It decides with the language settings of the database what a letter is. With some settings it ignores Bangla completely, and the free host and the laptop could then behave differently.
 
 **What if two friends start a challenge at the same second?** Each start locks only its own learner. The primary key of `challenge_players` gives everybody one try. `TestParallelChallengeStarts` sends eight requests at once.
 
-**How do I add another kind of exam?** One value for `exam_mode`, one row in `exam_configs`, one line in `contracts.Modes`, and a rule in `selector` if the questions are special. Migrations 10 and 11 show it for "own quiz". Clock, saving, marking, vault and limits work without a change.
+**How do I add another kind of exam?** One value for `exam_mode`, one row in `exam_configs`, one line in `contracts.Modes`, and a rule in `selector` if the questions are special. Migrations 10 and 11 show it for the custom quiz. Clock, saving, marking, vault and limits work without a change.
 
 **How does the app know the score of the real exam?** For each subject it takes the marks per question of the last 20 exams and multiplies them with the marks in the official syllabus. The range has two parts: few practice answers say little, and the exam itself has good and bad luck. `TestProject` in `insight/calc_test.go` shows both. Expected marks and lost marks add up to 200, and `TestExpectedAndMissingMarksAddUp` checks it.
 

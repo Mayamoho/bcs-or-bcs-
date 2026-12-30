@@ -137,12 +137,12 @@ func TestCoachAnswersQuestions(t *testing.T) {
 		"Should I guess more?":               {"8 of your 40 guesses", ""},
 		"I am too slow. What can I do?":      {"time was over", contracts.ModeQuickRun},
 		"What should I do today?":            {"History", contracts.ModeDailyPractice},
-		"I work full time and have one hour": {"60 minutes a day", contracts.ModeDailyPractice},
+		"I work full time and have one hour": {"60 minutes of study a day", contracts.ModeDailyPractice},
 		"আমি চাকরি করি, দিনে এক ঘণ্টা সময় পাই": {"৬০ মিনিট", contracts.ModeDailyPractice},
 		"কোন বিষয় আমার সবচেয়ে দুর্বল?":        {"বাংলাদেশ বিষয়াবলি", contracts.ModeDailyPractice},
 		"পড়া মনে থাকে না, কী করব?":             {"১২টি প্রশ্ন", "cards"},
-		"Tell me something, please":        {"Your largest leak", contracts.ModeDailyPractice},
-		"How do I use past BCS questions?": {"examiners", contracts.ModePastBCS},
+		"Tell me something, please":        {"You lose the most marks through", contracts.ModeDailyPractice},
+		"How do I use past BCS questions?": {"again and again", contracts.ModePastBCS},
 	} {
 		lang := "en"
 		if strings.Contains(question, "া") {
@@ -235,14 +235,14 @@ func TestGeminiInstructions(t *testing.T) {
 		}
 	}
 	_, _ = g.Explain(ctx, ExplainRequest{Question: question, Selected: "A", Language: "bn"})
-	expect("Bangla", body.Rules, `only as "আপনি"`, "Do not name books, people")
+	expect("Bangla", body.Rules, `only as "আপনি"`, "never like a translation", "Do not name books, people")
 	_, _ = g.Explain(ctx, ExplainRequest{Question: question, Selected: "A", Language: "en"})
 	expect("English", body.Rules, "Latin letters")
 	if strings.Contains(body.Rules, "আপনি") {
 		t.Error("the English instructions contain the Bangla rule")
 	}
 	_, _ = g.Strategy(ctx, StrategyRequest{Stats: stats, Language: "bn"})
-	expect("plan", body.Input, "পূর্ণাঙ্গ মডেল টেস্ট", "ভুলের ভাণ্ডার", "Grammar", "৪০%")
+	expect("plan", body.Input, "Full Mock Exam", "Mistake Vault", "Grammar", "৪০%")
 }
 
 func TestGeminiRefusesBadAnswers(t *testing.T) {

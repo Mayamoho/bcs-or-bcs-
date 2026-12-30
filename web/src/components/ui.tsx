@@ -3,7 +3,7 @@
 import { ArrowLeft, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { ApiError, messageOf } from "@/lib/api";
+import { ApiError, messageOf, translate } from "@/lib/api";
 import { useBack } from "@/lib/back";
 import { useText } from "@/lib/i18n";
 import type { Letter } from "@/lib/types";
@@ -114,7 +114,7 @@ export function Select({ label, error, hint, className, ...rest }: ComponentProp
 }
 
 /** The problem of one form field, if the API named it. */
-export const fieldError = (error: unknown, name: string) => (error instanceof ApiError ? error.fields[name] : undefined);
+export const fieldError = (error: unknown, name: string) => (error instanceof ApiError && error.fields[name] ? translate(error.fields[name]) : undefined);
 
 /** A message for problems that do not belong to one field. */
 export function FormError({ error }: { error: unknown }) {

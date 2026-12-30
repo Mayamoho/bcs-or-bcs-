@@ -87,7 +87,11 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | GET | `/attempts?mode=&passed=&page=&size=` | | finished exams, the newest first. `passed` is `true` or `false` |
 | GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
 
-`mode` is `full_mock`, `quick_run`, `model_test`, `daily_practice`, `past_bcs` or `vault_retry`. `subject_id` and `topic_id` work with the last three. `bcs_no` works with `past_bcs` and chooses one exam; with `all: true` the set holds every question of that exam. A past BCS set for a topic has only questions of this topic. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
+`mode` is `full_mock`, `quick_run`, `model_test`, `daily_practice`, `past_bcs`, `vault_retry` or `custom`. `subject_id` and `topic_id` work with daily practice, past exams and the vault. `bcs_no` works with `past_bcs` and chooses one exam; with `all: true` the set holds every question of that exam. A past BCS set for a topic has only questions of this topic. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
+
+For a custom quiz, send `{"mode":"custom","subject_ids":[1,2],"count":10,"seconds_each":36,"from":"past"}` to `POST /attempts`. Omit `subject_ids` to include all subjects. Omit `from` for the full bank or use `"new"` to exclude questions seen in the past 90 days. A custom quiz accepts 5–100 questions and 10–180 seconds per question. The Free cap is the admin's configured custom question count. A shorter selection reduces the time proportionally, with a minimum of one minute.
+
+For a quiz from mistakes, use `vault_retry` with the same count, pace and subject list. Use `set: "saved"` for bookmarked questions. To join a challenge use `POST /challenges/{code}/start` instead of creating a normal attempt.
 
 While an exam runs, the API sends **no** correct answers and no explanations.
 

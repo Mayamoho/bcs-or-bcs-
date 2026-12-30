@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { QuizPage } from "@/components/quiz-page";
 
-export const metadata: Metadata = { title: "My quiz" };
+export const metadata: Metadata = { title: "Custom Quiz" };
 
 export default function Page() {
   return <QuizPage />;

@@ -7,7 +7,7 @@ import { Bubble, Button, cx, Dialog, Field, fieldError, FormError, Select, TextA
 import { ConfirmDelete, FormButtons, Listing, PageHead, readForm, RowButton, SearchBox, useSave } from "./parts";
 
 /** Where a question came from. */
-const sources: Record<string, string> = { official: "MARKORA dataset", sample: "Our sample set", past: "Past BCS facts", admin: "Added by staff" };
+const sources: Record<string, string> = { official: "MARKORA dataset", past: "Past BCS facts", admin: "Added by staff" };
 
 /** The page with all questions. */
 export function Questions() {

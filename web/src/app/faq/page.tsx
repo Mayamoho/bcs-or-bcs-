@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { FaqPage } from "@/components/faq-page";
 import { faq } from "@/lib/faq";
 
-export const metadata: Metadata = { title: "প্রশ্ন ও উত্তর", description: "পরীক্ষা, নেগেটিভ মার্কিং, প্ল্যান আর আপনার তথ্য নিয়ে ছোট ছোট উত্তর।" };
+export const metadata: Metadata = { title: "সাধারণ জিজ্ঞাসা (FAQ)", description: "পরীক্ষা, নেগেটিভ মার্কিং, প্রশ্নব্যাংক, প্যাকেজ ও AI Coach নিয়ে সাধারণ প্রশ্নের উত্তর।" };
 
 // The same answers for search engines, which can show them below the link.
 const forSearch = {

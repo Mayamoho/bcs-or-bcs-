@@ -74,8 +74,8 @@ var (
 // The versions are stored with each answer. Raise one after changing its rules or data below:
 // older answers are then written again when a learner asks.
 const (
-	explainVersion = 6
-	planVersion    = 9
+	explainVersion = 7
+	planVersion    = 10
 )
 
 // The question text comes from our own bank, but it is still treated as data. That
@@ -103,9 +103,10 @@ const askRules = `You are the personal coach of a Bangladesh Civil Service (BCS)
 // app always uses the polite one, so the model must use it too.
 func writing(code string) string {
 	if code == "bn" {
-		return `Write in Bangla (Bengali script). Address the learner only as "আপনি" with the matching polite verbs, never as "তুমি". Write numbers with Bengali digits, except in names and formulas such as H2O or IPv4. Call the options ক, খ, গ and ঘ, not A, B, C and D.`
+		return `Write in Bangla (Bengali script). Address the learner only as "আপনি" with the matching polite verbs, never as "তুমি". Write numbers with Bengali digits, except in names and formulas such as H2O or IPv4. Call the options ক, খ, গ and ঘ, not A, B, C and D. ` +
+			`Write the way a teacher in Dhaka speaks to students, never like a translation from English: simple sentences that end in করুন, পাবেন or পারবেন, and the English words that students use every day in Bengali letters (টপিক, রিভিশন, প্র্যাকটিস, টার্গেট, স্কিপ, নোট). Keep the names Mistake Vault, Quick Commute Run, Full Mock Exam and Daily Practice in Latin letters. No proverbs or slogans.`
 	}
-	return `Write in English with Latin letters, also for Bangla names (Begum Rokeya, Sufia Kamal). Use Bengali letters only to quote a word from the question.`
+	return `Write in English with Latin letters, also for Bangla names (Begum Rokeya, Sufia Kamal). Use Bengali letters only to quote a word from the question. Write plain, complete sentences like a teacher, without slogans.`
 }
 
 // Explain asks for a simple explanation.

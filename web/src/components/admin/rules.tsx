@@ -66,7 +66,7 @@ function RuleForm({ config: c }: { config: ExamConfig }) {
     >
       <Field label="Name" name="title" defaultValue={c.title} error={error("title")} className="font-semibold" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Field label="Questions" name="question_count" type="number" min={1} max={200} defaultValue={c.question_count} error={error("question_count")} />
+        <Field label="Questions" name="question_count" type="number" min={c.mode === "custom" ? 5 : 1} max={c.mode === "custom" ? 100 : 200} defaultValue={c.question_count} error={error("question_count")} />
         <Field label="Minutes" name="minutes" type="number" min={1} step="any" defaultValue={c.duration_seconds / 60} error={error("duration_seconds")} />
         <Field label="Pass mark in %" name="pass_percent" type="number" min={0} max={100} defaultValue={c.pass_percent} error={error("pass_percent")} />
         <Field label="Marks per correct" name="correct" type="number" min={0} step="0.01" defaultValue={c.marks_correct_x100 / 100} error={error("marks_correct_x100")} />

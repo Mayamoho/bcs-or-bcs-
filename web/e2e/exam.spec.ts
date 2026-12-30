@@ -52,17 +52,17 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
 
   // the palette shows the state of every question
   const small = (page.viewportSize()?.width ?? 0) < 1024;
-  if (small) await page.getByRole("button", { name: "All questions" }).click();
+  if (small) await page.getByRole("button", { name: "Question list" }).click();
   await expect(page.getByRole("button", { name: /^1, answered/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^2, answered, marked/i })).toBeVisible();
-  await page.getByRole("button", { name: /^50, no answer/ }).click();
+  await page.getByRole("button", { name: /^50, unanswered/ }).click();
   await expect(page.getByText("50 / 50")).toBeVisible();
 
   // submitting asks first
   await page.getByRole("button", { name: "Submit exam" }).last().click();
   const dialog = page.getByRole("dialog", { name: "Submit this exam?" });
-  await expect(dialog).toContainText("No answer: 48. Marked for review: 1.");
-  await dialog.getByRole("button", { name: "Keep working" }).click();
+  await expect(dialog).toContainText("Not answered: 48. Marked for review: 1.");
+  await dialog.getByRole("button", { name: "Continue exam" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Submit exam" }).last().click();
   await dialog.getByRole("button", { name: "Submit exam" }).click();
@@ -78,9 +78,9 @@ test("a learner registers, takes a Quick Commute Run and reads the marked sheet"
   expect(score).toBe(correct - wrong * 0.5);
 
   // every missed question waits in the vault, but retrying is part of Pro
-  await page.getByRole("link", { name: "Mistake Vault" }).click();
+  await page.getByRole("link", { name: "Mistake Vault", exact: true }).click();
   await expect(page.getByText(`0 of ${wrong + skipped} mastered`).first()).toBeVisible();
-  await expect(page.getByText("Pro lets you retry them")).toBeVisible();
+  await expect(page.getByText("With Pro you can retake them")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -92,7 +92,7 @@ test("answers survive a tunnel: they are kept on the phone and sent later", asyn
 
   await context.setOffline(true);
   await pick(page, 1);
-  await expect(page.getByText("Offline. Answers are kept on this phone.")).toBeVisible();
+  await expect(page.getByText("Offline. Your answers are saved on this phone.")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click(); // the exam goes on without a connection
   await pick(page, 2);
   await expect(options(page).nth(2)).toBeChecked();
