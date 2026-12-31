@@ -2,6 +2,7 @@
 // Finds questions of the whole bank by a word. The API forgives spelling mistakes.
 import { SearchX } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { reading, resourceTitle } from "@/lib/reading";
 import { useText } from "@/lib/i18n";
 import { usePastBank, useSubjects } from "@/lib/session";
 import { Badge } from "./blocks";
@@ -21,7 +22,9 @@ export function SearchPage() {
   const only = Number(params.get("subject")) || 0;
   const subjects = useSubjects().data ?? [];
   const papers = usePastBank().data?.papers ?? [];
-  const topics = subjects.find((s) => s.id === only)?.topics ?? [];
+  const selected = subjects.find((s) => s.id === only);
+  const topics = selected?.topics ?? [];
+  const shelf = selected && reading[selected.name];
   const part = Number(params.get("topic")) || 0;
   const paper = Number(params.get("bcs")) || 0;
   const go = (text: string, subjectId = only, topicId = part, bcs = paper) => {
@@ -55,6 +58,18 @@ export function SearchPage() {
           {papers.map((p) => <option key={p.bcs_no} value={p.bcs_no}>{t("bcsTag", { n: ordinal(p.bcs_no) })}</option>)}
         </Select>
       </div>
+      {shelf && (
+        <details className="box mt-3 px-4" key={only}>
+          <summary className="cursor-pointer py-3 font-semibold">{lang === "bn" ? "এই বিষয়ের পাঠ ও অনুশীলন" : "Subject reading and practice"}</summary>
+          <p className="max-w-prose">{shelf.prompt[lang]}</p>
+          <ul className="my-2">
+            {shelf.pages.map((p) => <li key={p.url}>
+              <a className="inline-flex min-h-11 items-center break-words text-link underline" href={p.url} target="_blank" rel="noopener noreferrer">{resourceTitle(p, lang)}</a>
+            </li>)}
+          </ul>
+          <p className="mb-3 text-sm text-soft">{lang === "bn" ? "পড়া শেষে নিচের প্রশ্নগুলো চেষ্টা করুন। সময়ের কোনো বাধা নেই।" : "Try the questions below when you’re ready. There’s no timer."}</p>
+        </details>
+      )}
       {browsing ? (
         <>
           <button className="min-h-11 font-medium text-link underline" onClick={() => go("", 0, 0, 0)}>{t("clearFilters")}</button>

@@ -85,7 +85,7 @@ Base path: `/api/v1`. Requests and answers are JSON. The only exception is the C
 | PATCH | `/attempts/{id}/answers` | `{changes}` | `{remaining_ms}` |
 | POST | `/attempts/{id}/submit` | `{changes}` | marks the exam. Safe to repeat |
 | GET | `/attempts?mode=&passed=&page=&size=` | | finished exams, the newest first. `passed` is `true` or `false` |
-| GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers |
+| GET | `/attempts/{id}/result` | | score, subjects, topics (Pro), Guess Coach (Pro), all answers and any question-specific `sources` on each review item |
 
 `mode` is `full_mock`, `quick_run`, `model_test`, `daily_practice`, `past_bcs`, `vault_retry` or `custom`. `subject_id` and `topic_id` work with daily practice, past exams and the vault. `bcs_no` works with `past_bcs` and chooses one exam; with `all: true` the set holds every question of that exam. A past BCS set for a topic has only questions of this topic. A practice for a topic with few questions is filled up with its subject. `set` works with `vault_retry`, see below.
 

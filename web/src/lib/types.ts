@@ -127,6 +127,7 @@ export type ReviewItem = {
   is_guess: boolean;
   explanation: string;
   source: string;
+  sources?: Source[];
 };
 /** The full result page. `topics` and `guess` are null on the Free plan. */
 export type Result = { summary: Summary; is_pro: boolean; subjects: Tally[]; topics: Tally[] | null; guess: GuessReport | null; review: ReviewItem[] };

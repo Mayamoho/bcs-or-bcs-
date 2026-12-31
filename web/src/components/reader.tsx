@@ -140,7 +140,7 @@ export function StudyCard({ card: q, number, open }: { card: Card; number: numbe
             {!!q.sources?.length && (
               <details className="mt-1">
                 <summary className="inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4">{t("sources")}</summary>
-                <Sources items={q.sources} search={q.body} />
+                <Sources items={q.sources} subject={q.subject} search={q.body} />
               </details>
             )}
           </div>

@@ -245,7 +245,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
       <p className="mb-1 flex flex-wrap items-center gap-2 text-sm text-soft">
         {subject(question)} <BcsTag no={question.bcs_no} />
       </p>
-      <h1 id="question" className="font-sans text-xl leading-normal font-semibold whitespace-pre-line sm:text-2xl sm:leading-normal">
+      <h1 id="question" className="font-sans text-lg leading-normal font-semibold whitespace-pre-line sm:text-xl sm:leading-normal">
         {question.body}
       </h1>
       {/* the options sit at the bottom of a phone, near the thumb */}
@@ -254,7 +254,7 @@ export function Question({ question, answer, onChange, notes }: { question: Exam
         {LETTERS.map((l) => {
           const chosen = answer.selected === l;
           return (
-            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-lg leading-snug has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring", chosen ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--shade)]" : "bg-card hover:bg-sheet")}>
+            <label key={l} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-3 border-edge py-2 pr-4 pl-2.5 text-base leading-normal has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring", chosen ? "bg-marker-tint font-semibold shadow-[4px_4px_0_var(--shade)]" : "bg-card hover:bg-sheet")}>
               <input type="radio" name={`q${question.position}`} className="sr-only" checked={chosen} onChange={() => onChange({ selected: l })} />
               <Bubble tone={chosen ? "ink" : "empty"}>{letter(l)}</Bubble>
               <span className="min-w-0 break-words">{question.options[l]}</span>

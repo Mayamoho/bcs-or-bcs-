@@ -14,7 +14,7 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 | **Try it without an account** | sample questions on the first page and a [demo exam](https://bcs-or-bcs.vercel.app/try) with 10 questions |
 | **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
 | **FAQ** | <https://bcs-or-bcs.vercel.app/faq> |
-| **Documents** | [System architecture](docs/ARCHITECTURE.md) · [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) |
+| **Documents** | [System architecture](docs/ARCHITECTURE.md) · [SRS](docs/srs/srs.pdf) · [SDD](docs/sdd/sdd.pdf) · [API reference](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Code tour](docs/CODE_TOUR.md) · [Brief verification](docs/BRIEF.md) |
 
 > The free API server sleeps after 15 quiet minutes. The first page that needs data can then take about a minute; after that it is fast.
 
@@ -120,7 +120,8 @@ Design and use
 
 Trust and business
 
-- **Checked sources.** 501 pages confirm the answers of 443 of our 895 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer. The answers of the other past BCS questions were compared with published answer keys.
+- **Reading and practice.** The Coach links to the BPSC syllabus PDF. A reading task opens the planned subject and topic. Choose a subject in Search to expand a short reading exercise and links to specific articles, textbooks and PDFs. [Reading list](web/src/lib/reading.ts) contains the Bangla and English labels. External resources keep their original language.
+- **Checked sources.** 501 pages confirm the answers of 443 of our 895 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer. The answers of the other past BCS questions were compared with published answer keys. The marked sheet, flashcards, reading view and vault distinguish direct references from wider subject reading. A suggested resource is not a citation for a particular answer.
 - **Problem reports.** Learners report wrong questions, and editors fix them.
 - **Partner codes.** A coaching centre shares its code. Learners pay less, and the admin sees what the partner earned.
 - **Funnel.** The admin sees how many learners reach a limit, open the checkout and pay.

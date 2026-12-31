@@ -26,7 +26,7 @@ type Kind = keyof typeof kinds;
 
 /** The look of a button. Links that act like buttons use it too. */
 export const buttonClass = (kind: Kind = "main", extra = "") =>
-  cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-center font-head text-lg font-bold leading-tight disabled:opacity-50", kinds[kind], extra);
+  cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-center font-head text-base font-bold leading-snug disabled:opacity-50", kinds[kind], extra);
 
 /** A button. While `busy` is true it shows a spinner and cannot be pressed a second time. */
 export function Button({ kind, busy, className, children, ...rest }: ComponentProps<"button"> & { kind?: Kind; busy?: boolean }) {

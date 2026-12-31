@@ -19,7 +19,7 @@ test("the vault is sorted by topic, and one topic can be retried", async ({ page
   await expect(page.getByRole("heading", { name: `${topic.name}, ${shelves.subjects[0].name}` })).toBeVisible();
   await expect(page.getByText("Show the answer")).toHaveCount(Math.min(topic.active, 20));
   await page.getByText("Show the answer").first().click();
-  await expect(page.getByText("References and further reading").first()).toBeVisible();
+  await expect(page.getByText("Further reading for this subject").first()).toBeVisible();
   await page.goBack(); // the Back button of the phone leads to the shelves and not out of the vault
   await expect(page.getByRole("heading", { name: "Your mistakes by subject and topic" })).toBeVisible();
   await page.goForward();
@@ -71,7 +71,10 @@ test("an explanation carries links that open in a new tab", async ({ page }) => 
   await newLearner(page, { pro: true });
   await page.goto(`/result/${await finishExam(page)}`);
   await page.getByRole("button", { name: "Explain simply with AI" }).first().click();
-  const link = page.locator("article").first().locator("a[target=_blank]").first();
+  const article = page.locator("article").first();
+  await article.locator("summary").filter({ hasText: "References and further reading" }).click();
+  const link = article.locator("a[target=_blank]").first();
+  await expect(article.locator("a[href*='?search=']")).toHaveCount(0);
   await expect(link).toHaveAttribute("href", /^https?:\/\//);
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
@@ -119,6 +122,7 @@ test("the coach plans with the goal and has steps for each day", async ({ page }
   await page.getByLabel("Target marks").fill("130");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("70 days left")).toBeVisible();
+  await expect(page.getByRole("link", { name: /preliminary syllabus/ })).toHaveAttribute("href", /office-bpsc.*[.]pdf$/);
 
   await page.getByRole("button", { name: "Create my study plan" }).click();
   await expect(page.getByRole("heading", { name: "Analysis of your preparation" })).toBeVisible();

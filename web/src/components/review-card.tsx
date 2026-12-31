@@ -46,6 +46,13 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
       {r.selected_option === null && <p className="mt-2 text-sm text-soft">{t("noAnswer")}</p>}
       {r.explanation && <p className="mt-3 max-w-prose whitespace-pre-line">{r.explanation}</p>}
 
+      {!forAdmin && (
+        <details className="mt-2">
+          <summary className="cursor-pointer py-2 text-link">{lang === "bn" ? "তথ্যসূত্র ও আরও পড়ার উপকরণ" : "References and further reading"}</summary>
+          <Sources items={explain.data?.sources ?? r.sources} subject={r.subject} search={r.body} />
+        </details>
+      )}
+
       {/* Learners can ask the AI and report a problem. Admins only look. */}
       {!forAdmin && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -70,14 +77,14 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
       <div className="mt-3 empty:hidden">
         <FormError error={explain.error} />
       </div>
-      {explain.data && <ExplanationBox answer={explain.data} question={r.body} />}
+      {explain.data && <ExplanationBox answer={explain.data} />}
       {reporting && <ReportDialog questionId={r.question_id} onClose={() => setReporting(false)} />}
     </article>
   );
 }
 
 /** The answer of the AI Coach, part by part, and who wrote it. */
-function ExplanationBox({ answer, question }: { answer: AiAnswer<Explanation>; question: string }) {
+function ExplanationBox({ answer }: { answer: AiAnswer<Explanation> }) {
   const { t } = useText();
   const e = answer.content;
   // title in the dictionary, then the text
@@ -97,7 +104,7 @@ function ExplanationBox({ answer, question }: { answer: AiAnswer<Explanation>; q
           ))}
       </dl>
       <hr className="my-4 border-t-3 border-edge" />
-      <Sources items={answer.sources} search={question} />
+
       <p className="mt-3 text-sm text-soft">{t(answer.origin === "gemini" ? "byGemini" : "byCoach")}</p>
     </section>
   );

@@ -9,6 +9,9 @@ test("untimed reading appears on the calendar without creating a score", async (
   await page.getByRole("combobox", { name: "Subject", exact: true }).selectOption({ label: "General Science" });
   const topics = page.getByRole("combobox", { name: "Topics" });
   await expect(topics).toBeEnabled();
+  await page.getByText("Subject reading and practice", { exact: true }).click();
+  await expect(page.getByRole("link", { name: /Photosynthesis explained/ })).toHaveAttribute("href", /openstax.org.*photosynthesis/);
+  await expect(page.getByRole("link", { name: /Solar system facts/ })).toHaveAttribute("rel", /noopener/);
   await expect(page).toHaveURL(/subject=/);
   await page.getByRole("article").first().getByRole("listitem").first().getByRole("button").click();
   await expect(page.getByText("Added to today’s study calendar")).toBeVisible();

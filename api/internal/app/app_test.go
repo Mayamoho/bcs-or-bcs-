@@ -795,6 +795,26 @@ func TestStudyStrategy(t *testing.T) {
 
 // ------------------------------------------------------------- admin
 
+func TestSubjectAndTopicLifecycle(t *testing.T) {
+	admin := staff(t, "admin")
+	subject := m{"name": "Practice area", "name_bn": "অনুশীলন", "sort_order": 51, "syllabus_marks": 0}
+	id := admin.want(200, "POST", "/admin/subjects", subject)["id"]
+	path := fmt.Sprintf("/admin/subjects/%v", id)
+	subject["name"] = "Practice area revised"
+	admin.want(200, "PUT", path, subject)
+	topic := m{"name": "Practice topic", "subject_id": id}
+	topicID := admin.want(200, "POST", "/admin/topics", topic)["id"]
+	topicPath := fmt.Sprintf("/admin/topics/%v", topicID)
+	topic["name"] = "Practice topic revised"
+	admin.want(200, "PUT", topicPath, topic)
+	if number(t, `SELECT count(*) FROM subjects s JOIN topics t ON t.subject_id=s.id WHERE s.name='Practice area revised' AND t.name='Practice topic revised'`) != 1 {
+		t.Fatal("edits were not saved")
+	}
+	admin.want(409, "DELETE", path, nil)
+	admin.want(200, "DELETE", topicPath, nil)
+	admin.want(200, "DELETE", path, nil)
+}
+
 func TestQuestionLifecycle(t *testing.T) {
 	admin := staff(t, "admin")
 	subject := admin.want(200, "POST", "/admin/subjects", m{"name": "Test Subject", "name_bn": "পরীক্ষা", "syllabus_marks": 0, "sort_order": 50})["id"]
@@ -1049,6 +1069,10 @@ func TestSourcesReachTheLearner(t *testing.T) {
 	id := c.start("daily_practice")
 	c.want(200, "POST", "/attempts/"+id+"/submit", m{"changes": []m{}})
 	position := number(t, `SELECT min(aq.position) FROM attempt_questions aq JOIN question_sources s USING (question_id) WHERE aq.attempt_id = $1`, id)
+	review := c.want(200, "GET", "/attempts/"+id+"/result", nil)["review"].([]any)
+	if len(review[position-1].(m)["sources"].([]any)) == 0 {
+		t.Fatal("missing sources on the marked sheet")
+	}
 	aiAnswer.Store(nil)
 	sources := c.want(200, "POST", "/ai/explain", m{"attempt_id": id, "position": position, "language": "bn"})["sources"].([]any)
 	if link := sources[0].(m); !strings.HasPrefix(link["url"].(string), "http") || link["title"] == "" || link["publisher"] == "" {

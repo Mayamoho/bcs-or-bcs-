@@ -61,23 +61,24 @@ func (s *Service) History(ctx context.Context, userID uuid.UUID, f Filter, p htt
 
 // ReviewItem shows one question with its answer after the exam.
 type ReviewItem struct {
-	Position    int               `json:"position"`
-	QuestionID  int64             `json:"question_id"`
-	Subject     string            `json:"subject"`
-	SubjectBn   string            `json:"subject_bn"`
-	SubjectID   int               `json:"subject_id"`
-	Topic       string            `json:"topic"`
-	TopicBn     string            `json:"topic_bn"`
-	TopicID     int               `json:"topic_id"`
-	Body        string            `json:"body"`
-	Options     map[string]string `json:"options"`
-	Selected    *string           `json:"selected_option"`
-	Correct     string            `json:"correct_option"`
-	Marked      bool              `json:"is_marked"`
-	Guess       bool              `json:"is_guess"`
-	Explanation string            `json:"explanation"`
-	Source      string            `json:"source"`
-	BCS         int               `json:"bcs_no"` // the past exam that asked this fact, or 0
+	Position    int                `json:"position"`
+	QuestionID  int64              `json:"question_id"`
+	Subject     string             `json:"subject"`
+	SubjectBn   string             `json:"subject_bn"`
+	SubjectID   int                `json:"subject_id"`
+	Topic       string             `json:"topic"`
+	TopicBn     string             `json:"topic_bn"`
+	TopicID     int                `json:"topic_id"`
+	Body        string             `json:"body"`
+	Options     map[string]string  `json:"options"`
+	Selected    *string            `json:"selected_option"`
+	Correct     string             `json:"correct_option"`
+	Marked      bool               `json:"is_marked"`
+	Guess       bool               `json:"is_guess"`
+	Explanation string             `json:"explanation"`
+	Source      string             `json:"source"`
+	Sources     []contracts.Source `json:"sources,omitempty"`
+	BCS         int                `json:"bcs_no"` // the past exam that asked this fact, or 0
 }
 
 // Result is the page after an exam. Topics and Guess are null on the Free plan.
@@ -164,7 +165,7 @@ func (s *Service) build(ctx context.Context, sum Summary, pro bool) (Result, err
 		out.Review = append(out.Review, ReviewItem{Position: a.Position, QuestionID: q.ID, Subject: q.SubjectName, SubjectBn: q.SubjectNameBn, SubjectID: q.SubjectID,
 			Topic: q.Topic, TopicBn: q.TopicBn, TopicID: q.TopicID,
 			Body: q.Body, Options: map[string]string{"A": q.OptionA, "B": q.OptionB, "C": q.OptionC, "D": q.OptionD},
-			Selected: a.Selected, Correct: a.Correct, Marked: a.Marked, Guess: a.Guess, Explanation: q.Explanation, Source: q.Source, BCS: q.BCS})
+			Selected: a.Selected, Correct: a.Correct, Marked: a.Marked, Guess: a.Guess, Explanation: q.Explanation, Source: q.Source, Sources: q.Sources, BCS: q.BCS})
 	}
 	return out, nil
 }

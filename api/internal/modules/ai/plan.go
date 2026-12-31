@@ -306,9 +306,9 @@ func (w writer) learn(day int, s contracts.Tally, part int) DayPlan {
 	}
 	m := w.goal.Minutes
 	practice := Step{Kind: "practice", Minutes: 10, Mode: contracts.ModeDailyPractice, SubjectID: s.SubjectID, TopicID: topic.TopicID,
-		Text: w.say(words{"Daily Practice with 10 questions: %s.", "১০টি প্রশ্নের Daily Practice: %s।"}, name)}
-	cards := Step{Kind: "cards", Minutes: 5, SubjectID: s.SubjectID, Text: w.say(words{"Flashcards: %s.", "ফ্ল্যাশকার্ডে রিভিশন: %s।"}, w.subject(s))}
-	read := Step{Kind: "read", SubjectID: s.SubjectID, Text: w.say(words{"Study the main points of %s. After each page, close the book and recall them.", "%s থেকে গুরুত্বপূর্ণ বিষয়গুলো পড়ুন। প্রতি পৃষ্ঠা শেষে বই বন্ধ করে মনে করার চেষ্টা করুন।"}, name)}
+		Text: w.say(words{"Practise questions on %s.", "%s নিয়ে কিছু প্রশ্নের উত্তর দিন।"}, name)}
+	cards := Step{Kind: "cards", Minutes: 5, SubjectID: s.SubjectID, Text: w.say(words{"Flashcards: %s.", "ফ্ল্যাশকার্ডে %s ঝালিয়ে নিন।"}, w.subject(s))}
+	read := Step{Kind: "read", SubjectID: s.SubjectID, TopicID: topic.TopicID, Text: w.say(words{"Study the main points of %s. After each page, close the book and recall them.", "%s থেকে গুরুত্বপূর্ণ বিষয়গুলো পড়ুন। প্রতি পৃষ্ঠা শেষে বই বন্ধ করে মনে করার চেষ্টা করুন।"}, name)}
 	task := words{"Study only %s today. It is better to finish one topic well than to start five.", "আজ শুধু %s পড়ুন। একসঙ্গে অনেক টপিক শুরু না করে একটি টপিক ভালোভাবে শেষ করুন।"}
 	if part == 1 {
 		task = words{"This is your second day with the same subject: %s. First recall what you studied yesterday.", "একই বিষয়ের দ্বিতীয় দিন: %s। শুরুতে গতকালের পড়াটা একবার মনে করে নিন।"}
@@ -316,7 +316,7 @@ func (w writer) learn(day int, s contracts.Tally, part int) DayPlan {
 	steps := []Step{read, practice, cards}
 	if m >= 45 { // enough time to look at old mistakes, too
 		cards.Minutes = five(float64(m) * 0.15)
-		vault := Step{Kind: "vault", Minutes: five(float64(m) * 0.2), Mode: contracts.ModeVaultRetry, SubjectID: s.SubjectID, Text: w.say(words{"Take an exam with your mistakes in %s.", "%s বিষয়ের ভুল প্রশ্নগুলো দিয়ে পরীক্ষা দিন।"}, w.subject(s))}
+		vault := Step{Kind: "vault", Minutes: five(float64(m) * 0.2), Mode: contracts.ModeVaultRetry, SubjectID: s.SubjectID, Text: w.say(words{"Retry the questions you missed in %s.", "%s থেকে যেসব প্রশ্নে ভুল হয়েছিল, সেগুলো আবার চেষ্টা করুন।"}, w.subject(s))}
 		steps = []Step{read, practice, cards, vault}
 	}
 	rest := m

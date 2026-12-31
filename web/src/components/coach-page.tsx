@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { loadPlan, savePlan, type SavedPlan } from "@/lib/plan";
-import { reading } from "@/lib/reading";
+import { reading, resourceTitle, syllabus } from "@/lib/reading";
 import { useMe, useSubjects, useSubscription } from "@/lib/session";
 import type { AiAnswer, Finding, Step, Strategy } from "@/lib/types";
 import { AskCoach } from "./ask-coach";
@@ -32,6 +32,9 @@ export function CoachPage() {
           <p className="mt-1 max-w-prose text-soft">{t("coachTip")}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <LinkButton kind="quiet" href="/search?read=1">{t("studyNow")}</LinkButton>
+            <a href={syllabus} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-link underline">
+              {lang === "bn" ? "৫০তম বিসিএস প্রিলিমিনারির সিলেবাস (PDF)" : "50th BCS preliminary syllabus (PDF)"} <ExternalLink aria-hidden className="size-4" />
+            </a>
             {plan.data?.is_pro && (
               <>
                 <a href="#plan" className="inline-flex min-h-11 items-center font-medium text-link underline">{t("coachPlan")}</a>
@@ -241,7 +244,11 @@ function StepRow({ step: x }: { step: Step }) {
           <span className="block">{x.text}</span>
         </p>
       </div>
-      {x.kind === "cards" ? (
+      {x.kind === "read" ? (
+        <LinkButton kind="quiet" href={x.subject_id ? `/search?subject=${x.subject_id}${x.topic_id ? "&topic=" + x.topic_id : ""}` : "/search?read=1"}>
+          {t("studySubject")}
+        </LinkButton>
+      ) : x.kind === "cards" ? (
         <LinkButton kind="quiet" href={`/play/cards${x.subject_id ? `?subject=${x.subject_id}` : "?from=mistakes"}`}>
           {t("openCards")}
         </LinkButton>
@@ -258,7 +265,7 @@ function StepRow({ step: x }: { step: Step }) {
 
 /** Weak subjects with their numbers, advice, books and free pages. Then strengths and the exam day. */
 function Weaknesses({ strategy: s }: { strategy: Strategy }) {
-  const { t, n } = useText();
+  const { t, n, lang } = useText();
   const subjects = useSubjects().data;
   return (
     <>
@@ -312,7 +319,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                       {shelf.pages.map((p) => (
                         <li key={p.url}>
                           <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 font-medium text-link underline decoration-2 underline-offset-4">
-                            <ExternalLink className="size-4 shrink-0" aria-hidden /> {p.title}
+                            <ExternalLink className="size-4 shrink-0" aria-hidden /> {resourceTitle(p, lang)}
                           </a>
                         </li>
                       ))}

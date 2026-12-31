@@ -326,7 +326,7 @@ function QuestionCard({ item: x, target, withTopic }: { item: VaultItem; target:
         <div className="grid gap-3 rounded border-2 border-edge bg-sheet p-4">
           <p className="text-lg font-semibold text-good">{x.answer}</p>
           {x.explanation && <p className="max-w-prose">{x.explanation}</p>}
-          <Sources items={x.sources} search={x.body} />
+          <Sources items={x.sources} subject={x.subject} search={x.body} />
         </div>
       </details>
       {x.saved && (
