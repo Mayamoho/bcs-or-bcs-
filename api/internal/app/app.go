@@ -80,13 +80,23 @@ func New(ctx context.Context, cfg config.Config, db *pgxpool.Pool, store cache.S
 	}))
 
 	// Operations. /healthz must not use the database, or pings would keep it awake.
-	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	r.Get("/readyz", httpx.Handle(func(w http.ResponseWriter, r *http.Request) error {
+	// HTTP monitors often check with HEAD. net/http omits the body for those requests.
+	health := func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("ok"))
+	}
+	r.Get("/healthz", health)
+	r.Head("/healthz", health)
+	ready := httpx.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		w.Header().Set("Cache-Control", "no-store")
 		if err := db.Ping(r.Context()); err != nil {
 			return apperr.New(http.StatusServiceUnavailable, "NOT_READY", "The database is not reachable.")
 		}
 		return httpx.JSON(w, http.StatusOK, map[string]any{"ready": true, "version": cfg.Version})
-	}))
+	})
+	r.Get("/readyz", ready)
+	r.Head("/readyz", ready)
 	r.Handle("/metrics", metrics(cfg))
 
 	r.Route("/api/v1", func(r chi.Router) {

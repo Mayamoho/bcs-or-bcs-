@@ -1094,6 +1094,20 @@ func TestSeedIsRepeatable(t *testing.T) {
 	}
 }
 
+func TestMonitorProbes(t *testing.T) {
+	for _, path := range []string{"/healthz", "/readyz"} {
+		res, err := http.Head(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(res.Body)
+		res.Body.Close()
+		if err != nil || res.StatusCode != http.StatusOK || len(body) != 0 || res.Header.Get("Cache-Control") != "no-store" {
+			t.Errorf("HEAD %s: status %d, body %q, cache %q, err %v", path, res.StatusCode, body, res.Header.Get("Cache-Control"), err)
+		}
+	}
+}
+
 func TestHealthAndErrors(t *testing.T) {
 	for path, want := range map[string]int{"/healthz": 200, "/readyz": 200, "/metrics": 200, "/nothing": 404} {
 		res, err := http.Get(srv.URL + path)
