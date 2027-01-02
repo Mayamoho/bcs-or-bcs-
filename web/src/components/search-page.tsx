@@ -1,5 +1,8 @@
 "use client";
 // Finds questions of the whole bank by a word. The API forgives spelling mistakes.
+import Link from "next/link";
+import { books } from "@/lib/lessons";
+import { Lesson } from "./lesson";
 import { SearchX } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { reading, resourceTitle } from "@/lib/reading";
@@ -19,13 +22,17 @@ export function SearchPage() {
   const router = useRouter();
   const params = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
-  const only = Number(params.get("subject")) || 0;
-  const subjects = useSubjects().data ?? [];
+  const catalog = useSubjects();
+  const subjects = catalog.data ?? [];
+  const slug = params.get("lesson");
+  const name = Object.keys(books).find(key => books[key].slug === slug);
+  const only = Number(params.get("subject")) || subjects.find(s => s.name === name)?.id || 0;
   const papers = usePastBank().data?.papers ?? [];
   const selected = subjects.find((s) => s.id === only);
   const topics = selected?.topics ?? [];
   const shelf = selected && reading[selected.name];
-  const part = Number(params.get("topic")) || 0;
+  const part = Number(params.get("topic")) || topics.find(t => t.name === params.get("unit"))?.id || 0;
+  const unit = topics.find(t => t.id === part);
   const paper = Number(params.get("bcs")) || 0;
   const go = (text: string, subjectId = only, topicId = part, bcs = paper) => {
     const next = new URLSearchParams();
@@ -41,7 +48,8 @@ export function SearchPage() {
     <>
       <h1>{t(q ? "searchTitle" : "studyNow")}</h1>
       {!q && <p className="mt-2 max-w-prose text-soft">{t("studyLead")}</p>}
-      <div className="mt-5 max-w-2xl">
+      <Link className="inline-flex min-h-11 items-center font-semibold text-link underline" href="/study">{lang === "bn" ? "সব বিষয়ের বাংলা নোট ও পিডিএফ" : "Browse all Bangla lessons and PDFs"}</Link>
+      <div className="mt-2 max-w-2xl">
         <SearchForm key={q} start={q} onSearch={(text) => go(text, only)} />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -58,7 +66,8 @@ export function SearchPage() {
           {papers.map((p) => <option key={p.bcs_no} value={p.bcs_no}>{t("bcsTag", { n: ordinal(p.bcs_no) })}</option>)}
         </Select>
       </div>
-      {shelf && (
+      {selected && unit && <Lesson key={unit.id} subject={selected.name} topic={unit.name} />}
+      {shelf && !unit && (
         <details className="box mt-3 px-4" key={only}>
           <summary className="cursor-pointer py-3 font-semibold">{lang === "bn" ? "এই বিষয়ের পাঠ ও অনুশীলন" : "Subject reading and practice"}</summary>
           <p className="max-w-prose">{shelf.prompt[lang]}</p>
@@ -70,7 +79,10 @@ export function SearchPage() {
           <p className="mb-3 text-sm text-soft">{lang === "bn" ? "পড়া শেষে নিচের প্রশ্নগুলো চেষ্টা করুন। সময়ের কোনো বাধা নেই।" : "Try the questions below when you’re ready. There’s no timer."}</p>
         </details>
       )}
-      {browsing ? (
+      <div id="practice" className="scroll-mt-12" />
+      {slug && !unit ? (
+        <p role="status">{catalog.isLoading ? t("loading") : lang === "bn" ? "এই অধ্যায়ের প্রশ্ন পাওয়া যায়নি। ওপর থেকে অন্য অধ্যায় বেছে নিন।" : "This topic is unavailable. Choose another topic above."}</p>
+      ) : browsing ? (
         <>
           <button className="min-h-11 font-medium text-link underline" onClick={() => go("", 0, 0, 0)}>{t("clearFilters")}</button>
           <Reader

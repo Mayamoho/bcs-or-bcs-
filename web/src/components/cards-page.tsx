@@ -209,7 +209,7 @@ function Flashcard({ card: c, turned, onTurn, onRate }: { card: Card; turned: bo
                   <b className="font-semibold text-link">{t("example")}:</b> {c.simple_example}
                 </p>
               )}
-              <Sources items={c.sources ?? []} subject={c.subject} search={c.body} />
+              <Sources items={c.sources ?? []} subject={c.subject} topic={c.topic} />
             </div>
           )}
         </div>

@@ -19,7 +19,7 @@ test("the vault is sorted by topic, and one topic can be retried", async ({ page
   await expect(page.getByRole("heading", { name: `${topic.name}, ${shelves.subjects[0].name}` })).toBeVisible();
   await expect(page.getByText("Show the answer")).toHaveCount(Math.min(topic.active, 20));
   await page.getByText("Show the answer").first().click();
-  await expect(page.getByText("Further reading for this subject").first()).toBeVisible();
+  await expect(page.getByText("Bangla notes for this topic").first()).toBeVisible();
   await page.goBack(); // the Back button of the phone leads to the shelves and not out of the vault
   await expect(page.getByRole("heading", { name: "Your mistakes by subject and topic" })).toBeVisible();
   await page.goForward();
@@ -75,7 +75,8 @@ test("an explanation carries links that open in a new tab", async ({ page }) => 
   await article.locator("summary").filter({ hasText: "References and further reading" }).click();
   const link = article.locator("a[target=_blank]").first();
   await expect(article.locator("a[href*='?search=']")).toHaveCount(0);
-  await expect(link).toHaveAttribute("href", /^https?:\/\//);
+  await expect(link).toHaveAttribute("href", /^(https?:\/\/|\/study\/[a-z]+\.pdf#page=\d+$)/);
+  await expect(article.locator('a[href^="/study/"]')).toHaveCount(1);
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
 

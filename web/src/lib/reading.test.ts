@@ -1,3 +1,4 @@
+import { books, lessonFor } from "./lessons";
 import { expect, test } from "vitest";
 import { reading, resourceTitle, syllabus } from "./reading";
 
@@ -19,4 +20,19 @@ test("all ten subjects have a bilingual lesson and specific reading links", () =
       }
     }
   }
+});
+
+test("every lesson resolves to its own PDF page without unrelated fallback links", () => {
+  const pages = new Set<string>();
+  for (const [subject, book] of Object.entries(books)) {
+    expect(lessonFor(subject, "Unknown")).toBeUndefined();
+    for (const topic of Object.keys(book.lessons)) {
+      const note = lessonFor(subject, topic)!;
+      expect(note.answer.length).toBeGreaterThan(0);
+      expect(note.example).toMatch(/[অ-হ]/);
+      pages.add(note.pdf);
+    }
+  }
+  expect(pages.size).toBe(52);
+  expect(lessonFor("Unknown", "History")).toBeUndefined();
 });

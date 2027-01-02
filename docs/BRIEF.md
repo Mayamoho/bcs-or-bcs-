@@ -17,3 +17,25 @@ The [setup guide](../README.md) includes demo accounts, environment settings and
 - The payment screen simulates payment. No money changes hands.
 - Subject reading is available without a paid plan. Direct citations appear where available. Wider reading is labelled separately.
 - Browser tests use local accounts. Run the [load test](../deploy/load-test.mjs) only against a local API. Its timings describe that machine.
+
+## Review by evaluation criterion
+
+| Criterion | Marks | Where to verify |
+| --- | ---: | --- |
+| Requirement understanding | 10 | Six requirement rows above and the product decisions |
+| Database and architecture | 15 | [Architecture](ARCHITECTURE.md), [migrations](../api/migrations) and the README data model |
+| Backend, API and AI | 15 | [API contract](API.md), integration tests, AI provider and fallback tests |
+| Frontend and mobile | 10 | [Phone layouts](../web/e2e/layout.spec.ts), accessibility scans and offline reading test |
+| Core functionality and accuracy | 20 | Scoring, exam timer, negative marking, vault and entitlement tests |
+| Security and error handling | 10 | Cookie and refresh tests, permission tests, rate limits, API secret scan and vulnerability checks |
+| Code quality and testing | 10 | [CI](../.github/workflows/ci.yml), unit, integration, browser and load tests |
+| Deployment and documentation | 5 | [Deployment](DEPLOYMENT.md), live smoke checks, seed instructions and demo credentials supplied privately |
+| Live demonstration | 5 | [Walkthrough](https://bcs-or-bcs.vercel.app/walkthrough) and interactive review by the candidate |
+
+These are the evaluation weights. The evaluator assigns the score.
+
+## Submission checklist
+
+- Reply to the original assessment email with the [public repository](https://github.com/Mayamoho/bcs-or-bcs-), [web app](https://bcs-or-bcs.vercel.app) and [API](https://bcs-or-bcs-api.onrender.com/readyz). Use the original Git history.
+- Supply working Free, Pro and Admin logins privately. Confirm the current password before sending. Keep the private tester guide out of Git.
+- The [README](../README.md) includes the setup, seed command, environment example, stack choices, schema, API links, subscription rules, vault logic and AI fallback.

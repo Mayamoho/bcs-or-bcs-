@@ -10,6 +10,7 @@ A mobile-first exam platform for the BCS Preliminary. Learners take a 30-minute 
 |---|---|
 | **Live app** | <https://bcs-or-bcs.vercel.app> |
 | **Live walkthrough** | <https://bcs-or-bcs.vercel.app/walkthrough>: a two-minute video as a visitor, Free user, Pro user and admin |
+| **Study before practising** | [52 Bangla lessons and 10 PDFs](https://bcs-or-bcs.vercel.app/study) available without signing in, even during API startup |
 | **All features** | <https://bcs-or-bcs.vercel.app/features>: what each feature does and who can use it |
 | **Try it without an account** | sample questions on the first page and a [demo exam](https://bcs-or-bcs.vercel.app/try) with 10 questions |
 | **Live API** | <https://bcs-or-bcs-api.onrender.com/api/v1/plans> (health check: [`/readyz`](https://bcs-or-bcs-api.onrender.com/readyz)) |
@@ -121,7 +122,8 @@ Design and use
 Trust and business
 
 - **Reading and practice.** The Coach links to the BPSC syllabus PDF. A reading task opens the planned subject and topic. Choose a subject in Search to expand a short reading exercise and links to specific articles, textbooks and PDFs. [Reading list](web/src/lib/reading.ts) contains the Bangla and English labels. External resources keep their original language.
-- **Checked sources.** 501 pages confirm the answers of 443 of our 895 questions, such as Banglapedia, the laws of Bangladesh and the United Nations. A script opened each page and looked for the answer. The answers of the other past BCS questions were compared with published answer keys. The marked sheet, flashcards, reading view and vault distinguish direct references from wider subject reading. A suggested resource is not a citation for a particular answer.
+- **Checked sources.** 519 references cover 461 of the 895 seeded questions, including all 50 supplied questions. These include direct links to the ILO, FAO, NOAA, UNDRR and IETF. The remaining 434 questions have explanations and topic notes without an external citation. The marked sheet, flashcards, reading view and vault separate answer citations from the Bangla note for the exact subject and topic.
+- **Maintaining the notes.** Edit [lessons.json](web/src/lib/lessons.json). From `web`, run `npm run build`, `npx playwright install chromium`, then `node scripts/study-pdfs.mjs`. Commit the regenerated files in `web/public/study`. The order of the lessons determines the PDF page numbers.
 - **Problem reports.** Learners report wrong questions, and editors fix them.
 - **Partner codes.** A coaching centre shares its code. Learners pay less, and the admin sees what the partner earned.
 - **Funnel.** The admin sees how many learners reach a limit, open the checkout and pay.

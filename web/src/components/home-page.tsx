@@ -55,6 +55,9 @@ export function HomePage() {
         </span>
         <Go />
       </Link>
+      <Link href="/study" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link underline underline-offset-4">
+        {text.lang === "bn" ? "অধ্যায় ধরে পড়ুন · ১০ বিষয়ের বাংলা নোট ও পিডিএফ" : "Study by topic · Bangla notes and PDFs for 10 subjects"}
+      </Link>
       <Load query={exams}>
         {(list) => {
           // Keep unfinished exams above new starts, even on a narrow screen.

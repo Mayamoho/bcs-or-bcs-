@@ -64,3 +64,25 @@ test("the submission dialog takes you back to the first blank", async ({ page })
   await page.getByRole("button", { name: "Go to an unanswered question" }).click();
   await expect(page.getByText("1 / 10", { exact: true })).toBeVisible();
 });
+
+test("public Bangla notes work without the API and link to exact topic practice", async ({ page }) => {
+  await page.route("**/api/v1/**", route => route.abort());
+  await page.goto("/study");
+  await page.getByRole("combobox", { name: "Subject" }).selectOption("Mathematical Reasoning");
+  await page.getByRole("combobox", { name: "Topic" }).selectOption("Geometry");
+  await expect(page.getByRole("heading", { name: "ত্রিভুজের কোণ" })).toBeVisible();
+  await page.locator("summary").click();
+  await expect(page.getByText("৯০ − ৩৫ = ৫৫ ডিগ্রি।")).toBeVisible();
+  const pdf = await page.getByRole("link", { name: /Bangla notes · page/ }).getAttribute("href");
+  expect(pdf).toBe("/study/math.pdf#page=4");
+  expect((await (await page.request.get(pdf!)).body()).subarray(0, 4).toString()).toBe("%PDF");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.unroute("**/api/v1/**");
+  await newLearner(page);
+  await page.getByRole("link", { name: "Practise this topic" }).click();
+  await expect(page.getByRole("heading", { name: "ত্রিভুজের কোণ" })).toBeVisible();
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("Geometry");
+  await first.getByRole("listitem").first().getByRole("button").click();
+  await expect(first.locator('a[href="/study/math.pdf#page=4"]')).toBeVisible();
+});

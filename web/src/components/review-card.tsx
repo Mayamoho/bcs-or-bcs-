@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { LETTERS, type AiAnswer, type Explanation, type ReviewItem } from "@/lib/types";
+import { lessonFor } from "@/lib/lessons";
 import { Sources } from "./sources";
 import { BcsTag, Bubble, Button, cx, Dialog, FormError, LinkButton, Select, TextArea, useLetter } from "./ui";
 
@@ -46,10 +47,10 @@ export function ReviewCard({ item: r, attemptId, isPro, forAdmin }: { item: Revi
       {r.selected_option === null && <p className="mt-2 text-sm text-soft">{t("noAnswer")}</p>}
       {r.explanation && <p className="mt-3 max-w-prose whitespace-pre-line">{r.explanation}</p>}
 
-      {!forAdmin && (
+      {!forAdmin && (!!r.sources?.length || !!explain.data?.sources?.length || lessonFor(r.subject, r.topic)) && (
         <details className="mt-2">
           <summary className="cursor-pointer py-2 text-link">{lang === "bn" ? "তথ্যসূত্র ও আরও পড়ার উপকরণ" : "References and further reading"}</summary>
-          <Sources items={explain.data?.sources ?? r.sources} subject={r.subject} search={r.body} />
+          <Sources items={explain.data?.sources ?? r.sources} subject={r.subject} topic={r.topic} />
         </details>
       )}
 

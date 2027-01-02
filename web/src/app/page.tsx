@@ -19,7 +19,7 @@ const QuestionStream = dynamic(() => import("@/components/question-stream"), { s
 
 /** The page that visitors see first. */
 export default function LandingPage() {
-  const { t } = useText();
+  const { t, lang } = useText();
   return (
     <>
       <PublicHeader />
@@ -39,7 +39,10 @@ export default function LandingPage() {
                   {t("miniStart")}
                 </LinkButton>
               </div>
-              <p className="mt-5">
+              <p className="mt-5 flex flex-wrap gap-x-5">
+                <Link href="/study" className="inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4">
+                  <BookOpenText className="size-5" aria-hidden /> {lang === "bn" ? "বাংলা নোট ও পিডিএফ" : "Bangla study notes and PDFs"}
+                </Link>
                 <Link href="/walkthrough" className="inline-flex min-h-11 items-center gap-2 font-medium underline decoration-2 underline-offset-4">
                   <CirclePlay className="size-5" aria-hidden /> {t("watch")}
                 </Link>

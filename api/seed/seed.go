@@ -19,9 +19,7 @@ var Past []byte
 //go:embed official_examples.csv
 var Examples []byte
 
-// Sources holds web pages that confirm the answers. A script opened every page and looked
-// for the answer in its text (28 and 29 December 2026).
-// 443 of the 895 questions have such a page.
+// Sources contains question-specific pages. Topic notes are separate learning material.
 //
 //go:embed sources.csv
 var Sources []byte

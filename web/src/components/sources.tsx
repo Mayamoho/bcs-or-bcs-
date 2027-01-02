@@ -3,16 +3,14 @@ import { ExternalLink } from "lucide-react";
 import { useText } from "@/lib/i18n";
 import type { Source } from "@/lib/types";
 
-import { reading, resourceTitle, syllabus } from "@/lib/reading";
+import { lessonFor } from "@/lib/lessons";
 
-/** Keep answer evidence distinct from practice material for the wider subject. */
-export function Sources({ items, search, subject }: { items?: Source[]; search: string; subject: string }) {
-  const { t, lang } = useText();
-  const pages = reading[subject]?.pages ?? [];
-  const page = pages.find((p) => p.matches.test(search)) ?? pages[0];
-  const extra = page ? { url: page.url, title: resourceTitle(page, lang) }
-    : { url: syllabus, title: lang === "bn" ? "বিসিএস প্রিলিমিনারির সিলেবাস (PDF)" : "BCS preliminary syllabus (PDF)" };
+/** An optional citation supports an answer. A lesson teaches the topic separately. */
+export function Sources({ items, subject, topic }: { items?: Source[] | null; subject: string; topic: string }) {
+  const { t, lang, n } = useText();
+  const note = lessonFor(subject, topic);
   const links = items ?? [];
+  if (!note && !links.length) return null;
   return (
     <div>
       {links.length > 0 && <>
@@ -33,11 +31,12 @@ export function Sources({ items, search, subject }: { items?: Source[]; search: 
       </ul>
       <p className="text-sm text-soft">{t("sourcesNote")}</p>
       </>}
-      {!links.some((link) => link.url === extra.url) && (
+      {note && (
         <div className="mt-2">
-          <p className="font-semibold">{lang === "bn" ? "এই বিষয় নিয়ে আরও পড়ুন" : "Further reading for this subject"}</p>
-          <a href={extra.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-link underline">
-            <ExternalLink className="size-4 shrink-0" aria-hidden />{extra.title}
+          <p className="font-semibold">{lang === "bn" ? "এই অধ্যায়ের বাংলা নোট" : "Bangla notes for this topic"}</p>
+          <a href={note.pdf} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-link underline">
+            <ExternalLink className="size-4 shrink-0" aria-hidden />
+            <span lang="bn">{note.title}</span> · {lang === "bn" ? "পৃষ্ঠা" : "page"} {n(note.page)} (PDF)
           </a>
         </div>
       )}

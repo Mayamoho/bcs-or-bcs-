@@ -1059,7 +1059,7 @@ func TestProProgressPage(t *testing.T) {
 
 // Every link of our source file belongs to a question, and the AI answer carries it.
 func TestSourcesReachTheLearner(t *testing.T) {
-	if n := number(t, `SELECT count(DISTINCT question_id) FROM question_sources`); n < 190 {
+	if n := number(t, `SELECT count(DISTINCT question_id) FROM question_sources`); n < 461 {
 		t.Errorf("only %d questions have sources", n)
 	}
 	if n := number(t, `SELECT count(DISTINCT t.id) FROM topics t JOIN questions q ON q.topic_id = t.id WHERE t.name_bn = '' AND q.source <> 'admin'`); n != 0 {

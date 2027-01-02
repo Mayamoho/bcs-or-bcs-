@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useText } from "@/lib/i18n";
 import { loadPlan, savePlan, type SavedPlan } from "@/lib/plan";
+import { books } from "@/lib/lessons";
 import { reading, resourceTitle, syllabus } from "@/lib/reading";
 import { useMe, useSubjects, useSubscription } from "@/lib/session";
 import type { AiAnswer, Finding, Step, Strategy } from "@/lib/types";
@@ -274,7 +275,8 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
         <p className="mt-1 mb-4 max-w-prose text-soft">{t("shelfText")}</p>
         <ul className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
           {s.weaknesses.map((w) => {
-            const shelf = reading[subjects?.find((x) => x.id === w.subject_id)?.name ?? ""];
+            const name = subjects?.find((x) => x.id === w.subject_id)?.name ?? "";
+            const shelf = reading[name];
             return (
               <li key={w.title} className="box grid content-start gap-3 p-5">
                 <div>
@@ -292,7 +294,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                     <ul className="mt-1 divide-y-2 divide-line">
                       {w.topics.map((x) => (
                         <li key={x.topic_id} className="flex items-baseline justify-between gap-3 py-1">
-                          <span>{x.name}</span>
+                          <a className="text-link underline" href={`/search?subject=${w.subject_id}&topic=${x.topic_id}`}>{x.name}</a>
                           <span className="shrink-0 font-semibold">{t("met", { a: x.right, b: x.total })}</span>
                         </li>
                       ))}
@@ -309,6 +311,7 @@ function Weaknesses({ strategy: s }: { strategy: Strategy }) {
                     <p className="flex items-center gap-2 font-semibold">
                       <BookOpen className="size-5 text-link" aria-hidden /> {t("shelfTitle")}
                     </p>
+                    {books[name] && <a className="inline-flex min-h-11 items-center font-semibold text-link underline" target="_blank" rel="noopener noreferrer" href={`/study/${books[name].slug}.pdf`}>{books[name].title} (PDF)</a>}
                     <ul lang="bn" className="mt-1 grid gap-0.5">
                       {shelf.books.map((b) => (
                         <li key={b}>{b}</li>

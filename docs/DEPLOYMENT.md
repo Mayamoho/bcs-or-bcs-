@@ -63,6 +63,10 @@ Too low, and many visitors look like one, so registration may stop after ten peo
 | Back up | `pg_dump "$DATABASE_URL" -Fc -f backup.dump`. Neon can also restore a recent point in time |
 | Change a secret | Change it in Render. After a new `JWT_SECRET` old login tokens stop working at once, and the app renews them by itself |
 
+**Free hosting and monitoring**
+
+A lightweight HTTP monitor can request `https://bcs-or-bcs-api.onrender.com/healthz` every five minutes. This endpoint returns 200 without querying Postgres. A separate manual check of `/readyz` verifies database readiness and reports the API revision. Render counts active hours across the workspace, so check the remaining allowance before enabling continuous monitoring. The [Render free service limits](https://render.com/docs/free) and [UptimeRobot plan details](https://help.uptimerobot.com/en/articles/11604710-who-should-use-uptimerobot-s-free-plan) apply. The static study page and PDFs work independently of API availability.
+
 **Before a live demo** open the site a few minutes early, because the free server sleeps after 15 quiet minutes.
 
 ## Growing
